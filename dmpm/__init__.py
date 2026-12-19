@@ -1,1 +1,1 @@
-"""Reproducible synthetic experiments on temporal memory weighting."""
+"""Temporal memory weighting, synthetic experiments and public behavioral benchmarks."""

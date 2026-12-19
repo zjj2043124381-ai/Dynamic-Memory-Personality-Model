@@ -86,3 +86,95 @@ class PredictionTests(unittest.TestCase):
                        {"gain": math.inf}, {"baseline": math.nan}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 predict(self.history, 0, **kwargs)
+
+    def test_cue_effect_depends_on_relative_evidence(self):
+        # Rounded probabilities independently calculated from each fraction.
+        cases = (
+            (((1, 0.25), (1, 1), (1, 1)), 3, 9/16, 11/24, 0.883397, 0.838891),
+            (((1, 0), (1, 1)), 3, 1/3, 1/5, 0.768525, 0.672607),
+            (((0, 1), (1, -1)), 10, -1/2, -1/2, 0.141851, 0.141851),
+            (((1, -1), (1, 1)), 0.5, 0, 1/5, 0.500000, 0.672607),
+            (((1, 0.5), (1, 1)), 4, 1/2, 1/2, 0.858149, 0.858149),
+            (((0.25, 1), (0.75, -1)), 2.5, -1/4, -1/19, 0.289050, 0.452773),
+        )
+        for events, r, m0, m1, p0, p1 in cases:
+            with self.subTest(events=events):
+                hist = [Memory(str(i), 0, v, 0.5, q) for i, (q, v) in enumerate(events)]
+                before = predict(hist, 0)
+                after = predict(hist, 0, cue="0", multiplier=r)
+                self.assertAlmostEqual(before.evidence, m0)
+                self.assertAlmostEqual(after.evidence, m1)
+                self.assertAlmostEqual(before.probability, p0, delta=5e-7)
+                self.assertAlmostEqual(after.probability, p1, delta=5e-7)
+                w, v = events[0]
+                delta = (r - 1) * w
+                total = 1 + sum(q for q, _ in events) + delta
+                self.assertAlmostEqual(after.evidence - before.evidence, delta * (v - m0) / total)
+
+    def test_invalid_types_are_rejected_even_without_history(self):
+        for bad in (True, "0", 10**1000, None):
+            with self.assertRaises(ValueError):
+                decay(bad, 0, 1)
+        for kwargs in ({"matches": []}, {"matches": False}, {"cue": []}):
+            with self.assertRaises(ValueError):
+                predict([], 1, **kwargs)
+        with self.assertRaises(ValueError):
+            predict([object()], 0)
+
+    def test_extreme_factors_must_not_erase_recoverable_signal(self):
+        small, large = 2.0**-600, 2.0**600
+        item = Memory("a", 0, 1, 0.5, small)
+        result = predict([item], 0, cue="a", matches={"a": small}, multiplier=large, gain=large)
+        self.assertEqual(result.weights[0][1], small)
+        self.assertAlmostEqual(result.probability, sigmoid(1))
+        self.assertEqual(decay(large, 1200, 1), small)
+        self.assertEqual(decay(1, 1e308, 1e-308), 0)
+
+    def test_delayed_entries_match_four_state_recursion(self):
+        # Two masses and two signed masses suffice for fixed context, no cue.
+        releases = [(0, Memory("a", 0, 1, .1)),
+                    (3, Memory("b", 3, .7, .3, .8)),
+                    (6, Memory("c", 1, -1, .9)),  # Arrives after b.
+                    (6, Memory("d", 4, -.5, .4, .3))]
+        z, seen, last = [0.] * 4, [], 0
+        for day in (0, 2, 3, 4, 6, 8, 45, 90):
+            new = [event for date, event in releases if date == day]
+            for j, h in enumerate((2, 45)):
+                z[j] *= 2**(-(day-last)/h)
+                z[j+2] *= 2**(-(day-last)/h)
+                for event in new:
+                    part = (1-event.slow_share, event.slow_share)[j]
+                    mass = part * event.confidence * 2**(-(day-event.day)/h)
+                    z[j] += mass
+                    z[j+2] += mass * event.value
+            seen.extend(new)
+            expected = (z[2]+z[3]) / (1+z[0]+z[1])
+            self.assertAlmostEqual(predict(seen, day).evidence, expected, places=13)
+            last = day
+
+    def test_same_neutral_totals_can_hide_opposite_cue_effects(self):
+        for sign in (-1, 1):
+            events = [Memory("a", 0, sign, .5), Memory("b", 0, -sign, .5)]
+            self.assertEqual(predict(events, 0).evidence, 0.)
+            cued = predict(events, 0, cue="a", multiplier=3)
+            self.assertAlmostEqual(cued.evidence, .4*sign)
+            self.assertEqual(predict(events, 0).evidence, 0.)
+
+    def test_predictive_separation_is_not_the_true_expected_gain(self):
+        # A fitted model can confidently select a contrast that barely
+        # exists. Integrate over the generator and not the model itself.
+        history = [Memory("a", 0, 1., 0.)]
+
+        def forecast(half):
+            return tuple(predict(history, age, fast_days=half).probability for age in (10, 90))
+
+        actual, fitted = forecast(2), forecast(12)
+        self.assertGreater(fitted[0] - fitted[1], .12)
+        self.assertLess(actual[0] - actual[1], .03)
+
+        def expected_gain(truth):
+            return math.fsum(p * math.log(q / .5) + (1-p) * math.log((1-q) / .5)
+                             for p, q in zip(truth, fitted)) / 2
+
+        self.assertAlmostEqual(expected_gain(fitted), .08624448751285553, places=13)
+        self.assertAlmostEqual(expected_gain(actual), -.08048751561680684, places=13)

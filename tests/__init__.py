@@ -1,1 +1,1 @@
-"""Offline regression tests for the synthetic memory experiments."""
+"""Offline regression tests for the memory and choice studies."""

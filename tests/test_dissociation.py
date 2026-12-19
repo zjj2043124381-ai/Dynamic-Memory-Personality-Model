@@ -1,0 +1,235 @@
+"""Independent checks of the synthetic clock and exact rejection region."""
+
+import json
+import math
+import unittest
+from collections import Counter
+from fractions import Fraction
+from itertools import product
+
+from dmpm import dissociation as d
+
+
+class ClockTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.report = d.study()
+
+    def test_known_curve_and_unidentified_diagonal(self):
+        self.assertEqual(self.report, json.loads(json.dumps(self.report, allow_nan=False)))
+        grid = self.report["grid"]
+        self.assertEqual([row["rho"] for row in grid], [0., .25, .5, .75, 1.])
+        for row in grid:
+            rho = row["rho"]
+            self.assertEqual(row["diagonal"], grid[0]["diagonal"])
+            for p, t in zip([*row["diagonal"], row["a"], row["b"]],
+                            [2, 9, 9-7*rho, 2+7*rho]):
+                self.assertAlmostEqual(math.log(p/(1-p)) * (1+2**(t/6.5)), 3.25)
+            self.assertAlmostEqual(row["age_sum"], 11.)
+            self.assertAlmostEqual(row["age_a"], 9-7*rho)
+            self.assertTrue(row["compatible"])
+        contrasts = [row["contrast"] for row in grid]
+        self.assertTrue(all(x < y for x, y in zip(contrasts, contrasts[1:])))
+        self.assertAlmostEqual(contrasts[4], .09940846798592551)
+        self.assertEqual(contrasts[2], 0.)
+
+    def test_zero_difference_and_sum_alone_can_each_fail(self):
+        bad = self.report["zero_contrast_counterexample"]
+        self.assertEqual(bad["contrast"], 0.)
+        self.assertAlmostEqual(bad["age_sum"], 8.)
+        self.assertFalse(bad["compatible"])
+        outside = d._constraint(d._p(1), d._p(10))
+        self.assertAlmostEqual(outside["age_sum"], 11.)
+        self.assertFalse(outside["compatible"])
+        for p in (0., .5, 1., math.nan, math.inf):
+            with self.assertRaises(ValueError):
+                d._age(p)
+        for count, rho in ((5, .5), (4, -.1), (8, 1.1)):
+            with self.assertRaises(ValueError):
+                d._clock(2, count, rho)
+
+    def test_monotone_equivalence_and_equal_index_probe(self):
+        latent = self.report["latent"]
+        for column in zip(*latent["knots"]):
+            self.assertTrue(all(i < j for i, j in zip(column, column[1:])))
+        self.assertLess(latent["max_abs_error"], 1e-14)
+        probe = latent["equal_index_probe"]
+        self.assertEqual([sum(cell) for cell in probe["cells"]], [10, 10])
+        self.assertEqual(probe["index_gap"], 0.)
+        self.assertAlmostEqual(probe["mixture_gap"], .017727782598671915)
+        for days in (1, 2, 6, 9, 14):
+            for count in (4, 8):
+                age = (7*(days+count)-20)/11
+                self.assertAlmostEqual(d._clock(days, count, latent["affine_rho"]), d._p(age))
+
+    def test_expected_losses_by_enumerating_both_binary_outcomes(self):
+        scores = self.report["pure_models"]
+        for endpoint, truth in ((-1, "calendar"), (0, "count")):
+            row = self.report["grid"][endpoint]
+            for j, (p, q) in enumerate(((row["a"], row["b"]), (row["b"], row["a"]))):
+                excess_log, excess_brier = 0., 0.
+                for y, w in ((0, 1-p), (1, p)):
+                    excess_log += w * (math.log(w) - math.log(q if y else 1-q))
+                    excess_brier += w * ((q-y)**2 - (p-y)**2)
+                self.assertAlmostEqual(scores[truth + "_truth_kl_nats"][j], excess_log)
+                self.assertAlmostEqual(scores["excess_brier"], excess_brier)
+        self.assertAlmostEqual(scores["mean_kl_nats"], .027453896165066487)
+
+    def test_content_only_interference_cost(self):
+        result = self.report["content_overlap"]
+        days = result["intervening_days"]
+        self.assertEqual(days, list(range(1, result["test_day"])))
+        first, second = result["conditions"]
+        self.assertEqual(first["clock_only"], second["clock_only"])
+        self.assertEqual(first["overlap_days"], [])
+        self.assertTrue(set(second["overlap_days"]).issubset(days))
+        self.assertEqual(len(set(second["overlap_days"])), 4)
+        p, q = first["content_model"], second["content_model"]
+        self.assertAlmostEqual(math.log(p*(1-q)/(q*(1-p))), .40)
+        self.assertAlmostEqual(result["content_gap"], .08848952641332897)
+
+    def test_forced_history_census_and_balance(self):
+        report = self.report["forced_history"]
+        self.assertEqual(report["admissible"], 5502)
+        self.assertEqual(report["identical_payoffs"],
+                         dict(positive=473, negative=473, zero=1212, crossing=8))
+        self.assertEqual((report["best_abs_at_point_four"], report["best_count"]),
+                         (.3136, 4))
+        examples = report["examples"]
+        for key, rec in examples.items():
+            a, b = rec["a"], rec["b"]
+            self.assertNotEqual(a, b)
+            self.assertEqual(a[-2:], b[-2:])
+            self.assertEqual(sorted(zip(a, rec["points_a"])), sorted(zip(b, rec["points_b"])))
+            for name in ("a", "b"):
+                actions, points = rec[name], rec["points_" + name]
+                self.assertEqual(Counter(actions), {"1": 4, "2": 4})
+                self.assertEqual([(int(arm)*2-3)*(p-50)//49 for arm, p in zip(actions, points)],
+                                 rec["z"])
+            if key in ("S", "H"):
+                self.assertEqual(rec["points_a"], rec["points_b"])
+        for t in range(8):
+            self.assertEqual(sum(examples[k]["points_a"][t] - examples[k]["points_b"][t]
+                                 for k in ("P1", "P2")), 0)
+
+    def test_rival_agreement_and_refutation(self):
+        for key, row in self.report["forced_history"]["examples"].items():
+            for alpha in (0., .1, .2, .29, .4, .51, .8, 1.):
+                a, b = row["a"], row["b"]
+                q, w = d._values(a, row["z"], alpha)
+                v, u = d._values(b, row["z"], alpha)
+                r = 1-alpha
+                self.assertAlmostEqual(q-v, alpha**2 *
+                                       sum(z*r**i for i, z in enumerate(row["quadratic"])))
+                if key in ("P1", "P2", "S"):
+                    self.assertAlmostEqual(q, w)
+                    self.assertAlmostEqual(v, u)
+                if key == "H":
+                    self.assertAlmostEqual(q-v, alpha**2 * (1+r))
+                    self.assertAlmostEqual(w-u, -alpha**2 * (1+r+3*r*r))
+                if key == "sign_change":
+                    self.assertAlmostEqual(q-v, alpha**2 * (1-r-r*r))
+        self.assertEqual(d._classify([1, -4, 4]), "touching")
+        self.assertEqual(d._classify([1, -5, 5]), "crossing")
+
+    def test_short_window_certificates(self):
+        result = self.report["forced_history"]["windows"]
+        counts = [(1054, 473, 101774, 55145), (60, 0, 7732, 372), (8, 0, 552, 0)]
+        for k, (row, expected) in enumerate(zip(result["designs"], counts), 1):
+            census = row["census"]
+            self.assertEqual(tuple(census[key] for key in
+                                   ("single_cancel", "single_strict", "two_cancel", "two_strict")),
+                             expected)
+            if k > 1:
+                self.assertEqual(census["single_nonzero"], 0)
+            if k == 3:
+                self.assertEqual(census["two_nonzero"], 0)
+            self.assertEqual(row["imbalance"], 0)
+            self.assertGreater(row["longer_imbalance"], 0)
+            for j, num in enumerate((1, 2, 4)):
+                alpha = Fraction(num, 5)
+                contrast = Fraction()
+                windows = Counter()
+                for i in row["pair_numbers"]:
+                    pair = result["stimuli"][i-1]
+                    for key, side in (("a", 1), ("b", -1)):
+                        for polarity in (1, -1):
+                            path, q = [], [0, 0, 0]
+                            for t, (action, z) in enumerate(zip(pair[key], pair["z"])):
+                                arm = int(action)
+                                u = polarity * (2*arm-3) * {"-": -1, "0": 0, "+": 1}[z]
+                                path.append((arm, 50+49*u))
+                                windows[t, tuple(path[-k:])] += side*polarity
+                                q[arm] += alpha * (u - q[arm])
+                            contrast += side*polarity*(q[2]-q[1])
+                self.assertFalse(any(windows.values()))
+                value = contrast / len(row["pair_numbers"])
+                self.assertEqual(value, 2*alpha**(2 if k == 1 else 3)*(1-alpha)/k)
+                self.assertAlmostEqual(float(value), row["interaction"][j])
+
+    def test_two_disjoint_windows_recover_the_balanced_q(self):
+        # Check each reward impulse separately. Both maps are linear in rewards.
+        for seq in product("12", repeat=8):
+            if seq.count("1") != 4:
+                continue
+            for i, arm in enumerate(seq):
+                prefix_or_suffix = (4 - seq[:i+1].count(arm) if i < 4
+                                    else seq[i+1:].count(arm))
+                self.assertEqual(prefix_or_suffix, seq[i+1:].count(arm))
+                z = tuple(int(i == j) for j in range(8))
+                value, _ = d._values(seq, z, .4)
+                self.assertAlmostEqual(value, .4 * .6 ** prefix_or_suffix, places=14)
+
+
+class FisherTests(unittest.TestCase):
+    def test_exhaustive_binary_sequences(self):
+        # Enumerate all assignments of 2n binary outcomes without hypergeometric
+        # or binomial formulas. Compare exact rational tail and rejection masses.
+        for n in (1, 3, 4, 5, 6):
+            counts = Counter((sum(u[:n]), sum(u[n:])) for u in product((0, 1), repeat=2*n))
+            reject = set()
+            cuts, sizes = d._cutoffs(n)
+            for s in range(2*n+1):
+                by_a = {x: w for (x, y), w in counts.items() if x+y == s}
+                total = sum(by_a.values())
+                rejected = 0
+                for x, weight in by_a.items():
+                    tail = Fraction(sum(w for k, w in by_a.items() if k >= x), total)
+                    self.assertEqual(d._fisher(n, x, s-x), float(tail))
+                    self.assertEqual(x >= cuts[s], tail <= Fraction(1, 40))
+                    if tail <= Fraction(1, 40):
+                        rejected += weight
+                        reject.add((x, s-x))
+                self.assertEqual(sizes[s], rejected/total)
+            for p, q in ((Fraction(3, 4), Fraction(1, 5)), (Fraction(1, 2),)*2):
+                exact = sum(counts[x, y] * p**x * (1-p)**(n-x) * q**y * (1-q)**(n-y)
+                            for x, y in reject)
+                self.assertAlmostEqual(d._power(n, float(p), float(q)), float(exact), places=14)
+
+    def test_illustration_direction_and_unconditional_power(self):
+        f = d.study()["fisher"]
+        self.assertEqual(f["illustrative_counts"], [259, 228])
+        self.assertEqual((f["total"], f["critical_a"]), (487, 255))
+        self.assertGreater(d._fisher(320, 254, 233), .025)
+        self.assertLessEqual(d._fisher(320, 255, 232), .025)
+        # Reference values from adjacent-weight recurrences using exact rational
+        # conditional weights and 57-digit decimal binomial probabilities.
+        self.assertAlmostEqual(f["conditional_p"], .0026638642381091715, places=15)
+        self.assertAlmostEqual(f["reversed_counts_p"], .99852713426581536, places=15)
+        self.assertLessEqual(f["max_conditional_size"], .025)
+        self.assertAlmostEqual(f["type_i"], .020262977575054372, places=14)
+        self.assertAlmostEqual(f["type_i_at_half"], .021860399347403515, places=14)
+        self.assertAlmostEqual(f["calendar_truth_power"], .819079122501579, places=13)
+        self.assertAlmostEqual(f["count_truth_rejection"], 2.727396873663697e-7, places=17)
+
+    def test_discrete_boundaries_and_input_guards(self):
+        self.assertEqual(d._power(3, 1, 0), 0.)
+        self.assertEqual(d._power(4, 1, 0), 1.)
+        for p, q in ((0, 0), (1, 1), (0, 1)):
+            self.assertEqual(d._power(4, p, q), 0.)
+        for args in ((0, 0, 0), (True, 1, 1), (4, 5, 0), (4, 1, -1), (4, 2.5, 1)):
+            with self.assertRaises(ValueError):
+                d._fisher(*args)
+        for p in (-.1, 1.1, True, math.nan, math.inf):
+            with self.assertRaises(ValueError):
+                d._power(5, p, .5)

@@ -6,13 +6,18 @@ the target action (ask for a hint), a negative one supports trying alone.
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from math import exp, fsum, isfinite
+from math import exp, fsum, isfinite, ldexp
 
 
 def _finite(value: float, name: str) -> float:
-    if isinstance(value, bool) or not isfinite(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{name} must be a finite number")
-    return value
+    try:
+        if isfinite(value):
+            return float(value)
+    except OverflowError:
+        pass
+    raise ValueError(f"{name} must be a finite number")
 
 
 def _unit(value: float, name: str) -> float:
@@ -27,7 +32,12 @@ def decay(initial: float, days: float, half_life: float) -> float:
         raise ValueError("initial weight and elapsed time must be nonnegative")
     if _finite(half_life, "half_life") <= 0:
         raise ValueError("half_life must be positive")
-    return initial * 2.0 ** (-days / half_life)
+    # Split very long delays so a large initial weight can still survive.
+    elapsed = float(days) / float(half_life)
+    if elapsed > 2100:  # Even the largest finite float rounds to zero.
+        return 0.0
+    whole = int(elapsed)
+    return ldexp(initial * 2.0 ** (whole - elapsed), -whole)
 
 
 def sigmoid(x: float) -> float:
@@ -78,7 +88,7 @@ def predict(
     baseline includes any precomputed context effect on the logit scale.
     A missing match defaults to 1. The cue affects at most one event.
     """
-    _finite(day, "day")
+    day = _finite(day, "day")
     _finite(baseline, "baseline")
     _finite(gain, "gain")
     if not 0 < _finite(fast_days, "fast_days") < _finite(slow_days, "slow_days"):
@@ -88,21 +98,28 @@ def predict(
     if multiplier != 1 and cue is None:
         raise ValueError("a non-neutral multiplier needs a cue")
 
+    if matches is not None and not isinstance(matches, Mapping):
+        raise ValueError("matches must be a mapping from event keys to scores")
+    if cue is not None and not isinstance(cue, str):
+        raise ValueError("cue must be an event key")
     match = {} if matches is None else matches
     weights: dict[str, float] = {}
     signed = []
     for event in history:
+        if not isinstance(event, Memory):
+            raise ValueError("history must contain Memory events")
         if event.key in weights:
             raise ValueError(f"duplicate memory key: {event.key}")
         elapsed = day - event.day
         if elapsed < 0:
             raise ValueError(f"future memory: {event.key}")
-        q = event.confidence * _unit(match.get(event.key, 1.0), "match")
-        fast = decay(1 - event.slow_share, elapsed, fast_days)
-        slow = decay(event.slow_share, elapsed, slow_days)
-        weight = q * (fast + slow)
-        if cue == event.key:
-            weight *= multiplier
+        # Apply the only factor that may exceed one before the unit factors.
+        q = float(multiplier) if cue == event.key else 1.0
+        q *= event.confidence
+        q *= _unit(match.get(event.key, 1.0), "match")
+        fast = decay(q * (1 - event.slow_share), elapsed, fast_days)
+        slow = decay(q * event.slow_share, elapsed, slow_days)
+        weight = fast + slow
         weights[event.key] = weight
         signed.append(weight * event.value)
 

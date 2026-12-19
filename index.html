@@ -1,66 +1,419 @@
 <!doctype html>
 <html lang="zh-CN">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>动态记忆实验</title>
-
+<meta name="description" content="用合成对照与公开人类选择数据，区分记忆衰减、选择预测和提醒干预。">
+<title>动态记忆与选择 · DMPM 实验室</title>
 <style>
-  body {
-    max-width: 32rem;
-    margin: 8vh auto;
-    padding: 1rem;
-    font: 18px/1.7 system-ui;
-    color: #18354a;
-  }
-  input {
-    width: 100%;
-    accent-color: #087866;
-  }
-  output {
-    display: block;
-    padding: 1rem;
-    background: #e7f6f0;
-    border-radius: 12px;
-  }
+:root {
+  --paper:#f6f6f1; --ink:#172f33; --sub:#526266; --line:#d9e0db; --warm:#bc502b;
+  --cool:#00766c; --tint:#e7f2ed; --card:#fff; --muted:#637272;
+  font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink); background:var(--paper); font-variant-numeric:tabular-nums;
+}
+* { box-sizing:border-box }
+body,h1,h2,h3,p,figure { margin:0 }
+body { max-width:1190px; margin:auto; padding:0 30px }
+a { color:var(--cool); text-underline-offset:4px }
+a:hover { color:var(--warm) }
+button { font:inherit; background:none; color:inherit; border:0; cursor:pointer; padding:0 }
+button:focus-visible,a:focus-visible,input:focus-visible { outline:3px solid #c26c05; outline-offset:3px }
+header,nav,.row,.brand,.actions,.metric,.key,footer { display:flex; align-items:center; gap:14px }
+header,footer,.row { justify-content:space-between }
+header { height:76px; border-bottom:1px solid var(--line) }
+.brand { gap:10px; font:700 18px/1.2 ui-monospace,monospace; letter-spacing:.05em }
+.brand span { font:500 14px system-ui; letter-spacing:.06em; color:var(--sub) }
+nav { font-size:14px; gap:23px }
+nav a { text-decoration:none; color:var(--ink) }
+.intro { padding:40px 0 29px }
+h1 { font-size:clamp(28px,4vw,44px); font-weight:680; letter-spacing:-.045em; line-height:1.3 }
+.intro p { margin-top:10px; color:var(--sub) }
+.kicker, .axis { font:600 12px/1.55 ui-monospace,monospace; color:var(--muted); letter-spacing:.07em }
+.kicker { color:var(--cool); margin-bottom:10px }
+.lab { background:var(--card); border:1px solid var(--line); border-radius:18px; overflow:hidden }
+.switcher { display:flex; border-bottom:1px solid var(--line); padding:0 26px; gap:30px }
+.switcher button { display:flex; align-items:baseline; gap:10px; padding:16px 1px 14px; color:var(--sub); border-bottom:3px solid transparent }
+.switcher span { font:13px ui-monospace,monospace }
+.switcher [aria-pressed=true] { border-color:var(--cool); color:var(--cool); font-weight:680 }
+.layout { display:grid; grid-template-columns:minmax(0,1fr) 330px }
+figure { padding:26px 28px 20px; min-width:0 }
+h2 { font-size:23px; letter-spacing:-.025em; line-height:1.45 }
+h3 { font-size:17px; margin-bottom:8px }
+figcaption,.copy,details,footer { font-size:14px; color:var(--sub) }
+figcaption { margin-top:8px; min-height:3.3em }
+#graph { display:block; width:100%; height:275px; margin:8px 0 2px; touch-action:pan-y }
+#graph text { font:12px system-ui,sans-serif; fill:var(--sub) }
+#graph .marker { font-size:12px; fill:var(--ink); font-weight:600 }
+#legend { display:flex; gap:21px; flex-wrap:wrap; margin:10px 0 6px }
+.key { gap:7px; font-size:14px; color:var(--sub) }
+.key:before { content:""; width:22px; border-top:3px solid var(--cool) }
+.key.alt:before { border-top:3px dashed var(--warm) }
+aside { background:#fafbf8; padding:25px 24px; border-left:1px solid var(--line) }
+.metric { justify-content:space-between; border-bottom:1px solid var(--line); padding:7px 0; font-size:14px }
+.metric strong { font:650 23px/1.4 ui-monospace,monospace; color:var(--cool) }
+.metric+.metric strong { color:var(--warm) }
+.controls { margin:20px 0 0 }
+label { font-size:14px }
+output { font-weight:650; font-size:14px }
+input[type=range] { display:block; width:100%; margin:6px 0 12px; height:24px; accent-color:var(--cool) }
+input[type=checkbox] { width:17px; height:17px; accent-color:var(--cool); margin:0 8px 0 0; vertical-align:middle }
+.check { display:block; padding:7px 0 }
+.actions { flex-wrap:wrap; gap:7px; margin:10px 0 }
+.actions button,#reset { font-size:13px; color:var(--cool); font-weight:550 }
+.actions button { border-radius:6px; border:1px solid var(--line); padding:3px 10px; background:white }
+.actions button:hover,.actions button[aria-pressed=true] { background:var(--tint); border-color:var(--cool) }
+#insight { font-size:14px; border-left:3px solid var(--cool); background:var(--tint); padding:11px 12px; margin-top:15px }
+details { padding:14px 27px; border-top:1px solid var(--line) }
+summary { cursor:pointer; font-weight:600; color:var(--ink) }
+details p { max-width:85ch; margin:10px 0 }
+code { font:14px/1.65 ui-monospace,monospace; overflow-wrap:anywhere }
+.evidence { padding:46px 0 38px }
+.evidence h2 { font-size:27px }
+.results { display:grid; grid-template-columns:1fr 1fr; gap:22px; margin:20px 0 }
+article { border-top:2px solid var(--ink); padding-top:16px }
+.barline { display:grid; grid-template-columns:92px 1fr 85px; gap:10px; align-items:center; font-size:14px; padding:8px 0 }
+.barline b { text-align:right; font-family:ui-monospace,monospace }
+.bar { height:17px; position:relative; background:linear-gradient(to right,transparent 49.6%,#718080 49.6% 50.4%,transparent 50.4%) }
+.bar:after { content:""; position:absolute; background:var(--cool); left:50%; top:3px; width:var(--w); height:11px; border-radius:2px }
+.neg .bar:after { left:auto; right:50%; background:var(--warm) }
+.copy { margin-top:7px }
+.human { border-top:1px solid var(--line); padding:36px 0 25px }
+.human .actions { margin:18px 0 }
+.human .actions button { padding:6px 10px }
+.human .barline { font-size:13px }
+.human h2 { font-size:clamp(20px,3vw,27px) }
+#measured { padding:15px 17px; background:var(--tint); border-left:3px solid var(--cool); margin-top:14px }
+#observedBreakdown { padding-top:5px; font-size:14px }
+.human .copy a { overflow-wrap:anywhere }
+#actualMean { font-variant-numeric:tabular-nums; font-size:18px; font-weight:600 }
+footer { border-top:1px solid var(--line); padding:22px 0 30px; flex-wrap:wrap }
+[hidden] { display:none!important }
+@media(max-width:870px) {
+  body { padding:0 20px }
+  .layout { grid-template-columns:1fr }
+  aside { border-left:0; border-top:1px solid var(--line); padding:20px 24px }
+  .results { grid-template-columns:1fr }
+}
+@media(max-width:540px) {
+  body { padding:0 13px }
+  header { height:62px }
+  nav { gap:12px; font-size:13px }
+  .brand span { display:none }
+  .intro { padding:28px 3px 22px }
+  .intro p { font-size:15px }
+  .switcher { justify-content:space-between; padding:0 11px; gap:5px }
+  .switcher button { flex-direction:column; gap:2px; font-size:14px; padding:12px 0 9px }
+  .switcher span { font-size:11px }
+  figure,aside { padding:19px 14px 16px }
+  h2,.evidence h2 { font-size:20px }
+  #graph { height:223px }
+  figcaption { min-height:0 }
+  .evidence { padding:32px 2px 24px }
+  details { padding:14px }
+  .barline { grid-template-columns:86px 1fr 77px; gap:5px }
+}
+@media(max-width:350px) { .switcher button { font-size:12px } }
+@media print { .lab,.results { break-inside:avoid } button { display:none } }
 </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+      <rect width="34" height="34" rx="10" fill="#153d40"/>
+      <path d="M6 8Q11 25 28 26" stroke="#f4b689" stroke-width="2" fill="none"/>
+      <path d="M6 16Q15 18 28 20" stroke="#a3e4cc" stroke-width="2" fill="none"/>
+      <circle cx="12.3" cy="17.4" r="2.6" fill="#fff"/>
+    </svg>
+    DMPM <span>动态记忆研究</span>
+  </div>
+  <nav aria-label="项目资料"><a href="#evidence">验证结果</a><a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md">研究方案 ↗</a></nav>
+</header>
+<main>
+  <div class="intro">
+    <div class="kicker">DYNAMIC MEMORY · 记忆与预测</div>
+    <h1>记忆会怎样改变下一次选择？</h1>
+    <p>调整时间、提醒和记忆结构，观察同一段经历如何给出不同预测。下方可切换公开实验的计分条件，检验这些预测有多少依据。</p>
+  </div>
+  <section class="lab" aria-label="交互实验">
+    <div class="switcher" role="group" aria-label="切换实验">
+      <button type="button" aria-pressed="true"><span>01</span>权重衰减</button>
+      <button type="button" aria-pressed="false"><span>02</span>提醒与选择</button>
+      <button type="button" aria-pressed="false"><span>03</span>顺序反转</button>
+      <button type="button" aria-pressed="false"><span>04</span>机制反例</button>
+    </div>
+    <noscript>请启用 JavaScript 运行离线交互实验。下面的验证结果可以直接阅读。</noscript>
+    <div class="layout">
+      <figure>
+        <h2 id="question">新表态的影响能持续多久？</h2>
+        <div id="legend" aria-hidden="true"></div>
+        <svg id="graph" role="img" aria-labelledby="question caption"></svg>
+        <figcaption id="caption"></figcaption>
+      </figure>
+      <aside aria-label="参数与当前预测">
+        <div class="row"><span class="axis" id="units"></span><button type="button" id="reset">恢复初值 ↺</button></div>
+        <div id="result" role="status" aria-atomic="true">
+          <div class="metric"><span id="labelA"></span><strong id="A"></strong></div>
+          <div class="metric"><span id="labelB"></span><strong id="B"></strong></div>
+        </div>
+        <div class="controls">
+          <label class="row" for="day">经过天数<output for="day" id="t"></output></label>
+          <input id="day" type="range" min="0" max="30" step="1" value="7">
+          <div id="secondary">
+            <label class="row" for="life"><span id="scale"></span><output for="life" id="h"></output></label>
+            <input id="life" type="range" min="1" max="30" step="1" value="2">
+          </div>
+          <div id="priming" hidden><label class="check"><input id="failure" type="checkbox">上次选择以失败告终</label></div>
+          <div id="alter" hidden>
+            <label class="check"><input id="weak" type="checkbox">将强事件效价降为 0.4</label>
+            <label class="check"><input id="raw" type="checkbox">移除证据归一化</label>
+          </div>
+          <div class="actions" id="jump" role="group" aria-label="选取关键日期"></div>
+          <p id="insight"></p>
+        </div>
+      </aside>
+    </div>
+    <details><summary>查看本例的输入与公式</summary><div id="math"></div></details>
+  </section>
 
-<h1>动态记忆实验</h1>
-
-<p>旧习惯是先独自思考，新表态是先和大家讨论。</p>
-
-<label>
-  经过天数 <span id="t"></span>
-  <input id="day" type="range" min="0" max="30" value="7">
-</label>
-
-<label>
-  新表态的半衰期 <span id="h"></span>
-  <input id="life" type="range" min="1" max="30" value="2">
-</label>
-
-<output id="result"></output>
-
-<small>旧习惯的半衰期固定为30天。参数均为假设值。</small>
-
+  <section class="evidence" id="evidence">
+    <div class="kicker">MODEL CHECKS · 可复算的对照</div>
+    <h2>换一个对照，结论会改变吗？</h2>
+    <p class="copy">各图以中线为零，右侧表示模型改善，左侧表示变差。两图的单位不同，柱长仅在图内比较。</p>
+    <div class="results">
+      <article>
+        <h3>加入个人历史后，预测更准了吗？</h3>
+        <div class="barline"><span>两类稳定</span><span aria-hidden="true" class="bar" style="--w:42.54%"></span><b>+0.03403</b></div>
+        <div class="barline neg"><span>模型失配</span><span aria-hidden="true" class="bar" style="--w:9.93%"></span><b>−0.00795</b></div>
+        <p class="copy">群体混合损失减去个人更新后的损失，单位为 nat/次。失配条件下，每一轮个人更新都降低了预测表现。</p>
+        <p class="copy">单事件 · 200 个种子 · 920101 至 920300</p>
+      </article>
+      <article>
+        <h3>猜对提醒方向，能说明记忆被增强吗？</h3>
+        <div class="barline"><span>对零效应</span><span aria-hidden="true" class="bar" style="--w:40.48%"></span><b>+0.009715</b></div>
+        <div class="barline neg"><span>对仅看成败</span><span aria-hidden="true" class="bar" style="--w:17.45%"></span><b>−0.004189</b></div>
+        <p class="copy">平方误差增益估计。提醒只按过去成败改变重复率，幅度为 12 个百分点。模型猜对了方向，简单的成败对照却能更好地预测幅度。</p>
+        <p class="copy">提醒反例 · 200 个种子 · 720301 至 720500</p>
+      </article>
+    </div>
+    <p>以上是人为设定的选择规律。它们可检验算法和解释边界，尚不能证明真人的人格、意识或神经机制。</p>
+  </section>
+  <section class="human" aria-labelledby="evidenceTitle">
+    <div class="kicker">HUMAN CHOICES · 公开数据复算</div>
+    <h2 id="evidenceTitle">多久没选这个选项，会改变记忆的计时方式吗？</h2>
+    <p class="copy">230 人在两个选项间反复选择。模型只知道选中一项后得到的分数。每轮都衰减的单指数模型，与仅更新本轮所选项的 Q 模型，谁能更准确地预测下一个选择？</p>
+    <div class="actions" id="conditions" role="group" aria-label="奖励参照、列尺度与学习率网格">
+      <button type="button" data-fit="rms_40">参照 40</button>
+      <button type="button" data-fit="rms_50" aria-pressed="true">参照 50</button>
+      <button type="button" data-fit="rms_60">参照 60</button>
+      <button type="button" data-fit="raw_50">参照 50 · 不缩放</button>
+      <button type="button" data-fit="wide_50">参照 50 · 15 档</button>
+    </div>
+    <p class="copy">前四项在 6 档学习率中选择，最后一项扩为 15 档。除“不缩放”外，每列记忆信号都除以训练组均方根。参照值只改变记忆使用的奖励零点，上一动作和即时奖励保持原编码。</p>
+    <div id="measured" aria-live="polite">
+      <p id="actualMean"></p>
+      <p id="observedBreakdown"></p>
+    </div>
+    <div class="results">
+      <article><h3>差异来自哪个模型部件？</h3><div id="components"></div>
+        <p class="copy">从单指数到 Q，有先换计时方式和先换归一化两条路径。两条路径的效应取平均。</p></article>
+      <article><h3>差异出现在哪类选择？</h3><div id="choiceKinds"></div>
+        <p class="copy">每类损失差的总和都除以 16,560 次。第一题 230 次，保持原选择 12,072 次，切换 4,258 次。按已发生的行为分组仅供解释。</p></article>
+    </div>
+    <p>每一图都把同一差值拆开。向右表示 Q 损失较低，向左表示单指数损失较低。贡献以 nat/次计，显示值经过舍入。从参照 50 换到参照 60，或保持参照 50 改用 15 档，观察切换试次的贡献是否变号。</p>
+    <h3>更早的奖励还能多解释多少？</h3>
+    <p>另做一次比较。先让模型看到每个选项最近一次的收益、近期选择和连续次数，再加入各选项更早的收益。平均每题损失从 0.469341 降至 0.468642。135 人受益，平均增益的条件区间为 −0.000303 至 +0.001699，仍包含零。上图的整体优势尚不足以证明存在长期记忆。</p>
+    <p class="copy">汇总来自 <a href="https://doi.org/10.5281/zenodo.12532395">Wyart（2024），Zenodo v1</a> 的部分反馈条件，按 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 使用。五折按人隔离，第一块校准，第二块逐题预测。此处展示预先算好的五种拟合，未读取参与者原始数据。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#bandit">复算步骤与推断限制 ↗</a></p>
+  </section>
+</main>
+<footer><span>交互计算在本页完成 · 无外部依赖，不上传输入</span><a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model">GitHub 源码与复现命令 ↗</a></footer>
 <script>
-  const get = id => document.getElementById(id)
-
-  function update() {
-    const d = Number(get('day').value)
-    const h = Number(get('life').value)
-
-    get('t').textContent = d + ' 天'
-    get('h').textContent = h + ' 天'
-
-    const a = 0.6 * 2 ** (-d / 30)
-    const b = 1.0 * 2 ** (-d / h)
-
-    get('result').textContent =
-      '旧习惯 ' + a.toFixed(3) +
-      ' ｜ 新表态 ' + b.toFixed(3)
+"use strict"
+const $ = id => document.getElementById(id)
+const set = (id, value) => { $(id).textContent = value }
+const buttons = [...document.querySelectorAll(".switcher button")]
+const fmt = (n, k=2) => n.toFixed(k)
+const percent = (p, k) => fmt(100*p,k) + "%"
+const diff = x => (x < -1e-9 ? "−" : x > 1e-9 ? "+" : "") + fmt(Math.abs(x),3)
+const cross = 45 * Math.log2(3)
+const fade = (a,h) => 2**(-a/h)
+const gap = a => fade(a,45) - fade(a,2)
+const lambda = (gap(2)-gap(1))/(2*(gap(45)-gap(1)))
+const profiles = [
+  {
+    title:"新表态的影响能持续多久？", labels:["旧习惯","新表态"],
+    units:"权重 · 无量纲", caption:"旧习惯是先独自思考，新表态是先和大家讨论。旧习惯从 0.6 开始，半衰期 30 天。新表态从 1 开始。",
+    scale:"新表态的半衰期", limits:[1,30,1], initial:[7,2], max:30, stops:[0,7,14,30],
+    math:"<p><code>w = w₀ × 2^(−t/H)</code>。H 是权重减半需要的天数。两条曲线按各自的半衰期独立衰减，权重可以同时很小。权重之和无需为 1。</p>"
+  },
+  {
+    title:"提醒同一件事，先看提示的概率会变吗？", labels:["无提醒","提醒近期经历"],
+    units:"先看提示的概率", caption:"第 −18 天与 −8 天的两次经历支持先独立作答，第 0 天的一次经历支持先看提示。两条曲线共用同一段冻结的历史。",
+    scale:"近期经历的权重倍数", limits:[.5,5,.1], initial:[3,2.5], max:28, stops:[0,3,7,14,28],
+    math:"<p>按发生先后，效价为 −1、−1、+1，慢成分占比为 0.95、0.80、0.10，可信度为 0.95、0.85、1。两组情境匹配度都为 1。提醒只更改最后一件事的权重倍数 r，无提醒时 r = 1。</p>"
+  },
+  {
+    title:"起点相同的两段记忆，顺序会反转吗？", labels:["历史 A","历史 B"],
+    units:"选择目标动作的概率", caption:"两段历史的初始总权重相同，只交换三次弱事件的慢成分占比。图中放大显示两项预测之差，正值表示 A 更高。",
+    initial:[45,1], max:120, stops:[0,2,45,cross,90],
+    math:"<p>三次弱事件发生于第 −1、−2、−45 天，效价均为 0.25。A 的慢成分占比为 (0.5, 0, λ)，B 为 (λ, 0.5, 0)。设 <code>g(t) = 2^(−t/45) − 2^(−t/2)</code>，取 <code>λ = [g(2) − g(1)] / [2(g(45) − g(1))] ≈ 0.431795</code>。</p><p>另有第 −1 天的共同强事件，慢成分占比 1，倍数为 2^(1/45)，使它在第 0 天的权重恰为 1。效价为 1 且保留归一化时，正时间交点为 45 log₂(3) 天。移除归一化会把分母改为 1。</p>"
+  },
+  {
+    title:"方向猜对了，机制也对吗？", labels:["权重模型","成败规则"],
+    units:"提醒改变的重复率 · 百分点", caption:"设上次选择成功后，提醒直接使重复率增加 12 个百分点。失败则减少 12 个百分点。试着拉长间隔，看按记忆加权的模型能否跟上。",
+    scale:"对数提醒倍数 ρ", limits:[0,1.65,.05], initial:[7,1.1], max:28, stops:[0,3,7,14,28],
+    math:"<p>这是单次经历的教学例子。行动编码为 1，成败记为 v = +1 或 −1，基线截距为零。权重模型取 <code>w = [2^(−t/0.5) + 2^(−t/14)] / 2</code>，提醒将 w 乘以 exp(ρ)。两种情形都按 <code>P = sigmoid(3.6wv/(1+w))</code> 换算，取两次 P 的差。</p><p>反例假设直接改变重复率，改变量为 0.12v。在这个例子中，中性概率始终介于 0.12 与 0.88 之间。下方批量实验包含多次经历和个体差异，成败基线也要在开发数据上估计。</p>"
   }
-
-  document.addEventListener('input', update)
+]
+let mode = 0, day = 7
+const formula = "<p>事件年龄为 a，慢成分占比为 d。<code>w = q r [(1−d) 2^(−a/2) + d 2^(−a/45)]</code>，其中 q 为可信度。默认 <code>m = Σ(wv)/(1+Σw)</code>，v 是效价。选择概率为 <code>1/(1+exp(−3.6m))</code>。</p>"
+function read(events,t,normalize=true) {
+  let total=0, signed=0
+  for (const [age,v,d,qr] of events) {
+    const w=qr*((1-d)*fade(age+t,2)+d*fade(age+t,45))
+    total+=w
+    signed+=w*v
+  }
+  return 1/(1+Math.exp(-3.6*signed/(normalize?1+total:1)))
+}
+function values(t) {
+  const h=Number($("life").value)
+  if (mode===0) return [.6*fade(t,30),fade(t,h)]
+  if (mode===1) return [1,h].map(r=>read([[18,-1,.95,.95],[8,-1,.8,.85],[0,1,.1,r]],t))
+  if (mode===3) {
+    const sign=$("failure").checked?-1:1
+    const w=(fade(t,.5)+fade(t,14))/2
+    const f=x=>1/(1+Math.exp(-3.6*sign*x/(1+x)))
+    return [100*(f(w*Math.exp(h))-f(w)),12*sign]
+  }
+  const v=$("weak").checked ? .4 : 1
+  return [[.5,0,lambda],[lambda,.5,0]].map(([x,y,z])=>read(
+    [[1,.25,x,1],[2,.25,y,1],[45,.25,z,1],[1,v,1,2**(1/45)]],t,!$("raw").checked))
+}
+function plot() {
+  const svg=$("graph"), end=profiles[mode].max
+  const W=Math.max(220,Math.round(svg.clientWidth)), H=svg.clientHeight || 255
+  const left=mode===2?54:41, right=W-16, bottom=H-29, top=19
+  const xy=t=>{const [a,b]=values(t); return mode===2?[100*(a-b)]:[a,b]}
+  const data=Array.from({length:361},(_,i)=>xy(end*i/360))
+  const peak=Math.max(...data.map(row=>Math.max(...row.map(Math.abs))))
+  const high=mode===2?Math.max(.05,Math.ceil(10*peak)/10):mode===3?Math.max(16,Math.ceil(peak/4)*4):1
+  const low=mode>=2?-high:0
+  const x=t=>left+(right-left)*t/end, y=p=>top+(bottom-top)*(high-p)/(high-low)
+  svg.setAttribute("viewBox",[0,0,W,H].join(" "))
+  const shapes=[]
+  function line(x1,y1,x2,y2,color="#dfe6e3",dash="") {
+    shapes.push('<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+color+'" stroke-dasharray="'+dash+'"/>')
+  }
+  function label(x,y,v,align="middle",type="") {
+    shapes.push('<text x="'+x+'" y="'+y+'" text-anchor="'+align+'" class="'+type+'">'+v+'</text>')
+  }
+  for (let i=0;i<=4;i++){
+    const p=low+(high-low)*i/4
+    line(left,y(p),right,y(p),Math.abs(p)<1e-12?"#859391":"#e2e8e5")
+    label(left-8,y(p)+4,mode===0?fmt(p,2):mode===1?percent(p,0):fmt(p,mode===3?0:high<.1?3:2),"end")
+  }
+  const ticks=mode===0?[0,5,10,15,20,25,30]:mode!==2?[0,7,14,21,28]:[0,30,60,90,120]
+  for (const t of ticks) label(x(t),H-6,t===end?t+" 天":t,t===end?"end":"middle")
+  if (mode===2 && !$("weak").checked && !$("raw").checked) {
+    line(x(cross),top,x(cross),bottom,"#bc502b","3 5")
+    label(x(cross),top-5,"交点 71.32 天")
+  }
+  const current=xy(day)
+  line(x(day),top,x(day),bottom,"#788a89","4 4")
+  current.forEach((v,j)=>{
+    const path=data.map((row,i)=>(i?"L":"M")+x(end*i/360).toFixed(2)+","+y(row[j]).toFixed(2)).join(" ")
+    const col=j?"#bc502b":"#00766c"
+    shapes.push('<path d="'+path+'" stroke="'+col+'" fill="none" stroke-width="2.8" stroke-dasharray="'+(j?"7 4":"none")+'"/>')
+    shapes.push('<circle cx="'+x(day)+'" cy="'+y(v)+'" r="5" stroke="white" stroke-width="2.2" fill="'+col+'"/>')
+  })
+  svg.innerHTML=shapes.join("")
+}
+function setDay(v) {
+  day=v
+  $("day").value=v
   update()
+}
+function update() {
+  const [a,b]=values(day), gapPP=100*(b-a)
+  set("A",mode===3?diff(a):mode?percent(a,mode===2?3:2):fmt(a,3))
+  set("B",mode===3?diff(b):mode?percent(b,mode===2?3:2):fmt(b,3))
+  set("t",(day===cross?fmt(day,4):day)+" 天")
+  $("day").setAttribute("aria-valuetext",$("t").textContent)
+  set("h",mode===0?$("life").value+" 天":mode===3?fmt(Number($("life").value),2):fmt(Number($("life").value),1)+" 倍")
+  if (mode===0) {
+    const h=Number($("life").value)
+    const meet=h===30?Infinity:Math.log2(1/.6)/(1/h-1/30)
+    set("insight",h===30?"两者衰减同样快，新表态始终有更高的权重。":"两者在第 "+fmt(meet)+" 天等重。"+(meet>30?"交点在图外。":day<meet?"这时新表态的权重更高。":"此后旧习惯的权重更高。"))
+  } else if (mode===1) {
+    set("insight","提醒使模型预测改变 "+diff(gapPP)+" 个百分点。倍数取 1 时两条曲线重合。")
+  } else if (mode===3) {
+    const direction=Math.abs(a)<1e-9?"模型预测没有变化。":"两者方向相同。"
+    set("insight",direction+"权重模型与直接成败规则相差 "+fmt(Math.abs(b-a),2)+" 个百分点。")
+  } else {
+    document.querySelectorAll("#jump button")[3].textContent=$("weak").checked||$("raw").checked?"71.32 天":"精确交点"
+    const reason=$("raw").checked||$("weak").checked?"改动后，经过正时间 A 都低于 B。":"原设定在 71.3233 天交叉，随后 B 高于 A。"
+    set("insight","A 减 B 为 "+diff(-gapPP)+" 个百分点。"+reason)
+  }
+  for(const b of $("jump").children) b.setAttribute("aria-pressed",String(+b.dataset.day===day))
+  plot()
+}
+function select(i) {
+  mode=i
+  const p=profiles[i]
+  buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)))
+  set("question",p.title)
+  set("labelA",p.labels[0])
+  set("labelB",p.labels[1])
+  set("units",p.units)
+  set("caption",p.caption)
+  $("math").innerHTML=p.math+(i===1||i===2?formula:"")
+  const keys=i===2?["A − B（百分点）"]:p.labels
+  $("legend").innerHTML=keys.map((v,j)=>'<span class="key'+(j?" alt":"")+'">'+v+'</span>').join("")
+  $("secondary").hidden=i===2
+  $("alter").hidden=i!==2
+  $("priming").hidden=i!==3
+  $("failure").checked=false
+  $("day").max=p.max
+  $("weak").checked=$("raw").checked=false
+  if (p.limits) {
+    set("scale",p.scale)
+    const [min,max,step]=p.limits
+    Object.assign($("life"),{min,max,step,value:p.initial[1]})
+  }
+  $("jump").replaceChildren(...p.stops.map(t=>{
+    const b=document.createElement("button")
+    b.type="button"
+    b.dataset.day=t
+    b.textContent=t===cross?"精确交点":t+" 天"
+    b.addEventListener("click",()=>setDay(t))
+    return b
+  }))
+  setDay(p.initial[0])
+}
+buttons.forEach((b,i)=>b.addEventListener("click",()=>select(i)))
+$("day").addEventListener("input",event=>setDay(Number(event.target.value)))
+for (const id of ["life","weak","raw","failure"]) $(id).addEventListener("input",update)
+$("reset").addEventListener("click",()=>select(mode))
+window.addEventListener("resize",plot)
+select(0)
+const publicFits = {"raw_50":[0.46795481596064653,0.45681305002206174,0.00482857293115779,0.006313193007427016,-0.00005651172355090993,0.003652900555700597,0.007545377106435119,158,5],"rms_40":[0.4742927767194119,0.4635589917860903,0.01010894147163074,0.0006248434616908386,-0.000058223615752294234,0.0043035968459494665,0.006488411703124402,152,5],"rms_50":[0.4740338883615665,0.4681812071748833,0.005548653738392244,0.00030402744829095656,-0.00005402172927360215,0.002893725328581319,0.003012977587375491,134,5],"rms_60":[0.47835574285958643,0.4736515633064603,0.005262121761455524,-0.0005579422083293884,-0.00001849457455599428,0.006496764371578958,-0.0017740902438968277,135,3],"wide_50":[0.47334256441285993,0.4678249260454925,0.004228311818103252,0.0012893265492641957,-0.00005448122898652867,0.007454817184021266,-0.0018826975876672935,133,4]}
+const conditionButtons = [...document.querySelectorAll("#conditions button")]
+function comparePublic(key) {
+  for (const el of conditionButtons) el.setAttribute("aria-pressed",String(el.dataset.fit===key))
+  const [exp,q,clock,amplitude,first,stay,change,people,folds]=publicFits[key]
+  const signed=x=>(x<0?"−":"+")+Math.abs(x).toFixed(6)
+  set("actualMean","单指数 "+exp.toFixed(6)+"  −  Q "+q.toFixed(6)+"  =  "+signed(exp-q)+" nat/次")
+  set("observedBreakdown",people+" / 230 人的 Q 预测损失更低。五个留出组中有 "+folds+" 组平均差为正。五组训练样本重叠。")
+  function bars(id,rows) {
+    $(id).innerHTML=rows.map(([name,v])=>'<div class="barline'+(v<0?' neg':'')+'"><span>'+name+'</span><span class="bar" aria-hidden="true" style="--w:'+Math.min(49,Math.abs(v)*4100)+'%"></span><b>'+signed(v)+'</b></div>').join("")
+  }
+  bars("components",[["计时方式",clock],["归一化",amplitude]])
+  bars("choiceKinds",[["首题",first],["保持",stay],["切换",change]])
+}
+for (const b of conditionButtons) b.addEventListener("click",()=>comparePublic(b.dataset.fit))
+comparePublic("rms_50")
 </script>
+</body>
 </html>

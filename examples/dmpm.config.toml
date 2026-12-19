@@ -1,9 +1,0 @@
-# Optional local Codex defaults. No credentials or agent launch commands.
-model = "gpt-6.3-astra"
-model_reasoning_effort = "max"
-
-[agents]
-enabled = true
-default_subagent_model = "gpt-6.2-astra"
-default_subagent_reasoning_effort = "ultra"
-max_concurrent_threads_per_session = 6
