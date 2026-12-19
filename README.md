@@ -40,6 +40,16 @@ python -B -m dmpm --bandit NoisyRNN_fulldata_behavior.zip --checks --json
 python -B -m dmpm --bandit NoisyRNN_fulldata_behavior.zip --bootstrap 1999 --json
 ```
 
+### 在独立人群中检验自评
+
+[Gundogdu 等（2017）](https://doi.org/10.1098/rsos.170194)的 54 人在工作日反复评价过去半小时的状态。按统一日历切分，51 人的 975 次后期自评可用于评分。外向性是事先指定的主指标。个人累计均值的均方误差为 **1.128456**，个人选择半衰期后为 **1.206408**，7 人改善、28 人持平、16 人变差。改用较早阶段学到的收缩权重，误差为 1.131548。这次个人衰减没有超过简单均值。[查看时间切分、其他维度和不确定性](PROTOCOL.md#states)。
+
+从 [openESM 2.0.0](https://doi.org/10.5281/zenodo.23333993) 取得原版 TSV，使用标准库直接运行。离线页可切换五个维度，对比冻结历史和逐次更新。
+
+```sh
+python -B -m dmpm --states 0021_gundogdu_ts.tsv --json
+```
+
 ## 合成检验与公开重学曲线
 
 | 问题 | 可核对的结果 | 能支持什么 |
@@ -66,6 +76,7 @@ python -B -m dmpm --bandit NoisyRNN_fulldata_behavior.zip --bootstrap 1999 --jso
 | `--design` | 选时距、复拟合及混淆矩阵 | [design.py](dmpm/design.py) |
 | `--bandit ZIP` | 部分反馈与第 2 块预测、整人重抽 | [bandit.py](dmpm/bandit.py) |
 | `--bandit ZIP --checks` | 跨人校准、时钟分解、更早收益增量 | [transfer](dmpm/transfer.py) · [clocks](dmpm/clocks.py) · [older](dmpm/older.py) |
+| `--states TSV` | 按实际时间留出人格状态自评，比较个人均值、衰减和收缩 | [states.py](dmpm/states.py) |
 | `--savings` | 公开的四条重学曲线，留出最长时距并逐条剔除 | [savings.py](dmpm/savings.py) |
 
 日历实验的 `--people` 仅适用于单次运行且同时提供 `--json`。重复模拟时，输出保留第一轮的详细核查数据及跨轮汇总。`--panel`、`--savings` 是固定数据检验，不接受随机种子。完整命令与各个对照的方向见 [实验方案](PROTOCOL.md)。
@@ -89,7 +100,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 ## 研究进度与接续
 
-已经完成合成反例、表格复算和公开选择行为的探索性分析。最稳定的发现是个人校准可改善平均预测，但把同一批记录交给更强的 Q 学习对照后，单指数的优势消失。把每个选项最近一次的奖励单独交给两边后，更早事件的独立增量很小。切换题的差异会随奖励参照和学习率网格变号。各项增益用未舍入损失计算。
+已经完成合成反例、表格复算、公开选择行为和独立人格状态自评的探索性分析。在二选任务中，个人校准改善平均预测。但把同一批记录交给更强的 Q 学习对照后，单指数的优势消失。把每个选项最近一次的奖励单独交给两边后，更早事件的独立增量很小。切换题的差异会随奖励参照和学习率网格变号。在外向性自评上，累计均值优于逐人选时长的预测，说明个体化收益有任务边界。各项增益用未舍入损失计算。
 
 | 下一步 | 事先锁定的比较 | 结论如何收窄 |
 | --- | --- | --- |
@@ -97,8 +108,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 | 区分日历时间与访问次数 | 正交改变间隔和同一选项的经历次数，匹配尾部历史。先模拟恢复、功效和遗漏机制误判率 | 若最难的匹配序列仍不能区分，就报告等价范围，保留失败例 |
 | 进入人类对话 | 先冻结任务、同意与撤回流程、参与者和话题留出。分开评价说出的偏好、实际选择及无提示的延迟表现 | 身份可辨只支持个人差异，不能据此推断稳定人格 |
 
-复现核查使用 Python 3.12 和数值依赖，159 项测试均通过。另在 Python 3.14 的纯标准库环境核查了 113 项，其余 46 项因缺少可选依赖跳过。核对过命令行错误输入、按人还原损失、递推与直接求和的一致性。仓库保留实现、测试、研究方案和离线页。原始压缩包请按上方指定版本自行取得。
+复现核查使用 Python 3.12 和数值依赖，168 项测试均通过。另在 Python 3.14 的纯标准库环境核查了 122 项，其余 46 项因缺少可选依赖跳过。核对过命令行错误输入、按人还原损失、递推与直接求和的一致性。五维自评的滚动和冻结均方误差另用独立递推核对，最大差 2.22×10⁻¹⁶。仓库保留实现、测试、研究方案和离线页。原始输入请按上方指定版本自行取得。
 
 ## 许可与数据
 
-项目原创代码按 [MIT](LICENSE) 开放。公开重学表的来源为 Jaap M. J. Murre 与 Joeri Dros，[*Replication and Analysis of Ebbinghaus’ Forgetting Curve*](https://doi.org/10.1371/journal.pone.0120644)，PLOS ONE，2015，表 3，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留节省值，按原文短间隔说明将时间换算成天，新增模型拟合和误差。[Wyart（2024）版本 1](https://doi.org/10.5281/zenodo.12532395) 亦为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。二选部分只发布自行计算的汇总与代码，仓库不含原始记录。其他论文仅作引用或据原表复算。
+项目原创代码按 [MIT](LICENSE) 开放。公开重学表的来源为 Jaap M. J. Murre 与 Joeri Dros，[*Replication and Analysis of Ebbinghaus’ Forgetting Curve*](https://doi.org/10.1371/journal.pone.0120644)，PLOS ONE，2015，表 3，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留节省值，按原文短间隔说明将时间换算成天，新增模型拟合和误差。[Wyart（2024）版本 1](https://doi.org/10.5281/zenodo.12532395) 亦为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。二选部分只发布自行计算的汇总与代码，仓库不含原始记录。人格状态来源为 [Gundogdu 等的原始研究](https://doi.org/10.1098/rsos.170194)，[openESM 2.0.0 版](https://doi.org/10.5281/zenodo.23333993) 按 CC0 1.0 发布。仅提供汇总和代码。其他论文仅作引用或据原表复算。

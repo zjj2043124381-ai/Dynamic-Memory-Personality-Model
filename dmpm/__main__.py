@@ -368,6 +368,20 @@ def _print_panel(report):
             print(f"{world:12} n={row['n']:2}   MLE {gain['P']:+.6f}   posterior {gain['S']:+.6f}")
 
 
+def _print_states(report):
+    print("OpenESM 0021 | self-reported states | mean squared error per person")
+    print(f"{report['people']} people · {report['records']} reports before eligibility")
+    print("Dimension              n     average  personal  blend     average - personal [95%]")
+    for name, item in report["traits"].items():
+        row = item["rolling"]
+        mse, delta = row["mse"], row["minus_personal"]["mean"]
+        lo, hi = delta["ci95"]
+        print(f"{name:21} {item['people']:3}   {mse['mean']:.6f} {mse['personal']:.6f} "
+              f"{mse['blend']:.6f}  {delta['mean']:+.6f} [{lo:+.6f}, {hi:+.6f}]")
+    print("Primary: extraversion. Other dimensions and blends are exploratory.")
+    print(report["notes"])
+
+
 def _print_savings(report):
     print("Published relearning savings | Murre & Dros (2015), Table 3")
     print("Mean absolute error in percentage points. Lower is better.")
@@ -483,6 +497,7 @@ def main() -> None:
     study.add_argument("--bandit", metavar="ZIP", help="Wyart v1 archive (requires NumPy and SciPy)")
     study.add_argument("--design", action="store_true", help="recover curve families (requires NumPy)")
     study.add_argument("--dissociation", action="store_true", help="cross time with intervening events")
+    study.add_argument("--states", metavar="TSV", help="openESM 0021 v2.0.0 personality states")
     study.add_argument("--savings", action="store_true", help="extrapolate published relearning curves")
     study.add_argument("--panel", action="store_true", help="fixed panel and exact finite histories")
     study.add_argument("--cue", action="store_true", help="run the 28-day forecast and cue study")
@@ -495,7 +510,8 @@ def main() -> None:
     dated = args.longitudinal or args.rolling
     if args.checks and args.bandit is None:
         parser.error("--checks requires --bandit")
-    fixed = args.panel or args.savings or args.dissociation or args.bandit is not None
+    fixed = (args.panel or args.savings or args.dissociation or args.bandit is not None
+             or args.states is not None)
     if args.runs is None:
         args.runs = 512 if args.design else 1
     if fixed and (args.seed is not None or args.runs != 1):
@@ -530,6 +546,13 @@ def main() -> None:
                 report = public_study(f, draws=args.bootstrap or 0, checks=args.checks)
         except ImportError:
             parser.error("--bandit needs NumPy and SciPy in this Python environment")
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+    elif args.states is not None:
+        from .states import public_study
+        try:
+            with open(args.states, "rb") as file:
+                report = public_study(file)
         except (OSError, ValueError) as exc:
             parser.error(str(exc))
     elif args.design:
@@ -567,6 +590,9 @@ def main() -> None:
         return
     if args.dissociation:
         _print_dissociation(report)
+        return
+    if args.states is not None:
+        _print_states(report)
         return
     if args.savings:
         _print_savings(report)

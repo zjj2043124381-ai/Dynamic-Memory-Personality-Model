@@ -115,6 +115,14 @@ footer { border-top:1px solid var(--line); padding:22px 0 30px; flex-wrap:wrap }
 }
 @media(max-width:350px) { .switcher button { font-size:12px } }
 @media print { .lab,.results { break-inside:avoid } button { display:none } }
+#statePanel { border:1px solid var(--line); padding:22px; background:var(--card); border-radius:14px; gap:clamp(20px,5vw,65px) }
+#statePanel>div { min-width:0 }
+#stateLoss,#statePct { color:var(--cool); font-weight:680; font-size:18px; font-variant-numeric:tabular-nums }
+#stateDelta { color:var(--sub); font-size:14px; font-variant-numeric:tabular-nums }
+#statePlot { display:block; width:100%; max-width:460px; margin-top:9px }
+#statePanel .row { flex-wrap:wrap; gap:5px }
+#statePanel .actions { margin:12px 0 16px }
+@media (max-width:420px) { #statePanel { padding:12px } }
 </style>
 </head>
 <body>
@@ -225,6 +233,38 @@ footer { border-top:1px solid var(--line); padding:22px 0 30px; flex-wrap:wrap }
     <h3>更早的奖励还能多解释多少？</h3>
     <p>另做一次比较。先让模型看到每个选项最近一次的收益、近期选择和连续次数，再加入各选项更早的收益。平均每题损失从 0.469341 降至 0.468642。135 人受益，平均增益的条件区间为 −0.000303 至 +0.001699，仍包含零。上图的整体优势尚不足以证明存在长期记忆。</p>
     <p class="copy">汇总来自 <a href="https://doi.org/10.5281/zenodo.12532395">Wyart（2024），Zenodo v1</a> 的部分反馈条件，按 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 使用。五折按人隔离，第一块校准，第二块逐题预测。此处展示预先算好的五种拟合，未读取参与者原始数据。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#bandit">复算步骤与推断限制 ↗</a></p>
+  </section>
+  <section class="human" aria-labelledby="statesTitle">
+    <div class="kicker">REPEATED SELF-RATINGS · 人格状态</div>
+    <h2 id="statesTitle">近期自评的变化，值得跟进多少？</h2>
+    <p class="copy">51 人通过前期观察和校准要求，在后段共留下 975 次可评分记录。每次先预测下一份 1–7 分自评。滑动权重，让预测从本人的历史均值移向按个人衰减时长计算的加权均值。</p>
+    <div class="actions" id="stateTraits" role="group" aria-label="选择人格状态维度">
+      <button type="button" data-state="0">外向性 · 主指标</button>
+      <button type="button" data-state="1">宜人性</button>
+      <button type="button" data-state="2">尽责性</button>
+      <button type="button" data-state="3">情绪稳定性</button>
+      <button type="button" data-state="4">开放性</button>
+    </div>
+    <div class="results" id="statePanel">
+      <div>
+        <div class="row"><label for="stateWeight">个人衰减预测的占比</label><output id="statePct" for="stateWeight"></output></div>
+        <input id="stateWeight" type="range" min="0" max="100" step="1" value="100">
+        <div class="row copy"><span>累计均值</span><span>个人衰减</span></div>
+        <div class="actions" id="stateStops" role="group" aria-label="常用权重">
+          <button type="button">0%</button><button type="button">25%</button><button type="button">100%</button>
+        </div>
+        <label for="stateFreeze"><input type="checkbox" id="stateFreeze">第 28 天起冻结历史</label>
+        <p class="copy">默认在作答后加入这次自评。冻结后整段只用测试前的记录。两种情况都提前锁定时长。</p>
+      </div>
+      <div aria-live="polite">
+        <p id="stateLoss"></p>
+        <p id="stateDelta"></p>
+        <svg viewBox="0 0 340 136" role="img" id="statePlot" aria-labelledby="stateCurveTitle"></svg>
+        <p class="copy" id="stateCompare"></p>
+      </div>
+    </div>
+    <p id="stateVerdict"></p>
+    <p class="copy">曲线纵轴是相对累计均值减少的均方误差。负值表示变差。滑动是在已观察的测试结果上做演示，不能用来选择确认性实验的最优权重。其余四维为探索性结果。资料来自 <a href="https://doi.org/10.1098/rsos.170194">Gundogdu 等（2017）</a> 的 <a href="https://doi.org/10.5281/zenodo.23333993">openESM 2.0.0 数据</a>，只使用汇总值。自评变化与实际行动应分别检验。</p>
   </section>
 </main>
 <footer><span>交互计算在本页完成 · 无外部依赖，不上传输入</span><a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model">GitHub 源码与复现命令 ↗</a></footer>
@@ -414,6 +454,40 @@ function comparePublic(key) {
 }
 for (const b of conditionButtons) b.addEventListener("click",()=>comparePublic(b.dataset.fit))
 comparePublic("rms_50")
+const stateData = [["外向性",[1.1284557150430432,0.022351082748050043,0.1226542700569403,1.1315475610729877,1.1317575341919688,7,28,16],[1.1564955857429857,-0.03472573779837489,0.11471639405215842,1.21772418282482,1.212695461812773,9,28,14]],["宜人性",[0.6061932812627102,0.052196789926765894,0.08268475398740839,0.5765147579332671,0.5567203037298195,13,24,14],[0.6513015350648086,0.026831516129141544,0.10881033225083435,0.6495501762533812,0.6275665165706078,12,24,15]],["尽责性",[0.5880424747970073,0.03146966806264327,0.10261049907458225,0.5788460398924334,0.5698821581878571,11,17,23],[0.6105863972337486,0.04281701533335426,0.10982231993621662,0.593415160057811,0.602939271758426,14,17,20]],["情绪稳定性",[0.6646725948008173,0.07214195224249301,0.11685022550399639,0.6201179201809216,0.6223946571523299,19,18,14],[0.7097044896631606,0.035421439085297116,0.16105877476336827,0.7277810283183928,0.7109804705985298,19,18,14]],["开放性",[0.774937396468817,0.00660827483404882,0.073507087362026,0.7748637978556778,0.7674338971785601,8,21,22],[0.7947835705740938,0.020636571708041892,0.106231745104297,0.7941591279105615,0.809972025956716,14,21,16]]]
+const stateButtons = [...document.querySelectorAll("#stateTraits button")]
+let activeState = 0
+function drawState() {
+  stateButtons.forEach((el,i)=>el.setAttribute("aria-pressed",String(activeState===i)))
+  const condition=$("stateFreeze").checked?2:1
+  const [base,cross,square,blend,shared,better,same,worse] = stateData[activeState][condition]
+  const t=Number($("stateWeight").value)/100
+  const gain=w=>2*cross*w-square*w*w
+  const delta=gain(t)
+  const signed=v=>(v<0?"−":"+")+Math.abs(v).toFixed(6)
+  set("statePct",Math.round(100*t)+"%")
+  set("stateLoss","均方误差  "+(base-delta).toFixed(6))
+  set("stateDelta","相对均值的改善  "+signed(delta))
+  set("stateCompare","累计均值 "+base.toFixed(6)+" · 统一时长 "+shared.toFixed(6)+" · 用早期样本学习混合比例 "+blend.toFixed(6))
+  set("stateVerdict","在"+stateData[activeState][0]+"上，完全采用个人衰减预测时，"+better+" 人改善、"+same+" 人持平、"+worse+" 人变差。")
+  const values=Array.from({length:101},(_,j)=>gain(j/100))
+  const low=Math.min(0,...values),high=Math.max(0,...values),range=Math.max(.001,high-low)
+  const px=w=>61+262*w,py=v=>14+(high-v)/range*95
+  const path=values.map((d,j)=>(j?"L":"M")+px(j/100).toFixed(2)+" "+py(d).toFixed(2)).join(" ")
+  const label=(x,y,s,anchor="end")=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="#526266" font-size="11">'+s+'</text>'
+  $("statePlot").innerHTML='<title id="stateCurveTitle">'+stateData[activeState][0]+'，横轴为个人衰减预测占比，纵轴为相对累计均值的误差改善</title>'+
+    '<line x1="61" x2="323" y1="'+py(0)+'" y2="'+py(0)+'" stroke="#7d928e" stroke-dasharray="4 3"/>'+
+    '<path stroke="#00766c" stroke-width="2.4" fill="none" d="'+path+'"/>'+
+    '<circle cx="'+px(t)+'" cy="'+py(delta)+'" r="4.5" stroke="white" fill="'+(delta<0?"#bc502b":"#00766c")+'"/>'+
+    label(53,18,high.toFixed(4))+label(53,113,low.toFixed(4))+
+    [0,.5,1].map(w=>label(px(w),130,(w*100)+"%","middle")).join("")
+}
+stateButtons.forEach((el,i)=>el.addEventListener("click",()=>{activeState=i;drawState()}))
+for (const el of document.querySelectorAll("#stateStops button")) {
+  el.addEventListener("click",()=>{$("stateWeight").value=parseInt(el.textContent,10);drawState()})
+}
+for (const name of ["stateWeight","stateFreeze"]) $(name).addEventListener("input",drawState)
+drawState()
 </script>
 </body>
 </html>
