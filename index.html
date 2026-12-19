@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动态记忆实验</title>
+
+<style>
+  body {
+    max-width: 32rem;
+    margin: 8vh auto;
+    padding: 1rem;
+    font: 18px/1.7 system-ui;
+    color: #18354a;
+  }
+  input {
+    width: 100%;
+    accent-color: #087866;
+  }
+  output {
+    display: block;
+    padding: 1rem;
+    background: #e7f6f0;
+    border-radius: 12px;
+  }
+</style>
+
+<h1>动态记忆实验</h1>
+
+<p>旧习惯是先独自思考，新表态是先和大家讨论。</p>
+
+<label>
+  经过天数 <span id="t"></span>
+  <input id="day" type="range" min="0" max="30" value="7">
+</label>
+
+<label>
+  新表态的半衰期 <span id="h"></span>
+  <input id="life" type="range" min="1" max="30" value="2">
+</label>
+
+<output id="result"></output>
+
+<small>旧习惯的半衰期固定为30天。参数均为假设值。</small>
+
+<script>
+  const get = id => document.getElementById(id)
+
+  function update() {
+    const d = Number(get('day').value)
+    const h = Number(get('life').value)
+
+    get('t').textContent = d + ' 天'
+    get('h').textContent = h + ' 天'
+
+    const a = 0.6 * 2 ** (-d / 30)
+    const b = 1.0 * 2 ** (-d / h)
+
+    get('result').textContent =
+      '旧习惯 ' + a.toFixed(3) +
+      ' ｜ 新表态 ' + b.toFixed(3)
+  }
+
+  document.addEventListener('input', update)
+  update()
+</script>
+</html>
