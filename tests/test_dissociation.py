@@ -180,6 +180,66 @@ class ClockTests(unittest.TestCase):
                 value, _ = d._values(seq, z, .4)
                 self.assertAlmostEqual(value, .4 * .6 ** prefix_or_suffix, places=14)
 
+    def test_three_step_certificates_against_independent_q_updates(self):
+        cases = self.report["longer_histories"]
+        self.assertEqual(cases["limits"]["10"]["single_nonzero"], 0)
+        self.assertEqual(cases["limits"]["10"]["single_cancel"], 639)
+        self.assertEqual(cases["limits"]["12"]["single_cancel"], 26919)
+        self.assertEqual(cases["limits"]["12"]["single_nonzero"], 322)
+        for key, exact in (("twelve_one", "328/3125"), ("ten_two", "36/625"),
+                           ("twelve_two", "468/3125"), ("ten_twelve", "1117/18750")):
+            case = cases["designs"][key]
+            self.assertEqual(case["minimum"], exact)
+            self.assertEqual(min(map(Fraction, case["bernstein"])), Fraction(exact))
+            self.assertGreater(case["four_step_imbalance"], 0)
+            for i in range(2, 9):
+                alpha = Fraction(i, 10)
+                total = 0
+                for a, b, code in case["rows"]:
+                    for s, role in ((a, 1), (b, -1)):
+                        q = {"1": 0, "2": 0}
+                        for action, char in zip(s, code):
+                            u = ("-0+".index(char)-1)*(1 if action == "2" else -1)
+                            q[action] += alpha*(u-q[action])
+                        total += 2*role*(q["2"]-q["1"])
+                effect = total/len(case["rows"])
+                polynomial = sum(Fraction(c)*(1-alpha)**j
+                                 for j, c in enumerate(case["coefficients"]))
+                self.assertEqual(effect, polynomial)
+                self.assertGreaterEqual(effect, Fraction(exact))
+                if i == 2:
+                    self.assertEqual(effect, Fraction(exact))
+
+    def test_two_pair_upper_bound_does_not_extend_to_more_pairs(self):
+        cases = self.report["longer_histories"]
+        design = cases["designs"]["ten_twelve"]
+        self.assertEqual(len(design["rows"]), 12)
+        self.assertGreater(Fraction(design["minimum"]), Fraction(cases["limits"]["10"]["two_upper"]))
+
+    def test_free_digit_optimizer_matches_exhaustion(self):
+        from dmpm.windows import _bound
+        for w in [[], [2], [-3, 7], [-1, -1, 0, 4], [3, 8, 5, -6, 2]]:
+            for total in range(-len(w), len(w)+1):
+                brute = max(sum(a*b for a, b in zip(w, z))
+                            for z in product((-1, 0, 1), repeat=len(w)) if sum(z) == total)
+                self.assertEqual(_bound(w, total), brute)
+
+    def test_unbalanced_history_and_unmatched_payoffs_rejected(self):
+        from dmpm.windows import verify, DESIGNS
+        pairs = DESIGNS["twelve_two"]
+        for rows, weights in ((pairs, [1, 2]), (pairs[:1], None), ([], None),
+                              (pairs, [1, False]), (pairs, [2]), (pairs, [-1, 1]),
+                              ([("111211221222", "112211221122", "00+-00000000")], None),
+                              ([("111211221222", "112211221122", "000000000000")], None),
+                              ([("111211221222", "212211221122", "00000+-00000")], None)):
+            with self.assertRaises(ValueError):
+                verify(rows, weights)
+
+    def test_marginalization_does_not_preserve_logit_cancellation(self):
+        item = self.report["longer_histories"]["mixture"]
+        self.assertEqual(item["conditional"], [0., 0.])
+        self.assertAlmostEqual(item["marginal"], -.241021940127101, places=12)
+
 
 class FisherTests(unittest.TestCase):
     def test_exhaustive_binary_sequences(self):

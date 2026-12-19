@@ -8,6 +8,8 @@ specified example only, with no human observations or estimated nuisance terms.
 from functools import lru_cache
 from math import comb, exp, fsum, isclose, isfinite, log, log2
 
+from . import windows
+
 
 _PHI = {4: 2, 8: 9}
 _CELLS = ((2, 4), (2, 8), (9, 4), (9, 8))
@@ -196,20 +198,6 @@ _WINDOW_PAIRS = (
 )
 
 
-def _window_vector(a, b, z, k):
-    """Signed histogram using the actual action and outcome at every time."""
-    from collections import Counter
-
-    delta = Counter()
-    for s, side in ((a, 1), (b, -1)):
-        u = _payoffs(s, z)
-        for polarity in (1, -1):
-            path = tuple((arm, polarity * v) for arm, v in zip(s, u))
-            for t in range(1, 9):
-                delta[t, path[max(0, t-k):t]] += side * polarity
-    return {key: v for key, v in delta.items() if v}
-
-
 def _interactions(k, selected):
     from collections import Counter
 
@@ -217,7 +205,7 @@ def _interactions(k, selected):
     for i in selected:
         a, b, code = _WINDOW_PAIRS[i]
         z = tuple("-0+".index(c) - 1 for c in code)
-        totals.update(_window_vector(a, b, z, k))
+        totals.update(windows.window_vector(a, b, z, k))
         results.append(_coefficients(a, b, z))
     terms = [sum(v) for v in zip(*results)]
     scores = []
@@ -308,7 +296,7 @@ def _census():
                     g = _coefficients(a, b, z)
                     if representative:
                         for k, group in enumerate(window_groups, 1):
-                            v = _window_vector(a, b, z, k)
+                            v = windows.window_vector(a, b, z, k)
                             orient = v[min(v)] if v else 1
                             key = frozenset((p, orient*w) for p, w in v.items())
                             group[key].append(tuple(orient*c for c in g))
@@ -392,4 +380,5 @@ def study() -> dict:
             count_truth_rejection=rows[0]["reject_a_greater"],
             scope="Independent binomial groups, one response per unit. Rounded counts "
                   "are an illustration. These calculations do not establish human-study power."),
-        content_overlap=_overlap(), forced_history=_forced())
+        content_overlap=_overlap(), forced_history=_forced(),
+        longer_histories=windows.study())

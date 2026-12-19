@@ -223,3 +223,27 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(Fraction(r["lower_bound"]), value)
         self.assertEqual(7 * p / 256, value)
         self.assertEqual((7879 - 3645 * p) / 6**8, value)
+
+    def test_limited_messages_are_not_equivalent(self):
+        from fractions import Fraction as F
+        item = self.result["recontact"]["robust"]["messages"]
+        risks = {k: F(v) for k, v in item["regrets"].items()}
+        self.assertEqual(risks, dict(none=F(15, 512), first=F(39395, 8484864),
+                                     count=F(11, 512), parity=F(7, 256),
+                                     binary=F(338797, 75955968)))
+        self.assertLess(F(item["three_messages"]), risks["binary"])
+        self.assertLess(risks["binary"], risks["first"])
+        self.assertLess(risks["first"], risks["count"])
+        self.assertEqual(F(item["fixed_start_post_coin"]), risks["first"])
+        self.assertEqual(item["partitions_checked"], 2+8+2+3*2**15)
+
+    def test_small_code_coins_equalize_binding_constraints(self):
+        from fractions import Fraction as F
+        item = self.result["recontact"]["robust"]["messages"]
+        p, q = F(item["first_bit_coin"]), F(item["binary_start_D1"])
+        risk = F(item["regrets"]["binary"])
+        self.assertEqual(p*25/256, (1-p)*F(7879, 6**8) + p*F(773, 209952))
+        self.assertEqual(p*25/256, F(item["regrets"]["first"]))
+        self.assertEqual(q*43/512, risk)
+        self.assertEqual((1-q)*F(7879, 6**8) + q*F(589, 6**8), risk)
+        self.assertLess(q*7/128, risk)

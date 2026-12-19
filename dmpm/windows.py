@@ -1,0 +1,260 @@
+"""Exact checks for short-window countermodels in balanced forced histories.
+
+A row is two action histories A and B, with common signed evidence z.
+The interval is [1/5,4/5] in both alpha and 1-alpha. No observations
+from people enter the search. The design space fixes equal *actual*
+outcomes within each pair, which is stronger than just equal z.
+"""
+
+from collections import Counter, defaultdict
+from fractions import Fraction
+from functools import lru_cache
+from itertools import combinations, product
+from math import comb
+
+
+DESIGNS = {
+    "ten_two": (
+        ("1121121222", "1221121122", "0000+000-0"),
+        ("2111211222", "2211211122", "0000-000+0"),
+    ),
+    "twelve_one": (("111211221222", "112211221122", "00000+-00000"),),
+    "twelve_two": (
+        ("112111221222", "122111221122", "0000++-000-0"),
+        ("211112211222", "221112211122", "0000+--000+0"),
+    ),
+}
+
+
+def window_vector(a, b, z, k):
+    """Signed histogram using the actual action and outcome at every time."""
+    delta = Counter()
+    for s, side in ((a, 1), (b, -1)):
+        u = tuple(v if arm == "2" else -v for arm, v in zip(s, z))
+        for polarity in (1, -1):
+            path = tuple((arm, polarity * v) for arm, v in zip(s, u))
+            for t in range(1, len(s)+1):
+                delta[t, path[max(0, t-k):t]] += side * polarity
+    return {key: v for key, v in delta.items() if v}
+
+
+# A feasible multi-pair design, not an assertion of unrestricted optimality.
+# Equal weights suffice to beat the cap for one or two ten-step pairs.
+_EXTRA = (
+    ("2111211222", "2211211122", "0000-000+0"),
+    ("1121211222", "1221211122", "+00+-000-0"),
+    ("1121121222", "1221121122", "-00-++0000"),
+    ("2111211222", "2211211122", "000+-0+0-0"),
+    ("1121211222", "1221211122", "+00+--0000"),
+    ("1121121222", "1211122122", "000-+-00+0"),
+    ("2121111222", "2211112122", "000-++00-0"),
+    ("2111112222", "2221111122", "-00-++0000"),
+    ("2111122212", "2221121112", "+00-+-0000"),
+    ("2111211222", "2211211122", "000+-0-0+0"),
+    ("1121212212", "1221212112", "000+--00+0"),
+    ("1121122212", "1221122112", "-000++00-0"),
+)
+
+
+def _switches(path):
+    return sum(a != b for a, b in zip(path, path[1:]))
+
+
+def _ages(path):
+    return [path[i+1:].count(action) for i, action in enumerate(path)]
+
+
+def _polynomial(a, b, z):
+    """Ascending coefficients of [Q(A)-Q(B)] / alpha in r=1-alpha."""
+    c = [0] * (len(a)//2)
+    for arm, sign in ((a, 1), (b, -1)):
+        for k, value in zip(_ages(arm), z):
+            c[k] += sign * value
+    return c
+
+
+def _certificate(coefficients):
+    """Bernstein coefficients on r=(1+3x)/5. Their minimum is a lower bound."""
+    n = len(coefficients)-1
+    powers = [sum(Fraction(v * comb(j, i) * 3**i, 5**j)
+                  for j, v in enumerate(coefficients) if j >= i) for i in range(n+1)]
+    return [sum(powers[i] * Fraction(comb(j, i), comb(n, i)) for i in range(j+1))
+            for j in range(n+1)]
+
+
+def _check(a, b, code):
+    n = len(a)
+    if (n != len(b) or n != len(code) or n % 2 or a == b or a[-2:] != b[-2:]
+            or not a.endswith("2") or _switches(a) != _switches(b)
+            or any(set(s) != {"1", "2"} or s.count("1") != n//2 for s in (a, b))):
+        raise ValueError("expected balanced action pairs, matched switches and suffix")
+    z = tuple("-0+".index(c)-1 for c in code)
+    if (not any(z) or sum(z) or z[-1] or
+            any(x != y and v for x, y, v in zip(a, b, z))):
+        raise ValueError("outcomes must match at every step with balanced signed evidence")
+    return z
+
+
+def verify(rows, multiplicity=None):
+    """Certify the exact interval minimum if attained at the low-alpha endpoint."""
+    if not rows:
+        raise ValueError("empty design")
+    weights = [1]*len(rows) if multiplicity is None else list(multiplicity)
+    if (len(rows) != len(weights) or any(type(w) is not int or w <= 0 for w in weights)
+            or len({len(a) for a, _, _ in rows}) != 1):
+        raise ValueError("expected positive integer multiplicities and a common length")
+    totals = {3: Counter(), 4: Counter()}
+    c = [0] * (len(rows[0][0])//2)
+    for (a, b, code), w in zip(rows, weights):
+        z = _check(a, b, code)
+        for k in totals:
+            for key, value in window_vector(a, b, z, k).items():
+                totals[k][key] += w*value
+        for i, v in enumerate(_polynomial(a, b, z)):
+            c[i] += w*v
+    if any(totals[3].values()):
+        raise ValueError("a three-step countermodel can detect this contrast")
+    # Interaction equals 2*(1-r)*C(r) averaged over rows.
+    power = [Fraction(2*(v-u), sum(weights)) for v, u in zip(c+[0], [0]+c)]
+    bernstein = _certificate(power)
+    if not 0 < min(bernstein) == bernstein[-1]:
+        raise ValueError("no positive lower-endpoint certificate")
+    return dict(rows=[list(row) for row in rows], multiplicities=weights,
+                coefficients=list(map(str, power)), bernstein=list(map(str, bernstein)),
+                minimum=str(bernstein[-1]), four_step_imbalance=sum(map(abs, totals[4].values())))
+
+
+def _bound(values, total):
+    """Maximum digit dot product at fixed sum, digits in {-1, 0, 1}."""
+    order = sorted(values, reverse=True)
+    # Start all digits at -1, spend two increments at each largest weight.
+    count, extra = divmod(total + len(order), 2)
+    return 2*sum(order[:count]) - sum(order) + (order[count] if extra else 0)
+
+
+def _index(m):
+    """Group pairs by the action windows that can see a given outcome."""
+    n = 2*m
+    groups = defaultdict(list)
+    for indices in combinations(range(n-1), m):
+        s = "".join("1" if i in indices else "2" for i in range(n))
+        groups[s[-2:], _switches(s)].append(s)
+    shared, rows = defaultdict(list), []
+    counts = Counter()
+    for group in groups.values():
+        for a, b in combinations(group, 2):
+            # Endpoint 2*alpha*r**age, multiplied by the common factor 5**m.
+            def value(k):
+                return 2 * 4**k * 5**(m-1-k)
+
+            w = [value(x)-value(y) for x, y in zip(_ages(a), _ages(b))]
+            free, exposed = [], {}
+            for i in range(n-1):
+                if a[i] != b[i]:
+                    continue  # signal must vanish here to match rewards
+                diff = [(t, a[max(0, t-2):t+1], b[max(0, t-2):t+1])
+                        for t in range(i, min(n, i+3))
+                        if a[max(0, t-2):t+1] != b[max(0, t-2):t+1]]
+                if not diff:
+                    free.append(i)
+                    continue
+                # Canonicalize the orientation of the whole list, not each
+                # window independently. One sign must work in all of them.
+                sign = 1 if diff[0][1] < diff[0][2] else -1
+                key = (i, tuple((t, x, y) if sign == 1 else (t, y, x)
+                                for t, x, y in diff))
+                exposed[i] = key, sign
+                shared[key].append(len(rows))
+            # A single row can use only unexposed positions. Deduplicate z/-z.
+            for digits in product((-1, 0, 1), repeat=len(free)):
+                if sum(digits) or digits <= tuple(-x for x in digits):
+                    continue
+                z = [0]*n
+                for j, v in zip(free, digits):
+                    z[j] = v
+                counts["single"] += 1
+                counts["nonzero"] += int(any(_polynomial(a, b, z)))
+            limits = {u: _bound((w[i] for i in free), u)
+                      for u in range(-len(free), len(free)+1)}
+            cap = _bound((w[i] for i in free + list(exposed)), 0)
+            rows.append((w, limits, exposed, cap))
+    return shared, rows, counts
+
+
+def _joint(left, right, minimum_index, incumbent):
+    """Necessary constraints for a two-row cancellation, sufficient for an upper bound."""
+    x, f, a, u = left
+    y, g, b, v = right
+    if u + v <= incumbent:
+        return incumbent
+    same, opposite = [], []
+    for i, (key, orientation) in a.items():
+        if i not in b or key != b[i][0]:
+            continue
+        if i < minimum_index:
+            return incumbent  # counted already
+        if orientation == b[i][1]:
+            opposite.append(x[i] - y[i])
+        else:
+            same.append(x[i] + y[i])
+    if sum(map(abs, same + opposite)) + max(f.values()) + max(g.values()) <= incumbent:
+        return incumbent
+    # A common digit sum i and a sign-reversing sum j leave free sums
+    # -i-j and -i+j. This relaxation keeps every feasible exact design.
+    p, q = len(same), len(opposite)
+    for i in range(-p, p+1):
+        for j in range(-q, q+1):
+            if -i-j in f and -i+j in g:
+                bound = _bound(same, i) + _bound(opposite, j) + f[-i-j] + g[-i+j]
+                incumbent = max(incumbent, bound)
+    return incumbent
+
+
+@lru_cache(maxsize=2)
+def _limits(m):
+    """Upper bound the interval minimum by the value at alpha=1/5."""
+    if m not in (5, 6):
+        raise ValueError("implemented for ten and twelve steps")
+    groups, rows, counts = _index(m)
+    single = max(f[0] for _, f, _, _ in rows)
+    # If both rows cancel separately, mixing cannot improve the best one.
+    # Two copies of the same action pair yield a fractional single row after
+    # averaging, also covered by the integral greedy bound. Otherwise a
+    # nonzero coordinate of magnitude one forces equal absolute weights.
+    peak = 2*single
+    for (i, _), indices in groups.items():
+        for j, k in combinations(indices, 2):
+            peak = _joint(rows[j], rows[k], i, peak)
+    return (len(rows), counts["single"], counts["nonzero"],
+            str(Fraction(single, 5**m)), str(Fraction(peak, 2*5**m)))
+
+
+def _mixture():
+    """Equal mixing of two intercepts, identical populations in all four cells."""
+    from math import exp, log
+
+    def contrast(values):
+        return (values[0] - values[1] - values[2] + values[3]) / 2
+
+    # In twelve_one, z at position 6 is +1 forward, -1 reversed.
+    # Action-only biases 0 and 2 are unchanged by reward reversal.
+    rows = [[b + bias + z for z in (1, -1) for bias in (0, 2)] for b in (-2., 2.)]
+    probs = [sum(1/(1+exp(-v)) for v in pair)/2 for pair in zip(*rows)]
+    return dict(conditional=[contrast(row) for row in rows],
+                marginal=contrast([log(p/(1-p)) for p in probs]))
+
+
+def study():
+    designs = {name: verify(rows) for name, rows in DESIGNS.items()}
+    keys = ("action_pairs", "single_cancel", "single_nonzero", "one_upper", "two_upper")
+    limits = {str(2*m): dict(zip(keys, _limits(m))) for m in (5, 6)}
+    for name, report in designs.items():
+        bound = limits[str(len(report["rows"][0][0]))]
+        key = "one_upper" if len(report["rows"]) == 1 else "two_upper"
+        if report["minimum"] != bound[key]:
+            raise ArithmeticError("attainable lower bound and endpoint upper bound differ")
+    designs["ten_twelve"] = verify(_EXTRA)
+    return dict(designs=designs, limits=limits, mixture=_mixture(),
+                scope="Matched outcomes at every step, alpha in [0.2,0.8]. "
+                      "Optimality covers at most two pairs at the specified length, "
+                      "with a common linear scale for conditional logits.")

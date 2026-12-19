@@ -361,6 +361,9 @@ def _print_panel(report):
     robust = contact["robust"]
     print("Worst regret across scenarios (fixed, deterministic, randomized):",
           *(robust[k + "_regret"] for k in ("fixed", "deterministic", "randomized")))
+    codes = robust["messages"]
+    print("Retain a binary message vs three states between visits:",
+          codes["regrets"]["binary"], codes["three_messages"])
     print("Finite history: positive gain favors the fitted predictor over the shared mixture Q.")
     for world in ("two_type", "homogeneous"):
         for row in report["finite_history"][world]:
@@ -481,7 +484,10 @@ def _print_dissociation(report):
     for row in forced["windows"]["designs"]:
         print(f"k={row['window']}  pairs {row['pair_numbers']}  "
               f"window imbalance {row['imbalance']}  Q {row['interaction'][1]:+.4f}")
-    print("At k=4 the balanced schedule permits exact reconstruction of Q.")
+    print("At k=4 the eight-step schedule permits exact reconstruction of Q.")
+    print("Longer histories | worst three-step contrast for alpha in [.2, .8]")
+    for name, design in report["longer_histories"]["designs"].items():
+        print(f"{name:14} {design['minimum']}  k=4 imbalance {design['four_step_imbalance']}")
 
 
 def main() -> None:

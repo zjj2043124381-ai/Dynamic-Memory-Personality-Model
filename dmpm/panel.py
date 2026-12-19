@@ -250,6 +250,122 @@ def _bounds(record):
     return fmean(low), fmean(high)
 
 
+def _message_limits(segments, joints, oracle, den, full):
+    """Only the visit planner is information-limited. Adjudication sees both visits."""
+    from math import lcm
+
+    # Scale all three scenarios to exact integer masses.
+    common = lcm(*den)
+    oracle = tuple(x*(common//d) for x, d in zip(oracle, den))
+    scaled = {k: tuple(x*(common//d) for x, d in zip(v, den)) for k, v in joints.items()}
+
+    def dot(a, b):
+        return sum(x*y for x, y in zip(a, b))
+
+    def values(first, prior):
+        actions = [b for b in segments if b != first]
+        return {a: [dot(scaled[first, a, b], prior) for b in actions]
+                for a in product((0, 1), repeat=len(segments[first]))}
+
+    def favorable(first, a):
+        return sum(x == 1-i%2 for x, i in zip(a, segments[first]))
+
+    def lower(kind, prior):
+        """Optimize for one prior. No randomization can beat this Bayes value."""
+        best = 0
+        for first in segments:
+            rows = values(first, prior)
+            if kind == "binary":
+                # Two messages can point to any two actions. Pick the better
+                # of these separately at every possible first observation.
+                for i, j in combinations(range(len(segments)-1), 2):
+                    best = max(best, sum(max(v[i], v[j]) for v in rows.values()))
+            else:
+                by_key = {}
+                for a, v in rows.items():
+                    n = favorable(first, a)
+                    h = {"none": 0, "first": a[0], "count": n, "parity": n % 2}[kind]
+                    by_key.setdefault(h, []).append(v)
+                best = max(best, sum(max(map(sum, zip(*group))) for group in by_key.values()))
+        return Fraction(dot(oracle, prior) - best, common*sum(prior))
+
+    def risk(first, decision):
+        selected = [scaled[first, a, decision(a)] for a in product((0, 1), repeat=4)]
+        return [Fraction(t-sum(v), common) for t, v in zip(oracle, zip(*selected))]
+
+    def mix(a, b, p):
+        return max((1-p)*x + p*y for x, y in zip(a, b))
+
+    # D1 and D2 are both possible starting segments. The segment name is
+    # retained, so it can identify which code runs, without a separate seed.
+    first = risk("D1", lambda a: "D2" if a[0] else "C2")
+    flip = risk("D1", lambda a: "D2" if a[0] else "B2")
+    plain = risk("D2", lambda a: "D1" if a[0] else "C2")
+    special = ((0, 0, 1, 0), (0, 1, 0, 1), (1, 0, 0, 0))
+    custom = risk("D1", lambda a: "B2" if a in special else "D2")
+    p, q = Fraction(7879, 165720), Fraction(15758, 296703)
+    count_rule = ("B1", "C2", "C2", "D2", "D2")
+    candidates = {
+        "none": max(risk("D1", lambda a: "D2")),
+        "first": mix(first, flip, p),
+        "count": max(risk("D1", lambda a: count_rule[favorable("D1", a)])),
+        "parity": max(risk("D1", lambda a: "D2" if favorable("D1", a) % 2 else "C2")),
+        "binary": mix(plain, custom, q),
+    }
+    for name, candidate in candidates.items():
+        prior = {"first": (113, 10935, 0), "binary": (0, 387, 20)}.get(name, (0, 0, 1))
+        if lower(name, prior) != candidate:
+            raise ArithmeticError("message policy and prior bound disagree")
+    # The full policy uses only three second choices after D1, two after D2.
+    if not full < candidates["binary"]:
+        raise ArithmeticError("third message not shown necessary")
+    checked = _fixed_encoder_check(values, segments, oracle, common, candidates["first"])
+    return dict(regrets={k: str(v) for k, v in candidates.items()},
+                three_messages=str(full), first_bit_coin=str(p), binary_start_D1=str(q),
+                fixed_start_post_coin=str(candidates["first"]), partitions_checked=checked,
+                scope="Fixed start plus post-coin assumes a deterministic encoder. "
+                      "No claim about arbitrary stochastic encoders without shared randomness.")
+
+
+def _fixed_encoder_check(values, segments, oracle, common, target):
+    """Certify a fixed first segment, fixed binary encoder, randomized decoder.
+
+    Each partition may have a different lower-bound prior. For that prior,
+    a pure action maximizes the weighted success mass in each of the cells.
+    Symmetry of the two messages lets us hold the first outcome in cell 0.
+    """
+    total = 0
+    for first in segments:
+        size = 2**(2**len(segments[first])-1)
+        total += size
+        remaining = range(size)
+        for prior in ((0, 0, 1), (1, 0, 0), (0, 1, 0), (113, 10935, 0),
+                      (0, 387, 20), (0, 79, 1)):
+            if not remaining:
+                break
+            rows = list(values(first, prior).values())
+            all_mass = tuple(map(sum, zip(*rows)))
+            limit = sum(a*b for a, b in zip(oracle, prior))*target.denominator
+            limit -= common*sum(prior)*target.numerator
+            keep = []
+            for mask in remaining:
+                one = [0]*len(all_mass)
+                # Ignore the first possible outcome, whose message is fixed.
+                bits = mask
+                while bits:
+                    bit = bits & -bits
+                    row = rows[bit.bit_length()]
+                    one = [x+y for x, y in zip(one, row)]
+                    bits -= bit
+                best = max(one) + max(x-y for x, y in zip(all_mass, one))
+                if best*target.denominator > limit:
+                    keep.append(mask)
+            remaining = keep
+        if remaining:
+            raise ArithmeticError("some binary partitions lack a certificate")
+    return total
+
+
 def _robust_recontact(scenarios, segments, reveals, joints, results):
     """Regret against a planner who knows the scenario before either visit.
 
@@ -312,6 +428,7 @@ def _robust_recontact(scenarios, segments, reveals, joints, results):
         "frontier": [[str(Fraction(v, d)) for v, d in zip(row, denominators)]
                      for row in frontier],
         "joint_actions": len(joints),
+        "messages": _message_limits(segments, joints, oracle, denominators, upper),
         "fixed_regret": str(fixed_min), "deterministic_regret": str(pure_min),
         "randomized_regret": str(upper), "lower_bound": str(lower),
         "probability_D1": str(p),
