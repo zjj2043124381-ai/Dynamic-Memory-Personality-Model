@@ -123,6 +123,22 @@ footer { border-top:1px solid var(--line); padding:22px 0 30px; flex-wrap:wrap }
 #statePanel .row { flex-wrap:wrap; gap:5px }
 #statePanel .actions { margin:12px 0 16px }
 @media (max-width:420px) { #statePanel { padding:12px } }
+html { scroll-padding-top:12px }
+.studyNav { display:flex; flex-wrap:wrap; margin:15px 0 0; gap:7px 21px; font-size:14px }
+.evidenceBox { min-width:0 }
+.evidenceBox .actions { margin:14px 0 }
+#chatDelta { font-size:21px; font-weight:680; color:var(--cool) }
+#chatDelta[data-sign="minus"] { color:var(--warm) }
+#chatInterval { display:block; width:100%; max-width:440px; margin:7px 0 16px }
+#partnerGroups { margin:0 0 14px }
+.partnerGroup { margin:9px 0 }
+.partnerGroup .row { flex-wrap:wrap; gap:1px 10px; font-size:14px }
+.partnerGroup strong { font-family:ui-monospace,monospace; color:var(--cool) }
+.partnerGroup.neg strong { color:var(--warm) }
+.partnerGroup small { color:var(--sub); font-size:13px }
+.partnerGroup .bar { background-color:#edf1ef; height:14px; border-radius:3px }
+.partnerGroup .bar:after { top:3px; height:8px }
+#partnerReading,#chatReading { border-left:3px solid var(--cool); background:var(--tint); padding:11px 14px; font-size:15px }
 </style>
 </head>
 <body>
@@ -143,6 +159,7 @@ footer { border-top:1px solid var(--line); padding:22px 0 30px; flex-wrap:wrap }
     <div class="kicker">DYNAMIC MEMORY · 记忆与预测</div>
     <h1>记忆会怎样改变下一次选择？</h1>
     <p>调整时间、提醒和记忆结构，观察同一段经历如何给出不同预测。下方可切换公开实验的计分条件，检验这些预测有多少依据。</p>
+    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#chatEvidence">真人协商 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a></div>
   </div>
   <section class="lab" aria-label="交互实验">
     <div class="switcher" role="group" aria-label="切换实验">
@@ -207,7 +224,47 @@ footer { border-top:1px solid var(--line); padding:22px 0 30px; flex-wrap:wrap }
     </div>
     <p>以上是人为设定的选择规律。它们可检验算法和解释边界，尚不能证明真人的人格、意识或神经机制。</p>
   </section>
-  <section class="human" aria-labelledby="evidenceTitle">
+  <section id="chatEvidence" class="human" aria-labelledby="chatTitle">
+    <div class="kicker">HUMAN DIALOGUE · 真人协商</div>
+    <h2 id="chatTitle">最后一句话和其他场次的选择，能提供哪些线索？</h2>
+    <p class="copy">两人通过聊天分配食物、水与柴火。在第一份正式提议提交后、对方按键前，预测这次是否接受。1,016 场中有 922 场立即接受。总猜接受也能答对 90.75%，因此这里看预测概率的对数损失。越小越好。</p>
+    <div class="results">
+      <article class="evidenceBox">
+        <h3>同一场，改变发言的权重</h3>
+        <p class="copy">两人都没在本轮训练中出现。对每位说话人，每向前回溯本人两条发言，权重减半。与所有发言等权的结果比较。</p>
+        <div class="actions" id="transcriptControls" role="group" aria-label="控制正式提议之前的发言">
+          <button type="button">全部</button>
+          <button type="button">去末句</button>
+          <button type="button">去末两句</button>
+          <button type="button">去末四句</button>
+          <button type="button">去同意与否定词特征</button>
+          <button type="button">各自末句单列</button>
+        </div>
+        <div aria-live="polite">
+          <p id="chatDelta"></p>
+          <p class="copy" id="chatLimits"></p>
+          <svg id="chatInterval" viewBox="0 0 340 90" role="img" aria-labelledby="chatPlotTitle"></svg>
+          <p id="chatReading"></p>
+        </div>
+        <p class="copy">横轴为等权损失减近期加权损失，单位 nat/场，右侧为改善。区间考虑同一人参与多场，固定已拟合的预测。重新给参与者加权并重拟合时，完整发言组在 999 轮中有 742 轮改善。</p>
+      </article>
+      <article class="evidenceBox">
+        <h3>换个搭档，加入本人的其他选择</h3>
+        <p class="copy">在 179 位多次回应的人中，轮流留出一位搭档，用此人对其他搭档的回应调整本场概率。按人平均的损失从 0.262639 降到 0.252659。有多少人获益？</p>
+        <div class="actions" id="partnerControls" role="group" aria-label="选择回顾性分组">
+          <button type="button">按搭档数</button>
+          <button type="button">按未接受次数</button>
+        </div>
+        <div aria-live="polite">
+          <div id="partnerGroups"></div>
+          <p id="partnerReading"></p>
+        </div>
+        <p class="copy">分组显示组内人均增益，每人等权。右侧为改善。按搭档数或最终行为分组只用于事后诊断。跨场时间顺序不明，无法据此声称可以预测未来或识别稳定人格。</p>
+      </article>
+    </div>
+    <p class="copy">两栏改变的条件不同，数值不可直接比较。资料来自 <a href="https://aclanthology.org/2021.naacl-main.254/">Chawla 等（2021）的 CaSiNo</a>，按 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 使用。本页仅展示自行复算的汇总。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#human-dialogue">查看隔离和换人对照 ↗</a></p>
+  </section>
+  <section class="human" id="choices" aria-labelledby="evidenceTitle">
     <div class="kicker">HUMAN CHOICES · 公开数据复算</div>
     <h2 id="evidenceTitle">多久没选这个选项，会改变记忆的计时方式吗？</h2>
     <p class="copy">230 人在两个选项间反复选择。模型只知道选中一项后得到的分数。每轮都衰减的单指数模型，与仅更新本轮所选项的 Q 模型，谁能更准确地预测下一个选择？</p>
@@ -234,7 +291,7 @@ footer { border-top:1px solid var(--line); padding:22px 0 30px; flex-wrap:wrap }
     <p>另做一次比较。先让模型看到每个选项最近一次的收益、近期选择和连续次数，再加入各选项更早的收益。平均每题损失从 0.469341 降至 0.468642。135 人受益，平均增益的条件区间为 −0.000303 至 +0.001699，仍包含零。上图的整体优势尚不足以证明存在长期记忆。</p>
     <p class="copy">汇总来自 <a href="https://doi.org/10.5281/zenodo.12532395">Wyart（2024），Zenodo v1</a> 的部分反馈条件，按 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 使用。五折按人隔离，第一块校准，第二块逐题预测。此处展示预先算好的五种拟合，未读取参与者原始数据。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#bandit">复算步骤与推断限制 ↗</a></p>
   </section>
-  <section class="human" aria-labelledby="statesTitle">
+  <section class="human" id="ratings" aria-labelledby="statesTitle">
     <div class="kicker">REPEATED SELF-RATINGS · 人格状态</div>
     <h2 id="statesTitle">近期自评的变化，值得跟进多少？</h2>
     <p class="copy">51 人通过前期观察和校准要求，在后段共留下 975 次可评分记录。每次先预测下一份 1–7 分自评。滑动权重，让预测从本人的历史均值移向按个人衰减时长计算的加权均值。</p>
@@ -488,6 +545,58 @@ for (const el of document.querySelectorAll("#stateStops button")) {
 }
 for (const name of ["stateWeight","stateFreeze"]) $(name).addEventListener("input",drawState)
 drawState()
+
+// Both experiments use fixed, published group summaries. No participant input.
+{
+  const contrasts = [[0.009046745965426359,0.0009188003837765323,0.017174691547076185],[0.001905085828771977,-0.005135306642839226,0.00894547830038318],[0.0004157334251439506,-0.005504493727896591,0.0063359605781844915],[0.001452075709728712,-0.0025986719295817704,0.005502823349039195],[0.002265083855914138,-0.0042673094836458095,0.008797477195474085],[-0.00038404736411806083,-0.0057597371600091995,0.004991642431773078]]
+  const profiles = [["两位搭档",77,61,-0.006866831678337063],["三位搭档",44,37,0.008492866517707866],["至少四位搭档",58,42,0.03347406109801256],["全部接受",133,133,0.010732843504519366],["一次未接受",37,0,-0.05945775646754772],["至少两次未接受",9,7,0.28432271493667904]]
+  const sign = n => (n < 0 ? "−" : "+")+Math.abs(n).toFixed(6)
+  function selectButtons(id, callback) {
+    const buttons=[...$(id).querySelectorAll("button")]
+    function draw(i) {
+      buttons.forEach((b,j)=>b.setAttribute("aria-pressed",String(j===i)))
+      callback(i)
+    }
+    buttons.forEach((b,i)=>b.addEventListener("click",()=>draw(i)))
+    draw(0)
+  }
+  selectButtons("transcriptControls",i=>{
+    const [gain,lo,hi]=contrasts[i]
+    set("chatDelta","每场改善 "+sign(gain))
+    $("chatDelta").dataset.sign=gain<0?"minus":"plus"
+    set("chatLimits","95% 条件描述区间  ["+sign(lo)+", "+sign(hi)+"]")
+    const x=n=>170+7400*n
+    const color=gain<0?"#bc502b":"#00766c"
+    const tick=(at,label)=>'<text x="'+x(at)+'" y="80" font-size="11" text-anchor="middle" fill="#526266">'+label+'</text>'
+    const cap=x=>'<path d="M'+x+' 25v20" stroke-width="2" stroke="'+color+'"/>'
+    $("chatInterval").innerHTML='<title id="chatPlotTitle">对数损失的改善为 '+sign(gain)+'，区间从 '+sign(lo)+' 到 '+sign(hi)+'</title>'+
+      '<rect x="22" y="8" width="296" height="53" rx="4" fill="#e9efeb"/>'+
+      '<path d="M170 6v58" stroke="#526266" stroke-dasharray="4 2"/>'+
+      '<line x1="'+x(lo)+'" y1="35" x2="'+x(hi)+'" y2="35" stroke="'+color+'" stroke-width="2.5"/>'+
+      cap(x(lo))+cap(x(hi))+'<circle cx="'+x(gain)+'" cy="35" r="6" stroke="white" stroke-width="1.8" fill="'+color+'"/>'+
+      tick(-.02,"−0.02")+tick(-.01,"−0.01")+tick(0,"0")+tick(.01,"+0.01")+tick(.02,"+0.02")
+    set("chatReading",[
+      "全部发言下，近期加权较好。试试把两人各自最后一句单独交给模型。",
+      "去末句后只剩约两成改善。区间同时容许变好和变差。",
+      "再去一句，平均差已很小。仍然给模型看到了正式提议。",
+      "去掉四句后的平均差比去掉两句大。删掉更多发言并不必然让改善更小。",
+      "删去表示同意与否定的词类，改善明显缩小。语言线索可能直接预示了按钮回应。",
+      "双方末句使用同样的表示，只改变较早发言的权重。平均差略为负，无法区分小幅改善或损失。"
+    ][i])
+  })
+  selectButtons("partnerControls",i=>{
+    const data=profiles.slice(3*i,3*i+3)
+    const scale=i ? .30 : .04
+    $("partnerGroups").innerHTML=data.map(([name,n,k,gain])=>
+      '<div class="partnerGroup '+(gain<0?'neg':'')+'"><div class="row"><span>'+name+'</span><strong>'+sign(gain)+'</strong></div>'+
+      '<div class="bar" aria-hidden="true" style="--w:'+50*Math.abs(gain)/scale+'%"></div>'+
+      '<small>'+n+' 人中 '+k+' 人改善，'+(n-k)+' 人变差</small></div>').join("")+
+      '<p class="copy">这一组图的横轴范围为 ±'+scale.toFixed(2)+' nat，零点居中。</p>'
+    set("partnerReading",i?
+      "多次未接受的 9 人对整体的正贡献超过了总增益。只出现一次未接受的 37 人全部变差。预测前无法按未来结果挑人。":
+      "只有两位搭档的 77 人中，61 人改善，平均却变差。少数人的损失足以抵消多数人的小幅获益。")
+  })
+}
 </script>
 </body>
 </html>

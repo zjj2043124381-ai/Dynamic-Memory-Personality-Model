@@ -286,17 +286,194 @@ def reweight_people(rows, draws):
             "quantiles": np.quantile(estimates, [.025, .5, .975]).tolist()}
 
 
+def _subjects(rows):
+    # First file entry for each ordered pair. File order does not imply real time.
+    partner = defaultdict(dict)
+    for i, (a, b, *_) in enumerate(rows):
+        partner[b].setdefault(a, i)
+    return [(frozenset([b, *by]), np.asarray(list(by.values())))
+            for b, by in partner.items() if len(by) >= 2]
+
+
+def _marginal(z, nodes, prior):
+    """Calibrate the intercept of each case BEFORE observing any past outcome."""
+    target = .5 + .5*np.tanh(z/2)
+    low = z - nodes.max()
+    high = z - nodes.min()
+    for _ in range(50):
+        mid = (low + high) / 2
+        table = .5 + .5*np.tanh((mid[:, None] + nodes) / 2)
+        move = (table @ prior) < target
+        low, high = np.where(move, mid, low), np.where(move, high, mid)
+    return target, table
+
+
+def _posteriors(prob, prior, y):
+    """Posterior i only uses the outcomes of the other, distinct partners."""
+    likelihood = np.where(y[:, None] == 1, prob, 1-prob)
+    result = []
+    for i in range(len(y)):
+        q = prior * np.delete(likelihood, i, axis=0).prod(axis=0)
+        result.append(q/q.sum())
+    return np.asarray(result)
+
+
+def _loss(p, y):
+    return -np.log(np.where(y == 1, p, 1-p))
+
+
+def _profile_fit(x, y, people, group):
+    excluded = set().union(*(s[0] for s in group))
+    train = ~np.isin(people, list(excluded)).any(axis=1)
+    ids = np.concatenate([s[1] for s in group])
+    if train[ids].any():
+        raise ValueError("overlapping training rows")
+    return predict(x, y, train, ids, 20), int(train.sum())
+
+
+def _one_record(table, prior, y):
+    """Expected loss with exactly one different partner as evidence."""
+    mass = prior * np.where(y[:, None] == 1, table, 1-table)
+    scores = _loss(table @ (mass/mass.sum(axis=1, keepdims=True)).T, y[:, None])
+    return scores[~np.eye(len(y), dtype=bool)].mean()
+
+
+def _by_profile(subjects, y, d):
+    k = np.asarray([len(idx) for _, idx in subjects])
+    failures = np.asarray([int((y[idx] == 0).sum()) for _, idx in subjects])
+    subsets = (("two", k == 2), ("three", k == 3), ("four_plus", k >= 4),
+               ("all_accept", failures == 0), ("one_other", failures == 1),
+               ("more_other", failures >= 2))
+    result = {}
+    for name, mask in subsets:
+        if mask.any():
+            result[name] = {"people": int(mask.sum()), "gain": float(d[mask].mean()),
+                            "better": int((d[mask] > 1e-12).sum()),
+                            "contribution": float(d[mask].sum()/len(d))}
+    return result
+
+
+def _personal(x, y, people, subjects, scale, order, details=False):
+    nodes, weights = np.polynomial.hermite.hermgauss(order)
+    nodes = nodes * math.sqrt(2) * scale
+    prior = weights/weights.sum()
+    base, own, shifts, sizes, briers = [], [], [], [], []
+    singles = []
+    for subject in subjects:
+        z, size = _profile_fit(x, y, people, [subject])
+        target, table = _marginal(z, nodes, prior)
+        shifts.append(float(np.max(abs(target-table@prior))))
+        responses = y[subject[1]]
+        post = _posteriors(table, prior, responses)
+        p = (table*post).sum(axis=1)
+        base.append(_loss(target, responses).mean())
+        own.append(_loss(p, responses).mean())
+        briers.append(np.mean((target-responses)**2 - (p-responses)**2))
+        sizes.append(size)
+        if details:
+            singles.append(_one_record(table, prior, responses))
+    d = np.asarray(base)-own
+    result = {"scale": scale, "nodes": order, "base": float(np.mean(base)), "updated": float(np.mean(own)),
+            "gain": float(d.mean()), "brier_gain": float(np.mean(briers)),
+            "better": int((d > 1e-12).sum()), "worse": int((d < -1e-12).sum()),
+            "median": float(np.median(d)), "training_range": [min(sizes), max(sizes)],
+            "prior_error": max(shifts), "per_person": d}
+    if details:
+        result["one_record_gain"] = float(np.mean(base)-np.mean(singles))
+        result["subsets"] = _by_profile(subjects, y, d)
+    return result
+
+
+def _swap(x, y, people, subjects):
+    """Symmetric, same-size donor pairs. Exclude the entire union before fitting."""
+    nodes, prior = np.polynomial.hermite.hermgauss(31)
+    nodes, prior = nodes*math.sqrt(2), prior/prior.sum()
+    matched = defaultdict(list)
+    for i, group in enumerate(subjects):
+        n = len(group[1])
+        for j in range(i):
+            other = subjects[j]
+            if n != len(other[1]) or group[0] & other[0]:
+                continue
+            z, _ = _profile_fit(x, y, people, [group, other])
+            _, table = _marginal(z, nodes, prior)
+            tab = table.reshape(2, n, -1)
+            obs = np.asarray([y[group[1]], y[other[1]]])
+            post = [_posteriors(prob, prior, v) for prob, v in zip(tab, obs)]
+            for a, who in enumerate((i, j)):
+                own = _loss((tab[a]*post[a]).sum(axis=1), obs[a])
+                swapped = _loss(tab[a]@post[1-a].T, obs[a, :, None])
+                matched[who].append(swapped.mean()-own.mean())
+    if not matched:
+        return {"people": 0}
+    gaps = [np.mean(v) for v in matched.values()]
+    return {"people": len(matched), "pairs": sum(map(len, matched.values()))//2,
+            "mean_penalty": float(np.mean(gaps)), "positive": int((np.array(gaps) > 0).sum())}
+
+
+def _deletions(rows, x, y, people, ids):
+    """Delete an individual in both roles before building profiles and refitting."""
+    for person in ids:
+        keep = (people != person).all(axis=1)
+        subset = [r for r, use in zip(rows, keep) if use]
+        subjects = _subjects(subset)
+        if not subjects:
+            raise ValueError("deletion leaves no repeat responders")
+        result = _personal(x[keep], y[keep], people[keep], subjects, 1., 31)
+        yield len(subjects), result["gain"]
+
+
+def _sensitivity(deletions):
+    sizes, gains = zip(*deletions)
+    g = np.asarray(gains)
+    return {"deletions": len(g), "people_range": [min(sizes), max(sizes)],
+            "gain_range": [float(g.min()), float(g.max())],
+            "positive": int((g > 0).sum()),
+            "jackknife_scale": float(math.sqrt((len(g)-1)*g.var()))}
+
+
+def partner_check(rows, influence=False):
+    """Retrospective, cross-partner consistency. Not a time-ordered validation."""
+    subjects = _subjects(rows)
+    if not subjects:
+        raise ValueError("need repeat responders")
+    y = np.array([row[2] for row in rows], dtype=float)
+    people = np.array([row[:2] for row in rows])
+    x = matrix(rows)["recent"]
+    full = _personal(x, y, people, subjects, 1., 31, True)
+    if influence:
+        full["deletion"] = _sensitivity(_deletions(rows, x, y, people, np.unique(people)))
+    d = full.pop("per_person")
+    checks = {}
+    for key, design, scale, order in (("half", x, .5, 31), ("double", x, 2., 61),
+                                      ("trim_one", matrix(rows, 1)["recent"], 1., 31),
+                                      ("quadrature", x, 1., 61)):
+        result = _personal(design, y, people, subjects, scale, order)
+        alt = result.pop("per_person")
+        if key == "quadrature":
+            result["maximum_difference"] = float(np.max(np.abs(d-alt)))
+        checks[key] = result
+    return {"people": len(subjects), "responses": sum(len(s[1]) for s in subjects),
+            "main": full, "checks": checks, "swap": _swap(x, y, people, subjects)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("zip", type=Path)
     parser.add_argument("--reweight", type=int, default=0, help="refit under person weights, e.g. 999")
+    parser.add_argument("--partners", action="store_true", help="retrospective cross-partner analysis")
+    parser.add_argument("--influence", action="store_true", help="refit after each speaker deletion (slow)")
     args = parser.parse_args()
+    if args.influence and not args.partners:
+        parser.error("--influence requires --partners")
     if args.reweight == 1 or args.reweight < 0:
         parser.error("use 0 or at least 2 reweightings")
     try:
         with args.zip.open("rb") as file:
             rows = read_release(file.read(875021))
         report = study(rows)
+        if args.partners:
+            report["partners"] = partner_check(rows, args.influence)
         if args.reweight:
             report["stress"] = reweight_people(rows, args.reweight)
     except (OSError, BadZipFile, ValueError, KeyError) as exc:
