@@ -50,6 +50,18 @@ python -B -m dmpm --bandit NoisyRNN_fulldata_behavior.zip --bootstrap 1999 --jso
 python -B -m dmpm --states 0021_gundogdu_ts.tsv --json
 ```
 
+### 模拟对话中，找回来源和读懂来源是两件事
+
+[RealPref](https://aclanthology.org/2026.findings-emnlp.2378/) 的 100 份模拟档案按档案分成 40 份开发、60 份留出。用问题检索整段用户历史，每题保留全部偏好和干扰。经验反馈条件下，开发集选了无衰减。留出 600 题，无衰减的 BM25 找回 **204 个**首位来源，固定 32 个历史块为半衰期时只找回 **77 个**。正确来源从未排在最后一块，数据的排列对“只选最近”不利。
+
+采用同一套词语匹配规则作答，排除标注来源、正常检索、直接提供标注来源的四选一命中率依次为 33.86%、42.40%、54.22%。答对并不保证找回来源，提供来源也不能保证正确解读。[对照、区间、分块假设和局限](PROTOCOL.md#dialogue)里分开说明了这两种误差。模拟偏好不能当作真人的行为记录。
+
+从 [RealPref 固定版本](https://github.com/GG14127/RealPref/archive/4102e3ffccfea725f3d872cbed13eedb7514fc36.zip) 获取原始 ZIP。以下命令只在内存读取用到的 302 个成员，无需额外依赖。
+
+```sh
+python -B -m dmpm.dialogue RealPref-4102e3ffccfea725f3d872cbed13eedb7514fc36.zip
+```
+
 ## 合成检验与公开重学曲线
 
 | 问题 | 可核对的结果 | 能支持什么 |
@@ -100,7 +112,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 ## 研究进度与接续
 
-已完成合成反例、公开表格复算、公开选择行为和独立人格状态自评的探索性分析。在二选任务中，个人校准改善平均预测。但把同一批记录交给更强的 Q 学习对照后，单指数的优势消失。把每个选项最近一次的奖励单独交给两边后，更早事件的独立增量很小。切换题的差异会随奖励参照和学习率网格变号。在外向性自评上，累计均值优于逐人选时长的预测，说明个体化收益有任务边界。各项增益用未舍入损失计算。
+已完成合成反例、公开表格复算、公开选择行为和独立人格状态自评及模拟对话的探索性分析。在二选任务中，个人校准改善平均预测。但把同一批记录交给更强的 Q 学习对照后，单指数的优势消失。把每个选项最近一次的奖励单独交给两边后，更早事件的独立增量很小。切换题的差异会随奖励参照和学习率网格变号。在外向性自评上，累计均值优于逐人选时长的预测，说明个体化收益有任务边界。各项增益用未舍入损失计算。
 
 [十二步强制选择实验](PROTOCOL.md#distinguish)给出可直接复算的两对刺激，三步局部规则被抵消，四步规则仍能破坏抵消。合成补访任务也给出[决策者能保留的信息量与最坏代价](PROTOCOL.md#panel)。两项都是条件明确的设计研究。
 
@@ -110,8 +122,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 | 区分日历时间与访问次数 | 正交改变间隔和同一选项的经历次数，匹配尾部历史。先模拟恢复、功效和遗漏机制误判率 | 若最难的匹配序列仍不能区分，就报告等价范围，保留失败例 |
 | 进入人类对话 | 先冻结任务、同意与撤回流程、参与者和话题留出。分开评价说出的偏好、实际选择及无提示的延迟表现 | 身份可辨只支持个人差异，不能据此推断稳定人格 |
 
-复现核查使用 Python 3.12 和数值依赖，175 项测试均通过。另在 Python 3.14 的纯标准库环境核查了 129 项，其余 46 项因缺少可选依赖跳过。核对过命令行错误输入、按人还原损失、递推与直接求和的一致性。五维自评的滚动和冻结均方误差另用独立递推核对，最大差 2.22×10⁻¹⁶。仓库保留实现、测试、研究方案和离线页。原始输入请按上方指定版本自行取得。
+复现核查使用 Python 3.12 和数值依赖，187 项测试均通过。另在 Python 3.14 的纯标准库环境核查了 141 项，其余 46 项因缺少可选依赖跳过。另用倒排表复核 60 份模拟档案的四项结果，逐档一致。核对过命令行错误输入、按人还原损失、递推与直接求和的一致性。五维自评的滚动和冻结均方误差另用独立递推核对，最大差 2.22×10⁻¹⁶。仓库保留实现、测试、研究方案和离线页。原始输入请按上方指定版本自行取得。
 
 ## 许可与数据
 
-项目原创代码按 [MIT](LICENSE) 开放。公开重学表的来源为 Jaap M. J. Murre 与 Joeri Dros，[*Replication and Analysis of Ebbinghaus’ Forgetting Curve*](https://doi.org/10.1371/journal.pone.0120644)，PLOS ONE，2015，表 3，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留节省值，按原文短间隔说明将时间换算成天，新增模型拟合和误差。[Wyart（2024）版本 1](https://doi.org/10.5281/zenodo.12532395) 亦为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。二选部分只发布自行计算的汇总与代码，仓库不含原始记录。人格状态来源为 [Gundogdu 等的原始研究](https://doi.org/10.1098/rsos.170194)，[openESM 2.0.0 版](https://doi.org/10.5281/zenodo.23333993) 按 CC0 1.0 发布。仅提供汇总和代码。其他论文仅作引用或据原表复算。
+项目原创代码按 [MIT](LICENSE) 开放。公开重学表的来源为 Jaap M. J. Murre 与 Joeri Dros，[*Replication and Analysis of Ebbinghaus’ Forgetting Curve*](https://doi.org/10.1371/journal.pone.0120644)，PLOS ONE，2015，表 3，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留节省值，按原文短间隔说明将时间换算成天，新增模型拟合和误差。[Wyart（2024）版本 1](https://doi.org/10.5281/zenodo.12532395) 亦为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。二选部分只发布自行计算的汇总与代码，仓库不含原始记录。人格状态来源为 [Gundogdu 等的原始研究](https://doi.org/10.1098/rsos.170194)，[openESM 2.0.0 版](https://doi.org/10.5281/zenodo.23333993) 按 CC0 1.0 发布。仅提供汇总和代码。[Guo 等（2026）的 RealPref](https://github.com/GG14127/RealPref/tree/4102e3ffccfea725f3d872cbed13eedb7514fc36) 数据为 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，仅用于非商业研究。这里改为保留全部偏好的来源检索，未再发布语料。其他论文仅作引用或据原表复算。
