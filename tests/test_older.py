@@ -163,6 +163,52 @@ class OlderRewardTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             older._endpoint_search(F(1, 20), 32)
 
+    def test_fixed_schedule_aliases_trial_age_with_one_reward(self):
+        from itertools import product
+
+        actions = older._MIRRORS["wide_range"][0]
+        self.assertEqual(actions, "12222222222111")
+        # L is the visit tail, G the trial tail and p the reward at step 12.
+        # Test G - x^3 L = -p x (1 - x^3 + x^4 - x^11) coefficient by coefficient.
+        counts = {-1: 0, 0: 0, 1: 0}
+        for free in product("-0+", repeat=10):
+            if free.count("+") != 4 or free.count("-") != 4:
+                continue
+            p = "-0+".index(free[-1]) - 1
+            if "-0+".index(free[0]) - 1 != -p:
+                continue
+            rewards = "".join(free[:9]) + "00" + free[-1] + "00"
+            visit, minus_trial = older._polynomials(actions, rewards)
+            target = {1: p, 4: -p, 5: p, 12: -p}
+            coefficients = [0]*14
+            for i, value in enumerate(minus_trial):
+                coefficients[i] += value
+            for i, value in enumerate(visit):
+                coefficients[i+3] += value
+            self.assertEqual(coefficients, [target.get(i, 0) for i in range(14)])
+            counts[p] += 1
+        self.assertEqual(counts, {-1: 560, 0: 70, 1: 560})
+
+    def test_swapping_equal_rewards_breaks_the_fixed_position_alias(self):
+        # Identical raw sequence and within-arm sequences, different assignment
+        # of the two losses at 8 and 9. Both arms are visited seven times.
+        rewards = "0+-++0---00+00"
+        first, second = "11122221222111", "11122222122111"
+        for schedule in (first, second):
+            streams = ["".join(r for a, r in zip(schedule, rewards) if a == arm)
+                       for arm in "12"]
+            self.assertEqual(streams, ["0+--+00", "++0--00"])
+        rates = np.asarray(older.WIDE)
+        x = 1 - rates
+        n = len(rates)
+        a, b = [older._probe_features(s, rewards, 49, rates) for s in (first, second)]
+        np.testing.assert_array_equal(a[:, :8], b[:, :8])
+        np.testing.assert_allclose(a[:, 8:8+n], b[:, 8:8+n], atol=1e-14)
+        delta = a[:, 8+n:8+2*n] - b[:, 8+n:8+2*n]
+        expected = -2*x**4*(1-x)
+        np.testing.assert_allclose(delta, [expected, -expected], atol=1e-14)
+        self.assertTrue(np.all(delta[0] < 0))
+
     def test_probe_is_frozen_before_block_two(self):
         scores = older.study(self.a, self.r, seed=9, grid=self.grid)["mirrors"]
         self.a[:, 1] = 3-self.a[:, 1]
