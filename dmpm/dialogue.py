@@ -7,6 +7,8 @@ import math
 import random
 import re
 from collections import Counter
+from fractions import Fraction
+from pathlib import Path
 from statistics import fmean
 from zipfile import BadZipFile, ZipFile
 
@@ -376,15 +378,104 @@ def conflict_release(raw):
     return gap_report([conflict_gaps(json.loads(line)) for line in lines[1:]])
 
 
+RUBRIC_COUNTS = "c8fc08e7a15b1084fe454c6dfdb984fea9932795d30aa844bda3118ae7587e42"
+PERIODS = ("monthly", "quarterly", "weekly")
+TASKS = ("reasoning", "recommending", "remembering")
+
+
+def rubric_rows(record, period, role):
+    """Keep only the number of positive and negative criteria, never answers."""
+    groups = record["questions"]
+    if set(groups) != set(TASKS) or record["persona"] != role or period not in PERIODS:
+        raise ValueError("wrong task, period or role")
+    result = []
+    seen = set()
+    for task in TASKS:
+        pairs = []
+        for q in groups[task]:
+            if q["question_id"] in seen:
+                raise ValueError("repeated question")
+            seen.add(q["question_id"])
+            ev = q["evaluation"]
+            checks = ev["evaluation_questions"]
+            ids = {v["evaluation_question_id"] for v in checks}
+            tags = Counter((v["evaluation_type"], v["expected_answer"]) for v in checks)
+            p, f = tags["memory_presence", "yes"], tags["forgetting_absence", "no"]
+            if (not p or len(ids) != len(checks) or p+f != len(checks)
+                    or ev["total_evaluation_questions"] != p+f
+                    or ev["memory_presence_questions"] != p
+                    or ev["forgetting_absence_questions"] != f):
+                raise ValueError("inconsistent evaluation criteria")
+            pairs.append((p, f))
+        result.append((period, role, task, pairs))
+    return result
+
+
+def _frontier(cost, n, threshold):
+    """Maximize questions failing at least one absence check under a mean score floor."""
+    budget = n * Fraction(100-threshold, 100)
+    paid = Fraction(0)
+    for i, penalty in enumerate(sorted(cost)):
+        paid += penalty
+        if paid > budget:
+            return i
+    return len(cost)
+
+
+def rubric_summary(pairs):
+    """Counterfactual criterion vectors, not measured model behavior."""
+    if not pairs or any(type(p) is not int or p < 1 or type(f) is not int or f < 0
+                        for p, f in pairs):
+        raise ValueError("expected positive presence and nonnegative absence counts")
+    mixed = [(p, f) for p, f in pairs if f]
+    loss = [Fraction(1, p+f) for p, f in mixed]
+    missed = [Fraction(1, p) for p, f in mixed]
+    return dict(questions=len(pairs), mixed=len(mixed),
+                presence=sum(p for p, _ in pairs), absence=sum(f for _, f in pairs),
+                one_obsolete=1-fmean(loss) if mixed else None,
+                one_omitted=1-fmean(missed) if mixed else None,
+                all_questions=1-float(sum(loss)/len(pairs)),
+                at_least_90=sum(v <= Fraction(1, 10) for v in loss),
+                max_questions_with_obsolete={
+                    str(t): _frontier(loss, len(pairs), t) for t in (90, 95, 99)})
+
+
+def rubric_report(rows):
+    # Pin only the inputs to the calculation, independent of whitespace or wording.
+    payload = json.dumps(rows, separators=(",", ":")).encode()
+    if hashlib.sha256(payload).hexdigest() != RUBRIC_COUNTS:
+        raise ValueError("unexpected Memora count sequence")
+    return {key: rubric_summary([v for period, _, task, pairs in rows
+                                 if key in ("all", period, task) for v in pairs])
+            for key in ("all", *PERIODS, *TASKS)}
+
+
+def rubrics(folder):
+    """Given the release's data directory, read evaluation files only."""
+    rows = []
+    for period in PERIODS:
+        paths = sorted((Path(folder)/period).glob("*/evaluation_questions_*.json"),
+                       key=lambda path: path.parent.name)
+        if len(paths) != 10:
+            raise ValueError("expected ten Memora evaluation files per period")
+        for path in paths:
+            record = json.loads(path.read_bytes())
+            rows.extend(rubric_rows(record, period, path.parent.name))
+    return rubric_report(rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("file", help=f"RealPref-{COMMIT}.zip or the chosen diagnostic JSONL file")
+    parser.add_argument("file", help=f"RealPref-{COMMIT}.zip or diagnostic JSONL file or Memora data directory")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--updates", action="store_true", help="MemSyco valid_memory_selection.jsonl")
     group.add_argument("--gaps", action="store_true", help="MemConflict Step4_4.jsonl")
+    group.add_argument("--rubrics", action="store_true", help="audit Memora criterion weights")
     args = parser.parse_args()
     try:
-        if args.updates or args.gaps:
+        if args.rubrics:
+            report = rubrics(args.file)
+        elif args.updates or args.gaps:
             with open(args.file, "rb") as source:
                 if args.updates:
                     report = updates(source.read(3_952_823))

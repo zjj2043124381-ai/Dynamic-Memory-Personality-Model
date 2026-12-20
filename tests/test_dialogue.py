@@ -241,3 +241,61 @@ class GapTests(unittest.TestCase):
         self.assertAlmostEqual(z["overlap_mass"], .875)
         self.assertAlmostEqual(z["in_sample_ceiling"], .5625)
         self.assertEqual(z["gap_matches"], 3)
+
+
+class RubricTests(unittest.TestCase):
+    @staticmethod
+    def fixture():
+        checks = [
+            {"evaluation_question_id": "keep", "evaluation_type": "memory_presence",
+             "expected_answer": "yes"},
+            {"evaluation_question_id": "old", "evaluation_type": "forgetting_absence",
+             "expected_answer": "no"},
+        ]
+        q = {"question_id": "q", "evaluation": {"evaluation_questions": checks,
+             "total_evaluation_questions": 2, "memory_presence_questions": 1,
+             "forgetting_absence_questions": 1}}
+        return {"persona": "case", "questions": {"remembering": [q],
+                "reasoning": [], "recommending": []}}
+
+    def test_read_counts_and_reject_silent_metadata_changes(self):
+        x = self.fixture()
+        self.assertEqual(d.rubric_rows(x, "weekly", "case")[-1][-1], [(1, 1)])
+        wrong = deepcopy(x)
+        wrong["questions"]["remembering"][0]["evaluation"]["memory_presence_questions"] = 0
+        with self.assertRaises(ValueError):
+            d.rubric_rows(wrong, "weekly", "case")
+        for field, value in [("expected_answer", "yes"), ("evaluation_question_id", "keep")]:
+            wrong = deepcopy(x)
+            ev = wrong["questions"]["remembering"][0]["evaluation"]
+            ev["evaluation_questions"][1][field] = value
+            with self.assertRaises(ValueError):
+                d.rubric_rows(wrong, "weekly", "case")
+        x["questions"]["remembering"] *= 2
+        with self.assertRaises(ValueError):
+            d.rubric_rows(x, "weekly", "case")
+
+    def test_mixed_and_unconstrained_are_separate(self):
+        r = d.rubric_summary([(1, 1), (3, 0), (2, 8)])
+        self.assertEqual((r["questions"], r["mixed"], r["at_least_90"]), (3, 2, 1))
+        self.assertAlmostEqual(r["one_obsolete"], .7)
+        self.assertAlmostEqual(r["one_omitted"], .25)
+        self.assertAlmostEqual(r["all_questions"], .8)
+        self.assertIsNone(d.rubric_summary([(4, 0)])["one_obsolete"])
+        for bad in ([], [(1, -1)], [(0, 3)], [(True, 2)]):
+            with self.assertRaises(ValueError):
+                d.rubric_summary(bad)
+        with self.assertRaises(ValueError):
+            d.rubric_report([("weekly", "case", "reasoning", [(1, 1)])])
+
+    def test_frontier_matches_exhaustion_with_ties(self):
+        from fractions import Fraction
+        from itertools import product
+        pairs = [(5, 5), (1, 1), (2, 8), (5, 15), (6, 0)]
+        feasible = [Fraction(1, p+f) for p, f in pairs if f]
+        result = d.rubric_summary(pairs)["max_questions_with_obsolete"]
+        for floor in (90, 95, 99):
+            best = max(sum(x) for x in product((0, 1), repeat=len(feasible))
+                       if sum(a*b for a, b in zip(x, feasible))
+                       <= len(pairs)*Fraction(100-floor, 100))
+            self.assertEqual(result[str(floor)], best)
