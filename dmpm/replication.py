@@ -131,10 +131,140 @@ def per_person(values, seq):
     return np.bincount(seq.owner, weights=(values * late).sum(axis=1)) / counts
 
 
-def evaluate(seq, locked):
+_MIX_PAIRS = {"choice": ("trial_norm", "arm_raw"), "history": ("older_arm", "recent")}
+_MIX_COLUMNS = ("fixed_75", "anchored_static", "anchored")
+
+
+def _bag_tail(seq):
+    """Average over orders of *older* rewards within each option, at each prefix."""
+    n, t = seq.action.shape
+    row = np.arange(n)
+    rates = np.asarray(RATES)
+    count = np.zeros((n, 2), int)
+    total, last = np.zeros((n, 2)), np.zeros((n, 2))
+    x = np.empty((n, t, len(rates)))
+    for j in range(t):
+        length = np.maximum(count-1, 0)
+        means = (total-last)/np.maximum(length, 1)
+        mass = (1.-(1.-rates)**length[:, :, None])/rates
+        signals = means[:, :, None]*mass
+        x[:, j] = signals[:, 1]-signals[:, 0]
+        seen = seq.position[:, j] > 0
+        key = row[seen], (seq.action[seen, j] == 2).astype(int)
+        count[key] += 1
+        total[key] += seq.reward[seen, j]
+        last[key] = seq.reward[seen, j]
+    return x
+
+
+def _tail_fit(x, y, unordered, fitted):
+    """Fix the original slopes for ablations, then separately retrain the unordered model."""
+    cols = np.array([c[-1] for c in columns("older_arm")])
+    j = fitted.index
+    old = fitted.slopes[:, j]
+    projection = np.linalg.lstsq(x[:, :8], x[:, cols[j]], rcond=None)[0]
+    replacement = x.copy()
+    replacement[:, cols] = unordered
+    alternative = _fit_matrix(replacement, y, ("older_arm",))["older_arm"]
+    k = alternative.index
+    return dict(original=old[:8], projected=old[:8]+projection*old[cols[j]],
+                original_rate=j, original_gain=old[cols[j]],
+                refit=alternative.slopes[:8, k], refit_rate=k,
+                refit_gain=alternative.slopes[cols[k], k])
+
+
+def _order_comparisons(seq, x, unordered, locked, candidates):
+    """Keep 75% of the recent prediction in every mixture."""
+    base, older = candidates["recent"], candidates["older_arm"]
+    immediate = x[:, :, :8]
+    truncated = immediate @ locked["original"]
+    ablations = {
+        "drop": truncated,
+        "project": immediate @ locked["projected"],
+        "bag": truncated + locked["original_gain"]*unordered[:, :, locked["original_rate"]],
+        "bag_refit": (immediate @ locked["refit"]
+                      + locked["refit_gain"]*unordered[:, :, locked["refit_rate"]]),
+    }
+
+    def blend(other):
+        return -np.logaddexp(np.log(.75)-base, np.log(.25)-other)
+    fixed = blend(older)
+    out = {"history_diversity": per_person(.75*base+.25*older-fixed, seq)}
+    for method, z in ablations.items():
+        other = np.logaddexp(0., (3-2*seq.action)*z)
+        out["history_"+method+"_gap"] = per_person(blend(other)-fixed, seq)
+        if method == "bag_refit":
+            out["order_alone"] = per_person(other-older, seq)
+    return out
+
+
+def _candidate_scores(x, seq, locked):
+    """One chronological loss sequence per context. Other contexts cannot leak in."""
+    signs = 3 - 2*seq.action
+    out = {}
+    for name in ("trial_norm", "arm_raw", "older_arm", "recent"):
+        fit = locked[name]
+        coef = fit.slopes[:, fit.index]
+        idx = np.flatnonzero(coef)
+        out[name] = np.logaddexp(0., signs*(x[:, :, idx] @ coef[idx]))
+    return out
+
+
+def _mixtures(loss, position, reset):
+    """A neutral early likelihood resets score mixing, never the underlying histories."""
+    from .transfer import _track
+
+    keep = position > (12 if reset else 0)
+    observed = np.where(keep, loss, 0.)
+    first, baseline = observed
+    switched = _track(observed, 1/24)[0]
+    per_trial = -np.logaddexp(np.log(.25)-first, np.log(.75)-baseline)
+    protected = _track(np.stack((switched, baseline)), 0.)[0]
+    # Per-context cumulative 25:75 prior. Difference to obtain each predictive loss.
+    c1, c2 = observed.cumsum(axis=2)
+    static = -np.logaddexp(np.log(.25)-c1, np.log(.75)-c2)
+    fixed = np.diff(static, axis=1, prepend=0.)
+    return {k: np.where(keep, x, 0.) for k, x in
+            zip(_MIX_COLUMNS, (per_trial, fixed, protected))}
+
+
+def _cumulative_diagnostics(route, baseline, position):
+    """Compute prefix risk both from the first trial and within the late period."""
+    extra = route-baseline
+    early = np.where((position > 0) & (position <= 12), extra, 0.)
+    late = np.where(position > 12, extra, 0.)
+    full = (early+late).cumsum(axis=1)
+    since = late.cumsum(axis=1)
+    return dict(full=float(full.max(initial=0.)), late=float(since.max(initial=0.)),
+                late_above_log2=int((since.max(axis=1) > np.log(2.)+1.e-10).sum()))
+
+
+def _online_comparisons(seq, candidates, *, audit=True):
+    results, risk = {}, {}
+    for pair, (one, two) in _MIX_PAIRS.items():
+        loss = np.stack((candidates[one], candidates[two]))
+        for reset in (False, True):
+            key = pair + ("_reset" if reset else "_warm")
+            forecasts = _mixtures(loss, seq.position, reset)
+            for model, curve in forecasts.items():
+                name = key+"_"+model
+                results[name] = per_person(loss[1]-curve, seq)
+            preferred = forecasts["anchored"]
+            results[key+"_switch_gain"] = per_person(forecasts["anchored_static"]-preferred, seq)
+            results[key+"_update_gain"] = per_person(forecasts["fixed_75"]-preferred, seq)
+            if pair == "choice":
+                results[key+"_vs_single"] = per_person(candidates["trial_norm"]-preferred, seq)
+                results[key+"_vs_recent"] = per_person(candidates["recent"]-preferred, seq)
+            if audit:
+                base = np.where(seq.position > (12 if reset else 0), loss[1], 0.)
+                risk[key] = _cumulative_diagnostics(preferred, base, seq.position)
+    return results, risk
+
+
+def evaluate(seq, locked, *, matrix=None):
     """Evaluate fixed rates and rates chosen using the prefix of the same pair only."""
     early = (seq.position > 0) & (seq.position <= 12)
-    x = features(seq)
+    x = features(seq) if matrix is None else matrix
     signs = 3 - 2 * seq.action
     loss, brier = {}, {}
     for model, lock in locked.items():
@@ -172,8 +302,14 @@ def _interval(point, bootstrap):
 
 
 def study(samples, draws=1999):
-    locked = fit(samples["L2017a"])
+    train = samples["L2017a"]
+    mask = train.position > 0
+    x = features(train)[mask]
+    y = (train.action[mask] == 2).astype(float)
+    locked = _fit_matrix(x, y, FAMILIES)
+    bag = _tail_fit(x, y, _bag_tail(train)[mask], locked["older_arm"])
     rates = {m: RATES[f.index] for m, f in locked.items() if m != "recent"}
+    rates["bag_refit"] = RATES[bag["refit_rate"]]
     rng = np.random.default_rng(20261220)
     output = {"training": "L2017a", "grid": list(RATES), "rates": rates,
               "training_valid": int((samples["L2017a"].position > 0).sum()),
@@ -182,7 +318,8 @@ def study(samples, draws=1999):
     pooled = {}
     for name in ("L2017b", "P2017a", "S2021p"):
         seq = samples[name]
-        loss, brier = evaluate(seq, locked)
+        matrix = features(seq)
+        loss, brier = evaluate(seq, locked, matrix=matrix)
         n = len(loss["recent"])
         idx = rng.integers(0, n, (draws, n))
         row = {"participants": n, "pairs": len(seq.owner),
@@ -193,64 +330,94 @@ def study(samples, draws=1999):
             boot = d[idx].mean(axis=1)
             pooled.setdefault(key, []).append((d.mean(), boot))
             row["contrasts"][key] = {**_interval(d.mean(), boot), "positive": int((d > 0).sum())}
+        candidates = _candidate_scores(matrix, seq, locked)
+        gaps, bounds = _online_comparisons(seq, candidates)
+        gaps.update(_order_comparisons(seq, matrix, _bag_tail(seq), bag, candidates))
+        row["online"] = dict(contrasts={}, cumulative_extra=bounds)
+        for key, gap in gaps.items():
+            boot = gap[idx].mean(axis=1)
+            pooled.setdefault(key, []).append((gap.mean(), boot))
+            row["online"]["contrasts"][key] = dict(
+                **_interval(gap.mean(), boot), positive=int((gap > 1.e-12).sum()))
         output["test"][name] = row
+    output["online_design"] = (
+        "Equal people within sample. Histories reset between pairs. Score positions 13-24. "
+        "Warm uses early responses to update mixture weights. Reset keeps histories but "
+        "starts the mixture at scoring. Choice uses single and Q, history uses older-arm "
+        "and recent. Gains subtract mixture from Q or recent. Switch and update gains "
+        "compare the anchored switch with the static posterior and 75% per-trial mixture. "
+        "Tail gaps subtract the original 25% ordered mixture from its control. "
+        "Order alone compares refitted unordered minus ordered without mixing."
+    )
     output["equal_samples"] = {
         k: _interval(np.mean([a for a, _ in z]), np.mean([b for _, b in z], axis=0))
         for k, z in pooled.items()}
     return output
 
 
-def _late(seq):
-    late = seq.position > 12
-    owner = np.broadcast_to(seq.owner[:, None], late.shape)[late]
-    return features(seq)[late], (3 - 2 * seq.action[late]), owner
+def _resamples(samples, draws):
+    sizes = {k: int(v.owner.max())+1 for k, v in samples.items()}
+    rng = np.random.default_rng(41093)
+    # Keep the legacy draw order, including each late sample.
+    for _ in range(draws):
+        yield {k: rng.integers(0, sizes[k], sizes[k]) for k in FILES}
 
 
-def _late_gap(table, fitted):
-    x, signs, owner = table
-    def losses(name):
-        f = fitted[name]
-        b = f.slopes[:, f.index]
-        idx = np.flatnonzero(b)
-        return np.logaddexp(0, signs * (x[:, idx] @ b[idx]))
-    gap = losses("trial_norm") - losses("arm_raw")
-    return np.bincount(owner, weights=gap) / np.bincount(owner)
-
-
-def refit(samples, draws):
-    """Resample whole people in all four files. One shared training draw per replicate."""
-    if not isinstance(draws, int) or isinstance(draws, bool) or draws < 2:
-        raise ValueError("use at least two bootstrap draws")
+def _replicates(samples, draws):
+    """Resample people once per file. Three held-out samples share one new training fit."""
     train = samples["L2017a"]
     mask = train.position > 0
     x = features(train)[mask]
     y = (train.action[mask] == 2).astype(float)
     ids = np.broadcast_to(train.owner[:, None], mask.shape)[mask]
     people = [np.flatnonzero(ids == u) for u in np.unique(ids)]
-    test = {k: _late(samples[k]) for k in ("L2017b", "P2017a", "S2021p")}
-    models = ("trial_norm", "arm_raw")
-    hist = {m: np.zeros(len(RATES), dtype=int) for m in models}
-    boot = {k: np.empty(draws) for k in test}
-    rng = np.random.default_rng(41093)
-    for b in range(draws):
-        draw = rng.integers(0, len(people), len(people))
-        idx = np.concatenate([people[i] for i in draw])
+    unordered = _bag_tail(train)[mask]
+    test = {k: (samples[k], features(samples[k]), _bag_tail(samples[k]))
+            for k in ("L2017b", "P2017a", "S2021p")}
+    models = ("trial_norm", "arm_raw", "recent", "older_arm")
+    for chosen in draws:
+        idx = np.concatenate([people[i] for i in chosen["L2017a"]])
         lock = _fit_matrix(x[idx], y[idx], models)
-        for model in models:
-            hist[model][lock[model].index] += 1
-        for k, table in test.items():
-            gap = _late_gap(table, lock)
-            who = rng.integers(0, len(gap), len(gap))
-            boot[k][b] = gap[who].mean()
-    boot["equal_samples"] = np.mean(list(boot.values()), axis=0)
-    return {"draws": draws, "seed": 41093, "rate_counts": {k: v.tolist() for k, v in hist.items()},
-            "primary_ci95": {k: np.quantile(v, [.025, .975]).tolist() for k, v in boot.items()}}
+        grid = {name: fit.index for name, fit in lock.items() if name != "recent"}
+        bag = _tail_fit(x[idx], y[idx], unordered[idx], lock["older_arm"])
+        grid["bag_refit"] = bag["refit_rate"]
+        rows = {}
+        for k, (seq, matrix, alt) in test.items():
+            candidates = _candidate_scores(matrix, seq, lock)
+            gap = per_person(candidates["trial_norm"]-candidates["arm_raw"], seq)
+            contrasts, _ = _online_comparisons(seq, candidates, audit=False)
+            contrasts.update(_order_comparisons(seq, matrix, alt, bag, candidates))
+            contrasts["primary"] = gap
+            rows[k] = {name: float(v[chosen[k]].mean()) for name, v in contrasts.items()}
+        yield grid, rows
+
+
+def _refit_summary(reps):
+    grids, scores = zip(*reps)
+    hist = {key: np.bincount([g[key] for g in grids], minlength=len(RATES)).tolist()
+            for key in grids[0]}
+    test = list(scores[0])
+    statistics = {}
+    for name in scores[0][test[0]]:
+        boot = {key: np.array([row[key][name] for row in scores]) for key in test}
+        boot["equal_samples"] = np.mean(list(boot.values()), axis=0)
+        statistics[name] = {k: np.quantile(v, [.025, .975]).tolist() for k, v in boot.items()}
+    return dict(draws=len(scores), seed=41093, rate_counts=hist,
+                primary_ci95=statistics.pop("primary"), online_ci95=statistics)
+
+
+def refit(samples, draws):
+    """Preserve entire people when resampling the source and all three target files."""
+    if not isinstance(draws, int) or isinstance(draws, bool) or draws < 2:
+        raise ValueError("use at least two bootstrap draws")
+    return _refit_summary(_replicates(samples, _resamples(samples, draws)))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path, help=f"directory with four .mat files at {COMMIT}")
-    parser.add_argument("--bootstrap", type=int, default=0, help="refit primary comparison, e.g. 1999 draws")
+    parser.add_argument("--bootstrap", type=int, default=0,
+                        help="refit primary and sequential comparisons, e.g. 1999 draws")
     args = parser.parse_args()
     if args.bootstrap < 0 or args.bootstrap == 1:
         parser.error("use 0 or at least 2 refits")

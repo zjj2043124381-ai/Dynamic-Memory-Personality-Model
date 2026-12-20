@@ -101,7 +101,11 @@ class ReplicationTests(unittest.TestCase):
         costs, _ = rep.evaluate(self.seq, fit)
         diffs = rep.differences(costs)
         np.testing.assert_allclose(diffs["clock"]+diffs["denominator"], diffs["primary"], atol=1e-14)
-        np.testing.assert_allclose(rep._late_gap(rep._late(self.seq), fit), diffs["primary"], atol=1e-14)
+        scores = rep._candidate_scores(rep.features(self.seq), self.seq, fit)
+        direct = rep.per_person(scores["trial_norm"]-scores["arm_raw"], self.seq)
+        np.testing.assert_allclose(direct, diffs["primary"], atol=1.e-14)
+        for name in scores:
+            np.testing.assert_allclose(rep.per_person(scores[name], self.seq), costs[name])
 
     def test_equal_people_not_equal_pairs(self):
         a = self.a.copy()
@@ -123,3 +127,118 @@ class ReplicationTests(unittest.TestCase):
         self.assertEqual(b, rep.refit(samples, 3))
         for row in b["rate_counts"].values():
             self.assertEqual(sum(row), 3)
+
+    def test_unordered_history_is_the_average_over_older_permutations(self):
+        import itertools
+
+        seq = self.seq
+        tail = rep._bag_tail(seq)
+        np.testing.assert_array_equal(tail[:, :2], 0.)
+        for j in range(4):
+            for t in range(2, 8):
+                expected = np.zeros(len(rep.RATES))
+                for arm in (1, 2):
+                    pay = seq.reward[j, :t][seq.action[j, :t] == arm][:-1]
+                    if not len(pay):
+                        continue
+                    w = (1.-np.asarray(rep.RATES))[:, None]**np.arange(len(pay))
+                    permutations = np.array(list(itertools.permutations(pay)))
+                    expected += (2*arm-3)*(w @ permutations.mean(axis=0))
+                np.testing.assert_allclose(expected, tail[j, t], atol=1.e-14)
+
+    def test_history_count_and_recent_reward_have_different_roles(self):
+        s = np.ones((1, 24), dtype=int)
+        a = np.full_like(s, 2)
+        r = s.copy()
+        r[0, 0] = -1
+        before = rep.sequences(s, a, r)
+        r[0, [0, 1]] = r[0, [1, 0]]
+        changed = rep.sequences(s, a, r)
+        # At index three the most recent reward and the preceding multiset coincide.
+        np.testing.assert_array_equal(rep._bag_tail(before)[:, 3], rep._bag_tail(changed)[:, 3])
+        idx = next(rep.columns("older_arm"))[-1]
+        f = rep.features(before)
+        g = rep.features(changed)
+        self.assertNotAlmostEqual(f[0, 3, idx], g[0, 3, idx])
+        r[0, 2] = -1
+        other = rep.sequences(s, a, r)
+        np.testing.assert_array_equal(rep._bag_tail(changed)[:, 3], rep._bag_tail(other)[:, 3])
+        self.assertNotEqual(rep.features(other)[0, 3, 5], g[0, 3, 5])
+
+    def test_late_loss_is_not_always_bounded_by_log_two(self):
+        probs = np.full((2, 1, 24), .5)
+        probs[:, 0, 11:13] = [[.9, .1], [.1, .9]]
+        position = np.arange(1, 25)[None]
+        losses = -np.log(probs)
+        for reset in (False, True):
+            route = rep._mixtures(losses, position, reset)["anchored"]
+            baseline = losses[1].copy()
+            if reset:
+                baseline[:, :12] = 0.
+            info = rep._cumulative_diagnostics(route, baseline, position)
+            self.assertAlmostEqual(np.exp(-route[0, 12]), .7 if reset else 29/90)
+            self.assertAlmostEqual(info["late"], np.log(9/7 if reset else 81/29))
+            self.assertEqual(info["late_above_log2"], int(not reset))
+            self.assertLess(info["full"], np.log(2))
+
+    def test_reset_uses_slots_not_valid_choice_count(self):
+        rng = np.random.default_rng(903)
+        losses = rng.uniform(.03, 2., (2, 1, 24))
+        slots = np.r_[3, 9, 13, 16, 23, np.zeros(19, int)][None]
+        pre = rep._mixtures(losses, slots, False)
+        late = rep._mixtures(losses, slots, True)
+        losses[:, :, :2] = 2.5
+        altered = rep._mixtures(losses, slots, True)
+        for name in late:
+            np.testing.assert_array_equal(late[name], altered[name])
+            np.testing.assert_array_equal(late[name][0, :2], 0.)
+            np.testing.assert_array_equal(late[name][0, 5:], 0.)
+            self.assertAlmostEqual(late[name][0, 2], pre["fixed_75"][0, 2])
+        self.assertNotAlmostEqual(late["anchored"][0, 2], pre["anchored"][0, 2])
+
+    def test_online_estimates_within_context_and_softening_identity(self):
+        locked = rep.fit(self.seq)
+        x = rep.features(self.seq)
+        cp = rep._candidate_scores(x, self.seq, locked)
+        gaps, risks = rep._online_comparisons(self.seq, cp)
+        for key, entry in risks.items():
+            self.assertLessEqual(entry["full"], np.log(2.)+1.e-12)
+            if key.endswith("_reset"):
+                self.assertEqual(entry["late_above_log2"], 0)
+        for prefix in ("choice_", "history_"):
+            np.testing.assert_allclose(gaps[prefix+"warm_fixed_75"],
+                                       gaps[prefix+"reset_fixed_75"])
+        good = self.seq.position > 0
+        bag = rep._bag_tail(self.seq)
+        coef = rep._tail_fit(x[good], (self.seq.action[good] == 2).astype(float),
+                             bag[good], locked["older_arm"])
+        actual = rep._order_comparisons(self.seq, x, bag, coef, cp)
+        original = rep.per_person(cp["recent"]-cp["older_arm"], self.seq)
+        self.assertGreaterEqual(actual["history_diversity"].min(), -1.e-13)
+        np.testing.assert_allclose(.25*original+actual["history_diversity"],
+                                   gaps["history_warm_fixed_75"], atol=1.e-14)
+        for k in cp:
+            cp[k][2:, :] = 3.3
+        second = rep._online_comparisons(self.seq, cp)[0]
+        for name in gaps:
+            self.assertAlmostEqual(gaps[name][0], second[name][0])
+        scores = np.stack((cp["older_arm"], cp["recent"]))
+        all_rows = rep._mixtures(scores, self.seq.position, False)
+        row_only = rep._mixtures(scores[:, :1], self.seq.position[:1], False)
+        for key in all_rows:
+            np.testing.assert_allclose(all_rows[key][0], row_only[key][0])
+
+    def test_online_report_and_resample_fields(self):
+        samples = {key: self.seq for key in rep.FILES}
+        report = rep.study(samples, draws=7)
+        refit = rep.refit(samples, 3)
+        self.assertIn("bag_refit", report["rates"])
+        self.assertEqual(sum(refit["rate_counts"]["bag_refit"]), 3)
+        for name in ("history_bag_refit_gap", "history_project_gap", "history_warm_anchored",
+                     "choice_warm_vs_recent", "choice_reset_vs_single", "order_alone"):
+            point = report["equal_samples"][name]["mean"]
+            for key in report["test"]:
+                self.assertAlmostEqual(report["test"][key]["online"]["contrasts"][name]["mean"],
+                                       point)
+                self.assertEqual(len(refit["online_ci95"][name][key]), 2)
+            self.assertTrue(np.isfinite(refit["online_ci95"][name]["equal_samples"]).all())
