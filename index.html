@@ -139,6 +139,17 @@ html { scroll-padding-top:12px }
 .partnerGroup .bar { background-color:#edf1ef; height:14px; border-radius:3px }
 .partnerGroup .bar:after { top:3px; height:8px }
 #partnerReading,#chatReading { border-left:3px solid var(--cool); background:var(--tint); padding:11px 14px; font-size:15px }
+#preferencePanel { margin:20px 0 16px; padding:22px; background:var(--card); border:1px solid var(--line); border-radius:14px; gap:clamp(24px,5vw,68px) }
+#preferencePanel>div { min-width:0 }
+#entryType { margin-top:0 }
+#milestones { margin:6px 0 17px }
+.bubble { padding:12px 14px; background:#f2f4f1; border-radius:2px 12px 12px; margin-bottom:18px; font-size:15px }
+#prefPlot { display:block; max-width:490px; width:100%; margin:12px 0 14px }
+.prefRow { display:flex; align-items:baseline; justify-content:space-between; gap:2px 16px; flex-wrap:wrap; font-size:14px }
+.prefRow strong { font-weight:680; font-size:19px; color:var(--cool) }
+#oldVote { color:var(--warm); font:650 22px/1.4 ui-monospace,monospace }
+#preferenceReading { font-size:15px; color:var(--ink); padding:11px 14px; border-left:3px solid var(--cool); background:var(--tint) }
+@media(max-width:480px) { #preferencePanel { padding:14px } #entryType button { padding:5px 7px } }
 </style>
 </head>
 <body>
@@ -159,7 +170,7 @@ html { scroll-padding-top:12px }
     <div class="kicker">DYNAMIC MEMORY · 记忆与预测</div>
     <h1>记忆会怎样改变下一次选择？</h1>
     <p>调整时间、提醒和记忆结构，观察同一段经历如何给出不同预测。下方可切换公开实验的计分条件，检验这些预测有多少依据。</p>
-    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#chatEvidence">真人协商 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a></div>
+    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a></div>
   </div>
   <section class="lab" aria-label="交互实验">
     <div class="switcher" role="group" aria-label="切换实验">
@@ -223,6 +234,36 @@ html { scroll-padding-top:12px }
       </article>
     </div>
     <p>以上是人为设定的选择规律。它们可检验算法和解释边界，尚不能证明真人的人格、意识或神经机制。</p>
+  </section>
+  <section class="human" id="corrections" aria-labelledby="correctionTitle">
+    <div class="kicker">CORRECTIONS · 模拟对话</div>
+    <h2 id="correctionTitle">当事人改口以后，旧要求会重新生效吗？</h2>
+    <p class="copy">七天前，小林说“遇到难题，请主动给我提示”。今天有了新情况。换一种记录类型，看看只按时间投票的模型能否分清。</p>
+    <div id="preferencePanel" class="results">
+      <div>
+        <div class="actions" id="entryType" role="group" aria-label="选择今天的记录类型">
+          <button type="button">明确改口</button><button type="button">一次行为</button><button type="button">改口后撤回</button>
+        </div>
+        <p class="bubble" id="newLine"></p>
+        <label class="row" for="elapsed">今天起算的时间<output for="elapsed" id="elapsedLabel"></output></label>
+        <input type="range" id="elapsed" min="0" max="720" step="1" value="24">
+        <div class="actions" id="milestones" role="group" aria-label="选取经过时间">
+          <button type="button" data-hour="0">当时</button><button type="button" data-hour="8">8 小时</button>
+          <button type="button" data-hour="24">1 天</button><button type="button" data-hour="168">7 天</button>
+          <button type="button" data-hour="720">30 天</button>
+        </div>
+        <label class="row" for="copies">旧要求的派生副本<output id="copyCount" for="copies"></output></label>
+        <input type="range" id="copies" min="0" max="2" step="1" value="0">
+        <label class="check"><input type="checkbox" id="maskOld">只停用已被替换的旧原文</label>
+      </div>
+      <div>
+        <div class="prefRow"><span>混合投票对主动提示的支持度</span><strong id="oldVote"></strong></div>
+        <svg viewBox="0 0 372 160" id="prefPlot" role="img" aria-labelledby="prefPlotTitle"></svg>
+        <div class="prefRow" aria-live="polite"><span>按当前有效要求</span><strong id="requestStatus"></strong></div>
+        <p class="copy" id="preferenceReading"></p>
+      </div>
+    </div>
+    <p class="copy">虚构示例。旧要求及副本按 45 天半衰期衰减，新记录按 2 天衰减。混合投票把原文和副本都当作证据，以 50% 为界。横轴按经过时间的平方根展开，便于查看首日变化。另一条规则单独记录有效要求，改口时关闭旧版本和它的派生项。记录类型和来源由示例给定。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#history">复算 3,600 种情形 ↗</a></p>
   </section>
   <section id="chatEvidence" class="human" aria-labelledby="chatTitle">
     <div class="kicker">HUMAN DIALOGUE · 真人协商</div>
@@ -602,6 +643,75 @@ drawState()
       "多次未接受的 9 人对整体的正贡献超过了总增益。只出现一次未接受的 37 人全部变差。预测前无法按未来结果挑人。":
       "只有两位搭档的 77 人中，61 人改善，平均却变差。少数人的损失足以抵消多数人的小幅获益。")
   })
+}
+// A simulated correction and an observed action may have identical numerical evidence.
+{
+  const types = [...$("entryType").children]
+  const marks = [...$("milestones").children]
+  const statements = [
+    "“以后遇到难题也别主动给提示。要是需要，我会自己点。”",
+    "这次小林没有点提示，独自完成了题目。没有提出新要求。",
+    "小林改口后，又撤回了对新要求的使用授权。没有重新提出旧要求。"
+  ]
+  const active = ["不主动提示", "主动提示", "未知，需再询问"]
+  let kind=0
+  function showRequest() {
+    types.forEach((b,i)=>b.setAttribute("aria-pressed", String(i===kind)))
+    set("newLine",statements[kind])
+    $("maskOld").disabled=kind===1
+    const mask=kind!==1 && $("maskOld").checked
+    const hours=Number($("elapsed").value)
+    const days=Math.floor(hours/24), h=hours%24
+    const copies=Number($("copies").value)
+    const time=(days?days+" 天":"")+(h||!days?(days?" ":"")+h+" 小时":"")
+    set("elapsedLabel",time)
+    $("elapsed").setAttribute("aria-valuetext",time)
+    set("copyCount",copies+" 份")
+    $("copies").setAttribute("aria-valuetext",copies+" 份")
+    marks.forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.hour)===hours)))
+    const events=Array.from({length: copies+(mask?0:1)},()=>[7,1,1,1])
+    if(kind!==2)events.push([0,-1,0,1])
+    const p=read(events,hours/24)
+    set("oldVote",percent(p))
+    set("requestStatus",active[kind])
+    const verdict=p>.5?"偏向主动提示。":p<.5?"偏向不主动提示。":"没有方向。"
+    const reason=kind===1?"一次独立作答没有改变原先的要求。":
+      kind===2?(p>.5?"新要求已撤回。旧要求已经失效，不应自动恢复。":"新要求已撤回，旧要求不会自动恢复。"):
+      mask&&!copies?"已停用旧原文，没有剩余副本。支持度随时间接近中立，当前要求仍有效。":
+      mask?"旧副本仍在投票，关闭旧要求时还要停用它们。":
+      copies?"同一条旧消息被重复计权。副本没有提供独立证据。":
+      "约 7 小时 49 分后，投票偏回旧要求。期间没有新消息。"
+    set("preferenceReading","混合投票"+verdict+reason)
+    const x=u=>56+296*Math.sqrt(u/720), y=v=>125-108*v
+    const svg=['<title id="prefPlotTitle">从现在起三十天，混合投票的支持度。当前为 '+percent(p)+'</title>']
+    for (const v of [0,.5,1]) {
+      const line=y(v)
+      svg.push('<path d="M56 '+line+'h296" fill="none" stroke="'+(v===.5?'#667573':'#d9e0db')+'" stroke-dasharray="'+(v===.5?'4 3':'none')+'"/>',
+        '<text x="48" y="'+(line+4)+'" text-anchor="end" font-size="13" fill="#526266">'+percent(v,0)+'</text>')
+    }
+    for (const [u,label] of [[0,"现在"],[24,"1 天"],[168,"7 天"],[360,"15 天"],[720,"30 天"]]) {
+      svg.push('<text x="'+x(u)+'" y="147" text-anchor="'+(u===720?'end':'middle')+'" font-size="13" fill="#526266">'+label+'</text>')
+    }
+    const curve=Array.from({length:241},(_,i)=>{
+      const u=720*(i/240)**2
+      return (i?"L":"M")+x(u).toFixed(2)+","+y(read(events,u/24)).toFixed(2)
+    }).join(" ")
+    svg.push('<path d="'+curve+'" stroke="#bc502b" fill="none" stroke-width="2.8"/>',
+      '<path d="M'+x(hours)+' 17v108" stroke="#53686a" stroke-dasharray="3 4"/>',
+      '<circle cx="'+x(hours)+'" cy="'+y(p)+'" r="5" fill="#bc502b" stroke="#fff" stroke-width="2"/>')
+    $("prefPlot").innerHTML=svg.join("")
+  }
+  types.forEach((b,i)=>b.addEventListener("click",()=>{
+    kind=i
+    if(kind===1)$("maskOld").checked=false
+    showRequest()
+  }))
+  marks.forEach(b=>b.addEventListener("click",()=>{
+    $("elapsed").value=b.dataset.hour
+    showRequest()
+  }))
+  for (const id of ["copies","elapsed","maskOld"]) $(id).addEventListener("input",showRequest)
+  showRequest()
 }
 </script>
 </body>
