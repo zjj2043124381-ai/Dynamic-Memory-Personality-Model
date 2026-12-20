@@ -40,6 +40,23 @@ python -B -m dmpm --dissociation
 python -B -m dmpm.negotiation casino-corpus.zip --reweight 999 --partners
 ```
 
+## 更早的往来能预测下一次联系谁吗
+
+给定发信者，比较两个知道最近联系对象、时间与次数的模型。第一个把更早往来排在末次联系之前的相邻位置，用来控制近期和累计信息。第二个还知道它们的实际位置。
+
+| 资料与计分单位 | 是否换人 | 换成谁 | 总增益 |
+| --- | ---: | ---: | ---: |
+| [真人对话](https://aclanthology.org/2020.acl-main.353/)的两局留出，每局等权 | −0.004357 | +0.000459 | −0.003898 |
+| [CollegeMsg](https://snap.stanford.edu/data/CollegeMsg.html)，4,320 条消息等权 | +0.005819 | +0.000098 | +0.005918 |
+| 同一批消息，308 位发件人等权 | −0.001624 | −0.005446 | −0.007069 |
+
+增益为每条消息减少的对数损失，越大越好。真实时序改善哪一步，随任务而变。给所有发件人同等权重时，改善也可能消失。两项[对照与外部复核](PROTOCOL.md#contacts)只看收发记录，不读取通信内容。用 NumPy 按指定版本运行。
+
+```sh
+python -B -m dmpm.contacts 2020_acl_diplomacy/data
+python -B -m dmpm.contacts --college CollegeMsg.txt.gz
+```
+
 ## 对照与外部检验
 
 ### 先看公开数据的反例
@@ -166,10 +183,11 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 | --- | --- | --- |
 | 区分最近奖励与较早历史 | 在同一研究中交叉操纵重访间隔和奖励日程，固定相同的近期特征、调参预算和评分顺序，比较较早奖励、只计次数及删除较早历史 | 若改善不能跨日程复现，就只报告当前任务的预测结果 |
 | 区分日历时间与访问次数 | 正交改变间隔和同一选项的经历次数，匹配尾部历史。先模拟恢复、功效和遗漏机制误判率 | 若最难的匹配序列仍不能区分，就报告等价范围，保留失败例 |
+| 评价个人辅助 | 同时报告按事件等权、按人等权及活跃程度分层。对个人辅助优先看按人增益和受损人群 | 若仅高频事件改善，不概括为普遍的个人收益 |
 | 验证跨场先后 | 对有时间戳的真实行动，先纳入稳定倾向、最近一次与累计均值，再平衡间隔与选项长度，冻结任务、同意与撤回流程、参与者和话题留出。分开评价说出的偏好、实际选择及无提示的延迟表现 | 身份可辨只支持个人差异，不能据此推断稳定人格 |
 
-复现核查使用 Python 3.12 和数值依赖，222 项测试均通过。另在 Python 3.14 的纯标准库环境核查了 150 项，其余 72 项因缺少可选依赖跳过。对三个外部选择样本另用直接求和及 BFGS 核对，逐人损失最大差小于 3×10⁻¹¹。另用倒排表复核 60 份模拟档案的四项结果，逐档一致。核对过命令行错误输入、按人还原损失、递推与直接求和的一致性。五维自评的滚动和冻结均方误差另用独立递推核对，最大差 2.22×10⁻¹⁶。仓库保留实现、测试、研究方案和离线页。原始输入请按上方指定版本自行取得。
+复现核查使用 Python 3.12 和数值依赖，234 项测试均通过。另在 Python 3.14 的纯标准库环境核查了 150 项，其余 84 项因缺少可选依赖跳过。对三个外部选择样本另用直接求和及 BFGS 核对，逐人损失最大差小于 3×10⁻¹¹。另用倒排表复核 60 份模拟档案的四项结果，逐档一致。核对过命令行错误输入、按人还原损失、递推与直接求和的一致性。五维自评的滚动和冻结均方误差另用独立递推核对，最大差 2.22×10⁻¹⁶。仓库保留实现、测试、研究方案和离线页。复现所用公开原档的地址、版本及校验方法见[实验方案](PROTOCOL.md)。
 
 ## 许可与数据
 
-项目原创代码按 [MIT](LICENSE) 开放。公开重学表的来源为 Jaap M. J. Murre 与 Joeri Dros，[*Replication and Analysis of Ebbinghaus’ Forgetting Curve*](https://doi.org/10.1371/journal.pone.0120644)，PLOS ONE，2015，表 3，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留节省值，按原文短间隔说明将时间换算成天，新增模型拟合和误差。[Wyart（2024）版本 1](https://doi.org/10.5281/zenodo.12532395) 亦为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。二选部分只发布自行计算的汇总与代码，仓库不含原始记录。人格状态来源为 [Gundogdu 等的原始研究](https://doi.org/10.1098/rsos.170194)，[openESM 2.0.0 版](https://doi.org/10.5281/zenodo.23333993) 按 CC0 1.0 发布。仅提供汇总和代码。[Guo 等（2026）的 RealPref](https://github.com/GG14127/RealPref/tree/4102e3ffccfea725f3d872cbed13eedb7514fc36) 数据为 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，仅用于非商业研究。这里改为保留全部偏好的来源检索，未再发布语料。跨样本二选检验使用 [Cecchi 与 Palminteri（2026）](https://doi.org/10.1073/pnas.2534141123)整理的四份部分反馈文件。原研究及版本见[第 7.3 节](PROTOCOL.md#transport)。[CaSiNo](https://www.convokit.cornell.edu/documentation/casino-corpus.html)按 CC BY 4.0 使用，仅发布自行定义的行为预测程序和汇总。两项模拟冲突检验的材料与出处见[第 7.4 节](PROTOCOL.md#updates)。仓库的代码许可不涵盖外部数据。其他论文仅作引用或据原表复算。
+项目原创代码按 [MIT](LICENSE) 开放。公开重学表的来源为 Jaap M. J. Murre 与 Joeri Dros，[*Replication and Analysis of Ebbinghaus’ Forgetting Curve*](https://doi.org/10.1371/journal.pone.0120644)，PLOS ONE，2015，表 3，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留节省值，按原文短间隔说明将时间换算成天，新增模型拟合和误差。[Wyart（2024）版本 1](https://doi.org/10.5281/zenodo.12532395) 亦为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。二选部分只发布自行计算的汇总与代码，仓库不含原始记录。人格状态来源为 [Gundogdu 等的原始研究](https://doi.org/10.1098/rsos.170194)，[openESM 2.0.0 版](https://doi.org/10.5281/zenodo.23333993) 按 CC0 1.0 发布。仅提供汇总和代码。[Guo 等（2026）的 RealPref](https://github.com/GG14127/RealPref/tree/4102e3ffccfea725f3d872cbed13eedb7514fc36) 数据为 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，仅用于非商业研究。这里改为保留全部偏好的来源检索，未再发布语料。跨样本二选检验使用 [Cecchi 与 Palminteri（2026）](https://doi.org/10.1073/pnas.2534141123)整理的四份部分反馈文件。原研究及版本见[第 7.3 节](PROTOCOL.md#transport)。[CaSiNo](https://www.convokit.cornell.edu/documentation/casino-corpus.html)按 CC BY 4.0 使用，仅发布自行定义的行为预测程序和汇总。[Peskov 等（2020）](https://github.com/DenisPeskoff/2020_acl_diplomacy/tree/c28c0870a639f6f388c87d4f8eaf685e64bfb1a6)按 CC BY 4.0 发布的收发角色改用于联系人预测，外部检验采用 [SNAP 整理的匿名收发时序](https://snap.stanford.edu/data/CollegeMsg.html)。两项模拟冲突检验的材料与出处见[第 7.4 节](PROTOCOL.md#updates)。仓库的代码许可不涵盖外部数据。其他论文仅作引用或据原表复算。
