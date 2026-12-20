@@ -201,3 +201,133 @@ class ClockTests(unittest.TestCase):
             self.assertTrue(all(v in older.WIDE for v in model["fold_alpha"]))
         same = c.transfer_check(self.a, self.r, seed=transfer.SEED, wide=bandit.ALPHAS)
         self.assertEqual(same["wide_50"]["models"], same["rms_50"]["models"])
+
+    def test_reference_is_a_choice_trace_and_can_be_transported(self):
+        a, r = self.a, self.r
+        m = c._history_pair(a, np.full_like(r, 99))
+        h = c._history_pair(a, r)
+        train = np.arange(len(a)) < 4
+        residual, beta = c._project(h, m, train, 0.)
+        np.testing.assert_allclose((residual[train, 0]*m[train, 0]).sum(axis=(0, 1)),
+                                   0., atol=1e-12)
+        for ref in (40., 60.):
+            shift = (50.-ref)/49
+            shifted = c._history_pair(a, r, ref)
+            np.testing.assert_allclose(shifted, h + shift*m, atol=1e-14)
+            other, coef = c._project(shifted, m, train, shift)
+            np.testing.assert_allclose(other, residual, atol=1e-14)
+            np.testing.assert_allclose(coef, beta+shift, atol=1e-14)
+
+            # Express the same two coefficients in the shifted RMS basis.
+            # Penalize them back in the old coordinates, including off the training sample.
+            s0 = c._divisors(h[train, 0])
+            s1 = c._divisors(shifted[train, 0])
+            sm = c._divisors(m[train, 0])
+            u, v = .4, -1.3
+            u1, v1 = u*s1/s0, v - u*shift*sm/s0
+            np.testing.assert_allclose(u*h/s0+v*m/sm, u1*shifted/s1+v1*m/sm, atol=1e-13)
+            np.testing.assert_allclose((u1*s0/s1)**2+(v1+u1*shift*sm/s1)**2, u*u+v*v)
+            self.assertFalse(np.allclose(u1*u1+v1*v1, u*u+v*v))
+
+    def test_projection_not_affected_by_held_out_reward_or_test_block(self):
+        trace = c._history_pair(self.a, np.full_like(self.r, 99))
+        train = np.arange(len(self.a)) > 0
+        h = c._history_pair(self.a, self.r)
+        before, slope = c._project(h, trace, train, 0.)
+        changed = h.copy()
+        changed[:, 1] += 8.
+        changed[0, 0] -= 10.
+        after, other = c._project(changed, trace, train, 0.)
+        np.testing.assert_array_equal(slope, other)
+        np.testing.assert_array_equal(before[train, 0], after[train, 0])
+        constant, _ = c._project(.15*trace, trace, train, 0.)
+        np.testing.assert_array_equal(constant, 0.)
+        trace[train, 0] = 0.
+        _, fallback = c._project(h, trace, train, .2)
+        np.testing.assert_array_equal(fallback, .2)
+
+    def test_preserving_personal_columns_after_refitting(self):
+        from dmpm import transfer
+
+        a, r = self.a[:, 0], self.r[:, 0]
+        ids = transfer._folds(len(a), 44)
+        x = c._block_matrix(a, r, 40)
+        cols = c._indices("trial_norm")
+        pick = c._personal_clock(x, (a == 2).astype(float), ids, cols, True)
+        keep = (pick[2] + 2) % len(cols)
+        frozen = c._fixed_grid(x, cols, ids, pick, keep)
+        np.testing.assert_array_equal(frozen[2], keep)
+        for i in range(len(a)):
+            rms = c._divisors(np.take(x[ids != ids[i]], cols, axis=-1))
+            self.assertAlmostEqual(frozen[1][i, -1]*rms[keep[i]],
+                                   pick[1][i, -1]*rms[pick[2][i]])
+            np.testing.assert_array_equal(frozen[1][i, :2], pick[1][i, :2])
+
+    def test_trace_predictions_obey_score_then_update(self):
+        from dmpm import transfer
+
+        ids = transfer._folds(len(self.a), 44)
+
+        def run(a, r):
+            m = c._history_pair(a, np.full_like(r, 99))
+            return c._trace_models(a, r, ids, c._history_pair(a, r), m)
+        original, choice, shared = run(self.a, self.r)
+        self.assertEqual(len(original), 13)
+        a, r = self.a.copy(), self.r.copy()
+        a[:, 1, 32:] = 3-a[:, 1, 32:]
+        r[:, 1, 32:] = 100-r[:, 1, 32:]
+        revised, picked, group = run(a, r)
+        self.assertEqual(shared, group)
+        for key in choice:
+            np.testing.assert_array_equal(choice[key], picked[key])
+            np.testing.assert_array_equal(original[key][:, :33], revised[key][:, :33])
+
+    def test_profile_refits_each_column_and_scores_its_own_solution(self):
+        from dmpm import transfer
+
+        rng = np.random.default_rng(948)
+        common = rng.normal(size=(2, 30, 5))
+        signal = rng.normal(size=(2, 30, 3))
+        weights = rng.normal(size=(3, 6))
+        y = rng.integers(0, 2, 30)
+        pred, idx = c._profile(common, signal, y, weights)
+        costs = []
+        for k, w in enumerate(weights):
+            all_x = np.concatenate((common, signal[:, :, k:k+1]), axis=2)
+            offset = all_x[0] @ w
+            theta = transfer._local(offset, y, common[0, :, 0])[0]
+            z = all_x @ w + theta[0] + theta[1]*common[:, :, 0]
+            costs.append(np.logaddexp(0., (1.-2*y)*z[0]).sum()+.5*theta@theta)
+            np.testing.assert_allclose(pred[:, k], z[1], atol=1.e-13)
+        self.assertEqual(idx, np.argmin(costs))
+        common[1] *= -10.
+        signal[1] += 100.
+        self.assertEqual(idx, c._profile(common, signal, y, weights)[1])
+
+    def test_choice_diagnostics_match_original_paths(self):
+        from dmpm import transfer
+
+        q = c.transfer_check(self.a, self.r, seed=transfer.SEED, traces=True)
+        obs = q["choice_traces"]
+        json.dumps(obs, allow_nan=False)
+        self.assertLess(obs["identity_max_error"], 1.e-14)
+        for ref, stages in obs["paths"].items():
+            for key in ("frozen", "refit", "reselected"):
+                row = stages[key]
+                self.assertAlmostEqual(row["gap"], row["first"]+row["stay"]+row["switch"])
+            expected = q["rms_"+ref]["paired"]["trial_norm_minus_arm_raw"]["log_loss"]
+            self.assertAlmostEqual(stages["reselected"]["gap"], expected["mean"])
+            for name, info in obs["centers"][ref].items():
+                if "residual" in name:
+                    self.assertEqual(info["personal_changes"], 0)
+                    self.assertLess(info["logit_max_change"], 1.e-8)
+        for mode in ("", "profile_", "shared_"):
+            for kind in ("raw", "residual"):
+                model = mode+kind
+                pair = obs["paired"][model+"_gap"]
+                expected = (obs["models"][model+"_trial_norm"]["log_loss"]
+                            - obs["models"][model+"_arm_raw"]["log_loss"])
+                self.assertAlmostEqual(pair["log_loss"]["mean"], expected)
+                self.assertLessEqual(pair["drop_one_range"][0], expected+1.e-12)
+                self.assertGreaterEqual(pair["drop_one_range"][1], expected-1.e-12)
+                self.assertAlmostEqual(sum(pair["first_stay_switch"].values()), expected)

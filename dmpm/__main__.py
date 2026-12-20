@@ -512,6 +512,14 @@ def _print_bandit(report):
                   f"stay {moves['stay']['contribution']:+.6f}  "
                   f"switch {moves['switch']['contribution']:+.6f}  "
                   f"first {moves['first']['contribution']:+.6f}")
+        traces = checks["matched"]["choice_traces"]
+        print("Same twelve choice histories | normalized trial minus selected-arm loss")
+        for name, comparison in traces["paired"].items():
+            if name.endswith("_gap"):
+                gap = comparison["log_loss"]
+                lo, hi = gap["ci95"]
+                print(f"{name:22} {gap['mean']:+.6f}  [{lo:+.6f}, {hi:+.6f}]  "
+                      f"median {comparison['median']:+.6f}")
         tail = checks["older"]
         print("Beyond the most recent outcome of each arm | positive gain favors extra history")
         for name, row in tail["models"].items():

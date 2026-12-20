@@ -439,7 +439,7 @@ def _checks(actions, rewards):
         summaries.append(dict(seed=seed, **split_scores))
     ranges = {k: [min(r[k] for r in summaries), max(r[k] for r in summaries)]
               for k in split_scores}
-    matched = clocks.transfer_check(actions, rewards, seed=transfer.SEED, wide=wide)
+    matched = clocks.transfer_check(actions, rewards, seed=transfer.SEED, wide=wide, traces=True)
     tails = older.study(actions, rewards, seed=transfer.SEED)
     # With raw columns and the original reference the arm model must be Q.
     raw = matched["raw_50"]["models"]["arm_raw"]

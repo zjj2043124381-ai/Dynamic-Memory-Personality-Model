@@ -197,6 +197,20 @@ html { scroll-padding-top:12px }
 .axisTicks span:first-child { transform:translateY(-50%) }
 .axisTicks span:last-child { transform:translateY(50%) }
 #writeNote { margin-top:15px; background:var(--tint); border-left:3px solid var(--cool); padding:10px 13px; font-size:15px }
+#traceStudy { margin:22px 0; background:#fff; padding:clamp(14px,2vw,26px); border:1px solid var(--line) }
+#traceStudy summary { font-size:17px }
+#traceStudy .actions { margin:10px 0 }
+#traceReading { font-size:16px; font-weight:600; color:var(--ink) }
+.traceScale { margin:18px 0 10px; max-width:66ch }
+.traceAxis { font-size:12px; display:flex; justify-content:space-between }
+.traceRuler { position:relative; margin:11px 0; height:22px }
+.traceRuler::before,.traceRuler::after { content:""; position:absolute; background:var(--line) }
+.traceRuler::before { top:50%; width:100%; height:1px }
+.traceRuler::after { top:-3px; left:50%; width:1px; height:28px; background:var(--ink) }
+#traceCI { position:absolute; top:7px; height:8px; border-radius:4px; background:#b9d8d1 }
+.traceRuler b { position:absolute; z-index:1; width:13px; height:13px; top:4px; box-shadow:0 0 0 2px #fff }
+#traceMean { border-radius:50%; transform:translateX(-50%); background:var(--cool) }
+#traceMedian { transform:translateX(-50%) rotate(45deg); background:var(--warm) }
 </style>
 </head>
 <body>
@@ -457,9 +471,30 @@ html { scroll-padding-top:12px }
         <p class="copy">每类损失差的总和都除以 16,560 次。第一题 230 次，保持原选择 12,072 次，切换 4,258 次。按已发生的行为分组仅供解释。</p></article>
     </div>
     <p>每一图都把同一差值拆开。向右表示 Q 损失较低，向左表示单指数损失较低。贡献以 nat/次计，显示值经过舍入。从参照 50 换到参照 60，或保持参照 50 改用 15 档，观察切换试次的贡献是否变号。</p>
+    <details id="traceStudy" open>
+      <summary>为什么多数人预测更准，平均损失反而更高？</summary>
+      <p>另给两个模型相同的 12 项选择历史，固定六档、参照 50。切换下面两组选项，比较典型个人和全体平均。残差只保留历史奖励中与相应选择记录线性无关的部分。</p>
+      <div class="actions" role="group" aria-label="额外奖励列" id="traceReward">
+        <button type="button">原奖励</button><button type="button" aria-pressed="true">奖励残差</button>
+      </div>
+      <div class="actions" role="group" aria-label="个人参数处理" id="traceFit">
+        <button type="button">共用档</button><button type="button" aria-pressed="true">个人换档</button><button type="button">逐档重拟合</button>
+      </div>
+      <div aria-live="polite">
+        <p id="traceReading"></p>
+        <div class="traceScale" aria-hidden="true">
+          <div class="traceAxis"><span>← 单指数更好</span><span>Q 更好 →</span></div>
+          <div class="traceRuler"><i id="traceCI"></i><b id="traceMean"></b><b id="traceMedian"></b></div>
+          <div class="traceAxis"><span>−0.025</span><span>0</span><span>+0.025</span></div>
+        </div>
+        <p id="traceLegend"></p>
+        <p id="traceTail"></p>
+      </div>
+      <p>差值为单指数减 Q，单位是每题对数损失。粗线为按人配对的 95% 描述区间。逐人去掉一次评分时保留训练结果，原比较包含全部 230 人。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#choice-traces">查看六种比较与计算方法 ↗</a></p>
+    </details>
     <h3>更早的奖励还能多解释多少？</h3>
     <p>另做一次比较。先让模型看到每个选项最近一次的收益、近期选择和连续次数，再加入各选项更早的收益。平均每题损失从 0.469341 降至 0.468642。135 人受益，平均增益的条件区间为 −0.000303 至 +0.001699，仍包含零。上图的整体优势尚不足以证明存在长期记忆。</p>
-    <p class="copy">汇总来自 <a href="https://doi.org/10.5281/zenodo.12532395">Wyart（2024），Zenodo v1</a> 的部分反馈条件，按 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 使用。五折按人隔离，第一块校准，第二块逐题预测。此处展示预先算好的五种拟合，未读取参与者原始数据。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#bandit">复算步骤与推断限制 ↗</a></p>
+    <p class="copy">汇总来自 <a href="https://doi.org/10.5281/zenodo.12532395">Wyart（2024），Zenodo v1</a> 的部分反馈条件，按 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 使用。五折按人隔离，第一块校准，第二块逐题预测。此处展示预先算好的五种基本拟合与六组选择历史对照，未读取参与者原始数据。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#bandit">复算步骤与推断限制 ↗</a></p>
   </section>
   <section class="human" id="ratings" aria-labelledby="statesTitle">
     <div class="kicker">REPEATED SELF-RATINGS · 人格状态</div>
@@ -731,6 +766,30 @@ function comparePublic(key) {
 }
 for (const b of conditionButtons) b.addEventListener("click",()=>comparePublic(b.dataset.fit))
 comparePublic("rms_50")
+{
+  const options = [$("traceReward"),$("traceFit")].map(el=>[...el.children])
+  const stats = [[[0.0047548586,0.0092924325,146,-0.0023561871,0.0118659043,0.0038904474,0.0069312481],[0.0063760929,0.0124325709,151,-0.0007179527,0.0134701386,0.005738398,0.0085590037],[0.0044866835,0.0077433205,143,-0.0041244027,0.0130977696,0.0035741035,0.0075474987]],[[0.0047560986,0.0092010374,146,-0.0023585424,0.0118707396,0.0038911808,0.0069326343],[-0.0021703353,0.0105429988,154,-0.0200528281,0.0157121574,-0.0030337644,0.0060545677],[0.0041988149,0.0077376458,143,-0.0044387628,0.0128363925,0.0032857137,0.0073218384]]]
+  const slot = [1,1]
+  const pct = v => (50 + 2000*v)+"%"
+  const sign = v => (v<0?"−":"+") + Math.abs(v).toFixed(6)
+  function compareTraces() {
+    options.forEach((row,i)=>row.forEach((b,j)=>b.setAttribute("aria-pressed",String(slot[i]===j))))
+    const [mean,med,n,lo,hi,a,b] = stats[slot[0]][slot[1]]
+    const method = ["在同一个档位校准个人偏好。","保持系数不变，只替换个人的奖励列。","每档单独估计系数和个人偏好。"][slot[1]]
+    set("traceReading",method+"230 人中有 "+n+" 人的 Q 损失更低。"+(mean<0?"少数较大的损失使全体均值偏向单指数。":"全体均值也偏向 Q。"))
+    set("traceLegend","● 均值 "+sign(mean)+"　◆ 中位数 "+sign(med)+"　区间 ["+sign(lo)+", "+sign(hi)+"]")
+    set("traceTail","每次去掉一人的评分，平均差从 "+sign(a)+" 到 "+sign(b)+"。"+(a<0&&b>0?"去掉不同人的评分会改变均差方向。":"去掉任何一人的评分，均差方向都保持不变。"))
+    $("traceMean").style.left=pct(mean)
+    $("traceMedian").style.left=pct(med)
+    $("traceCI").style.left=pct(lo)
+    $("traceCI").style.width=(2000*(hi-lo))+"%"
+  }
+  options.forEach((row,i)=>row.forEach((b,j)=>b.addEventListener("click",()=>{
+    slot[i]=j
+    compareTraces()
+  })))
+  compareTraces()
+}
 const stateData = [["外向性",[1.1284557150430432,0.022351082748050043,0.1226542700569403,1.1315475610729877,1.1317575341919688,7,28,16],[1.1564955857429857,-0.03472573779837489,0.11471639405215842,1.21772418282482,1.212695461812773,9,28,14]],["宜人性",[0.6061932812627102,0.052196789926765894,0.08268475398740839,0.5765147579332671,0.5567203037298195,13,24,14],[0.6513015350648086,0.026831516129141544,0.10881033225083435,0.6495501762533812,0.6275665165706078,12,24,15]],["尽责性",[0.5880424747970073,0.03146966806264327,0.10261049907458225,0.5788460398924334,0.5698821581878571,11,17,23],[0.6105863972337486,0.04281701533335426,0.10982231993621662,0.593415160057811,0.602939271758426,14,17,20]],["情绪稳定性",[0.6646725948008173,0.07214195224249301,0.11685022550399639,0.6201179201809216,0.6223946571523299,19,18,14],[0.7097044896631606,0.035421439085297116,0.16105877476336827,0.7277810283183928,0.7109804705985298,19,18,14]],["开放性",[0.774937396468817,0.00660827483404882,0.073507087362026,0.7748637978556778,0.7674338971785601,8,21,22],[0.7947835705740938,0.020636571708041892,0.106231745104297,0.7941591279105615,0.809972025956716,14,21,16]],["六天样本的外向性",[446.49538472720883,6.112915460119064,56.257203637016005,null,442.91279537668476,51,154,109],[459.419270428346,0.4538843967586794,70.32024053859837,null,459.0791835820721,59,154,101]]]
 const stateButtons = [...document.querySelectorAll("#stateTraits button")]
 let activeState = 0
