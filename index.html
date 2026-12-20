@@ -211,6 +211,24 @@ html { scroll-padding-top:12px }
 .traceRuler b { position:absolute; z-index:1; width:13px; height:13px; top:4px; box-shadow:0 0 0 2px #fff }
 #traceMean { border-radius:50%; transform:translateX(-50%); background:var(--cool) }
 #traceMedian { transform:translateX(-50%) rotate(45deg); background:var(--warm) }
+#validity .results { gap:clamp(24px,4vw,60px) }
+#validity h3 { margin:0 0 8px }
+#traitGrid { width:100%; border-collapse:separate; border-spacing:4px; table-layout:fixed; text-align:center; margin:13px 0; font-variant-numeric:tabular-nums }
+#traitGrid th { font-weight:550; font-size:14px; color:var(--sub) }
+#traitGrid td { font-size:15px; padding:8px 0; color:#153d40; border-radius:4px }
+#traitGrid td.match { box-shadow:inset 0 0 0 2px var(--cool); font-weight:750 }
+#traitGrid td.other { box-shadow:inset 0 0 0 2px var(--warm); font-weight:750 }
+#traitGrid .focusAxis { color:var(--cool); font-weight:700 }
+#traitReading,#stableReading { font-size:15px; margin:12px 0 6px }
+#traitGap { color:var(--warm) }
+#validity .copy { font-size:15px }
+#stabilityBars { display:grid; gap:19px; margin:24px 0 }
+#stabilityBars .track { display:block; height:10px; background:#e7ebe7; margin:3px 0; border-radius:3px }
+#stabilityBars .track i { display:block; height:100%; background:var(--cool); border-radius:3px }
+#stabilityBars .stableRef .track i { background:repeating-linear-gradient(120deg,#9d4b25,#9d4b25 2px,#fae4d9 2px,#fae4d9 5px) }
+#stabilityBars .stableRef strong { color:var(--warm) }
+#stabilityBars .stableOne .track i { background:#79918d }
+@media(max-width:440px) { #traitGrid { border-spacing:2px } #traitGrid th,#traitGrid td { font-size:12px } #traitGrid th { padding:0 } }
 </style>
 </head>
 <body>
@@ -231,7 +249,7 @@ html { scroll-padding-top:12px }
     <div class="kicker">DYNAMIC MEMORY · 记忆与预测</div>
     <h1>记忆会怎样改变下一次选择？</h1>
     <p>调整时间、提醒和记忆结构，观察同一段经历如何给出不同预测。下方可切换公开实验的计分条件，检验这些预测有多少依据。</p>
-    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#feedback">指定与自主 ↓</a><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a></div>
+    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#feedback">指定与自主 ↓</a><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a><a href="#validity">人格测量 ↓</a></div>
   </div>
   <section class="lab" aria-label="交互实验">
     <div class="switcher" role="group" aria-label="切换实验">
@@ -577,6 +595,39 @@ html { scroll-padding-top:12px }
       </article>
     </div>
     <p class="copy">只有同一份答案可以给两种预测评分时，这个上限才成立。它无法保证一条提醒实际会怎样改变人的选择。数据来自上节两项自评与 <a href="https://doi.org/10.5281/zenodo.22764751">openESM 0060</a>（<a href="https://doi.org/10.1177/09567976221093307">Beck 与 Jackson，2022</a>，<a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>）。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#adaptive">复算与适用范围 ↗</a></p>
+  </section>
+  <section id="validity" class="human" aria-labelledby="validityTitle">
+    <div class="kicker">MEASUREMENT · 人格测量</div>
+    <h2 id="validityTitle">分数更稳定，就能分清五种特质吗？</h2>
+    <p class="copy">三天平均分比单日评分更稳定。要区分人格维度，还要检查前测与其他维度的日常评分是否同样相关。选择一个维度，查看两种证据。</p>
+    <div class="actions" role="group" id="traitButtons" aria-label="选择人格维度">
+      <button type="button">外向性</button><button type="button">宜人性</button><button type="button">尽责性</button><button type="button">情绪稳定性</button><button type="button">开放性</button>
+    </div>
+    <div class="results">
+      <article class="evidenceBox">
+        <h3>前测和日常自评有多接近？</h3>
+        <p class="copy">样本一的 135 人。行是前测，列是日常评分均值。青框标出同名维度，橙框标出同行或同列中绝对值最大的异名相关。</p>
+        <table id="traitGrid" aria-label="样本一五种特质前测与日常状态的相关矩阵"></table>
+        <div aria-live="polite">
+          <div class="prefRow"><span>同名相关减最强异名绝对值</span><strong id="traitGap"></strong></div>
+          <p id="traitReading"></p>
+        </div>
+        <p class="copy">本研究要求同名相关大于 0.30，且差值至少 0.10。五维均未同时达到。标准仅用于这次比较，不能给个人分类。</p>
+      </article>
+      <article class="evidenceBox">
+        <h3>只靠平均，稳定性会提高多少？</h3>
+        <div class="actions" id="stabilityButtons" role="group" aria-label="等间隔重测样本">
+          <button type="button">样本一 · 116 人</button><button type="button">样本二 · 136 人</button>
+        </div>
+        <p class="copy">只取六个指定日期都有记录的人。比较第 1–3 天与第 5–7 天，中心相隔四天。横条表示跨人的相关系数，范围从 0 到 1。</p>
+        <div aria-live="polite">
+          <div id="stabilityBars"></div>
+          <p id="stableReading"></p>
+        </div>
+        <p class="copy">斜纹给出一个简单预测。假设每个人有固定水平，每天只增加独立、等方差的误差。单日相关为 r 时，三日均值的相关为 3r / (1 + 2r)。这里用已观察的单日相关代入。</p>
+      </article>
+    </div>
+    <p class="copy">两种报告都由本人填写。样本二没有相应的前测，切换样本只影响重测部分。区间按人重抽 4,999 次，图中显示逐项 95% 区间。<a href="https://doi.org/10.1016/j.jrp.2020.103929">样本一 · Kritzler 等</a>　<a href="https://doi.org/10.1111/jopy.12797">样本二 · Chung 等</a>　<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#validity">完整筛选和多维校正 ↗</a></p>
   </section>
 </main>
 <footer><span>交互计算在本页完成 · 无外部依赖，不上传输入</span><a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model">GitHub 源码与复现命令 ↗</a></footer>
@@ -1121,6 +1172,42 @@ drawState()
   })
   for(const name of ["persistence","writeStrength"])$(name).addEventListener("input",drawWriting)
   drawWriting()
+}
+{
+  const data = {"grid":[[0.313523336,0.1307139038,0.0712257694,0.2004852347,0.1459263036],[0.1564478033,0.5117050254,0.3533611277,0.446772581,0.231152106],[0.1829723913,0.5532162036,0.6487009887,0.5445717981,0.3877532107],[0.2587017919,0.2935824721,0.2428100137,0.4370170397,0.2420973154],[0.2040371968,0.4625536029,0.3914924437,0.4391275015,0.3197385057]],"gap":[[-0.1490988128,0.1650312289],[-0.186661053,0.0646006724],[-0.0083655803,0.1739528712],[-0.3184715911,0.0701298665],[-0.293408011,-0.0206328541]],"series":[[116,[0.3380535585,0.5725327335,0.5050482997,0.6256845539,0.3026903701],[0.5821176025,0.8180247485,0.7293399502,0.8148939528,0.5774010455],[0.6050691303,0.8007206432,0.7537672068,0.8337387482,0.5656422103],[0.244064044,0.245492015,0.2242916505,0.1892093988,0.2747106755],[[0.1526558668,0.3366369366],[0.1863378002,0.3071529132],[0.1657635435,0.2843787193],[0.1447573473,0.2369725643],[0.1876963107,0.3620751534]],[[-0.1063387555,0.0803788379],[-0.0264468957,0.0651662279],[-0.0785095756,0.0303351205],[-0.0556709606,0.0178749888],[-0.0712738834,0.1144463402]]],[136,[0.3405954617,0.5490753146,0.3237075682,0.49870433,0.4623021161],[0.5927331688,0.7818440631,0.5074562726,0.7002714651,0.7134246402],[0.60777534,0.7850846936,0.5894826891,0.7490269868,0.7206189849],[0.2521377071,0.2327687485,0.1837487044,0.2015671351,0.2511225242],[[0.1782197719,0.3308553402],[0.1639717964,0.3125831756],[0.0985899482,0.2561118986],[0.1520299498,0.2579654593],[0.1825472728,0.3259592119]],[[-0.0855352345,0.0799768704],[-0.049256608,0.0542884664],[-0.1591077958,-0.005481007],[-0.0934819686,0.00301652],[-0.0637648462,0.0620665156]]]]}
+  const traits = [...$("traitButtons").querySelectorAll("button")]
+  const groups = [...$("stabilityButtons").querySelectorAll("button")]
+  const short = ["外向","宜人","尽责","稳定","开放"]
+  const fixed = x => x.toFixed(3).replace("-","−")
+  const ci = a => "[" + a.map(fixed).join(", ") + "]"
+  let dimension = 2, sample = 0
+  function drawValidity(){
+    const i = dimension, m = data.grid
+    traits.forEach((b,k)=>b.setAttribute("aria-pressed",String(k===i)))
+    groups.forEach((b,k)=>b.setAttribute("aria-pressed",String(k===sample)))
+    let best = -1, row = 0, col = 0
+    m.forEach((line,r)=>line.forEach((x,c)=>{
+      if((r===i || c===i) && r!==c && Math.abs(x)>best){
+        best=Math.abs(x);row=r;col=c
+      }
+    }))
+    const label = (k,scope)=>'<th scope="'+scope+'" class="'+(k===i?'focusAxis':'')+'">'+short[k]+'</th>'
+    const head = '<thead><tr><th scope="col">前测</th>'+short.map((_,k)=>label(k,"col")).join("")+'</tr></thead>'
+    const body = m.map((line,r)=>'<tr>'+label(r,"row")+line.map((x,c)=>{
+      const mark = r===i && c===i ? "match" : r===row && c===col ? "other" : ""
+      return '<td class="'+mark+'" style="background:rgba(45,142,121,'+(.03+.46*Math.abs(x))+')">'+fixed(x)+'</td>'
+    }).join("")+'</tr>').join("")
+    $("traitGrid").innerHTML = head+"<tbody>"+body+"</tbody>"
+    set("traitGap",fmt(m[i][i]-best,4).replace("-","−"))
+    set("traitReading",traits[i].textContent+"的同名相关为 "+fixed(m[i][i])+"。最强异名配对为前测"+traits[row].textContent+"与日常"+traits[col].textContent+"，相关为 "+fixed(m[row][col])+"。差值区间 "+ci(data.gap[i])+"。")
+    const [n,day,three,expected,gain,interval,resid] = data.series[sample]
+    const stats = [["单日 · 三对相关均值",day[i],"stableOne"],["三日均值 · 固定水平预测",expected[i],"stableRef"],["三日均值 · 实测",three[i],"stableObs"]]
+    $("stabilityBars").innerHTML = stats.map(([title,v,c])=>'<div class="'+c+'"><div class="prefRow"><span>'+title+'</span><strong>'+fixed(v)+'</strong></div><span class="track" aria-hidden="true"><i style="width:'+(100*v)+'%"></i></span></div>').join("")
+    set("stableReading",n+" 人的"+traits[i].textContent+"重测增益为 "+diff(gain[i])+"，区间 "+ci(interval[i])+"。实测减固定水平预测为 "+diff(three[i]-expected[i])+"，区间 "+ci(resid[i])+"。"+(resid[i][1]<0?"这项低于预期，校正五维比较后区间包含零。":"这个差异的区间包含零。"))
+  }
+  traits.forEach((b,i)=>b.addEventListener("click",()=>{dimension=i;drawValidity()}))
+  groups.forEach((b,i)=>b.addEventListener("click",()=>{sample=i;drawValidity()}))
+  drawValidity()
 }
 </script>
 </body>
