@@ -225,6 +225,121 @@ class StateTransferTests(unittest.TestCase):
         self.assertEqual(result["week_to_long"]["parameters"]["both"], [0.]*4)
         json.dumps(result, allow_nan=False)
 
+    def test_zero_phase_cannot_acquire_large_coefficients(self):
+        past = [(float(j), v) for j, v in enumerate([.21, .79, .5, .02, .37, .5])]
+        _, fields = states._features(past, 7.)
+        self.assertEqual(fields[3], 0.)
+        self.assertEqual(fields[6], 0.)
+        # A tiny residual due solely to floating-point centering cannot represent a clock.
+        b = states._rms_ridge(np.diag([1., 1e-29]), np.array([.55, 1e-15]))
+        np.testing.assert_allclose(b, [.55/1.05, 0.], atol=1e-12)
+        coeffs = states.transfer(_groups(_sample()), _week_fixture(), 0)
+        self.assertEqual(coeffs["long_to_week"]["parameters"]["both"][-1], 0.)
+
+    def test_recorded_rank_and_eight_hour_boundary(self):
+        seq = [(0, .1, 1, False), (2/24, .2, 1, False), (4/24, None, 1, False),
+               (5/24, .3, 1, False), (13/24, .4, 1, False), (14/24, .5, 2, True)]
+        def ranks(rule):
+            return [v[2] for v in states._ranked(seq, 4, rule)]
+        self.assertEqual(ranks("recorded"), [0, 1, 2, 3, 4, 0])
+        self.assertEqual(ranks("cap"), [0, 1, 2, 3, 0])
+        self.assertEqual(ranks("gap"), [0, 1, 2, 3, 0, 1])
+        with self.assertRaises(ValueError):
+            ranks("unknown")
+        with self.assertRaises(ValueError):
+            list(states._ranked(seq[::-1], 4, "recorded"))
+
+    def test_missing_questions_count_only_as_position(self):
+        seq = [(0, .2, 1, False), (.1, .8, 1, False), (1, .4, 2, False),
+               (1.1, 1., 2, False), (2, None, 3, True), (2.1, .9, 3, True)]
+        _, test, _ = states._slot_design([seq]*2, 4, "recorded", False)
+        row, = test[0]
+        self.assertAlmostEqual(row[8], -1/3)
+        self.assertAlmostEqual(row[-2], .6)
+        self.assertAlmostEqual(row[10], (.8-(.2+.8+.4)/3)/2)
+        self.assertAlmostEqual(row[-1], .9)
+
+    def test_frozen_reports_cannot_affect_later_features(self):
+        a = [(j/3, j/15, j//3, j >= 7) for j in range(12)]
+        b = list(a)
+        b[7] = (a[7][0], 1., a[7][2], True)
+        for freeze in (False, True):
+            design, x, own = states._slot_design([a, b], 3, "recorded", freeze)
+            np.testing.assert_equal(design[0], design[1])
+            np.testing.assert_equal(x[0][0, :-1], x[1][0, :-1])
+            self.assertEqual(np.array_equal(x[0][1:, :-1], x[1][1:, :-1]), freeze)
+            np.testing.assert_equal(own, [0, 1])
+
+    def test_every_copy_of_target_is_excluded(self):
+        rng = np.random.default_rng(77)
+        rows = rng.normal(size=(5, 9, 7))
+        stats = np.stack([x[:, :-1].T@x/len(x) for x in rows])
+        columns, w, ids = (0, 2, 4), np.array([0, 5, 2, 1, 4]), np.array([3, 1, 4])
+        coefficients = states._leave_fit(stats, ids, columns, w)
+        for j, owner in enumerate(ids):
+            keep = np.arange(len(w)) != owner
+            other = np.repeat(stats[keep], w[keep], axis=0)
+            actual = states._coefs(other.mean(axis=0), columns)
+            np.testing.assert_allclose(actual, coefficients[j], atol=1e-12)
+            # A very large own matrix must have no influence, even by rounding.
+            large = stats.copy()
+            large[owner] *= 1e20
+            check = states._leave_fit(large, ids[[j]], columns, w)
+            np.testing.assert_array_equal(check[0], coefficients[j])
+        np.testing.assert_equal(states._leave_fit(stats, ids, columns, w*0), 0)
+
+    def test_schedule_controls_match_original_forecasts(self):
+        a, b = _groups(_sample()), _week_fixture()
+        old = states.transfer(a, b, 0)
+        report = states.schedule(a, b, 9)
+        for key, factor in (("long_to_week", 10000), ("week_to_long", 36)):
+            fresh = report["recorded"][key]
+            self.assertEqual(fresh["refit"]["draws"], 9)
+            for src, dst in (("mean", "mean"), ("phase", "both"), ("recent", "recent")):
+                self.assertAlmostEqual(fresh["mse"][src]*factor, old[key]["mse"][dst])
+        for name, panel in report["within_study"].items():
+            r = panel["gains"]["within-plus_clock"]
+            self.assertAlmostEqual(r["mean"], panel["mse"]["within"]-panel["mse"]["plus_clock"])
+            self.assertEqual(r["better"]+r["worse"]+r["same"], panel["people"])
+        json.dumps(report, allow_nan=False)
+        with self.assertRaises(ValueError):
+            states.schedule(a, b, 1)
+
+    def test_same_minute_and_reverse_keyed_items(self):
+        import hashlib
+        from unittest.mock import patch
+        table = (b"id\tdate\thour\tminute\ttalkative\toutgoing\tquiet\tshy\n"
+                 b"p\t2024-01-04\t9\t31\tNA\t3\tNA\t2\n"
+                 b"p\t2024-01-01\t9\t31\t5\tNA\t1\tNA\n"
+                 b"p\t2024-01-01\t9\t31\t1\tNA\tNA\t5\n")
+        with self.assertRaises(ValueError):
+            list(states._beck_rows(table))
+        with patch.object(states, "BECK_SHA", hashlib.sha256(table).hexdigest()):
+            seq, = states._beck_rows(table)
+        self.assertEqual(seq[0][2], (3., None, 1., 5.))
+        self.assertEqual(seq[1][1], 4)
+        records = [[(d, d+1, seq[0][2]) for d in range(12)]]
+        for name, value in (("quiet", 1.), ("shy", 0.), ("talkative", .5)):
+            series, = states._item_series(records, name, 7, 9)
+            self.assertEqual(series[-1], (8, value, 9, True))
+            self.assertFalse(series[6][-1])
+            self.assertTrue(series[7][-1])
+        self.assertEqual(list(states._item_series(records, "outgoing", 7, 14)), [])
+
+    def test_item_study_absent_and_constant_scores(self):
+        data = [[(j, j+1, (3., 4., 2., 5.)) for j in range(33)] for _ in range(4)]
+        # An early-only donor. No late reports, no contribution to the after-28 test mean.
+        data.append(data[0][:24])
+        report = states.item_study(data, 4)
+        for name in states.BECK_ITEMS:
+            item = report["after28"][name]
+            self.assertEqual(item["people"], 4)
+            self.assertEqual(item["donors"], 5)
+            np.testing.assert_equal(list(item["mse"].values()), [0.]*10)
+        self.assertEqual(report["week2"]["talkative"]["predictions"], 35)
+        with self.assertRaises(ValueError):
+            states.item_study(data, -1)
+        json.dumps(report, allow_nan=False)
 
 
 if __name__ == "__main__":

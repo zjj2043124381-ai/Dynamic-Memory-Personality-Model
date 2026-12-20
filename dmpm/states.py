@@ -1,7 +1,7 @@
-"""Prospective prediction of five repeated self-ratings, not personality labels.
+"""Predict repeated self-ratings strictly from information available at each survey.
 
-Input: the openESM 2.0.0 Gundogdu et al. (2017) TSV and/or the Rüegger
-et al. (2020) six-day CSV for extraversion. No individual records are reported.
+Inputs include the openESM 2.0.0 Gundogdu et al. (2017) and Beck and Jackson
+(2022) tables and the Rüegger et al. (2020) six-day survey. No raw records are reported.
 """
 
 import csv
@@ -338,12 +338,14 @@ def _features(past, now):
 
     def read(weight):
         terms = [(weight(now-t), x-center) for t, x in older]
-        return fsum(w*v for w, v in terms)/(1+fsum(w for w, _ in terms))
+        # Subtract any common weight. The centered values sum to zero.
+        return fsum((w-terms[0][0])*v for w, v in terms)/(1+fsum(w for w, _ in terms))
 
     trace = read(lambda d: 2**(-4*d))
     phase = [read(lambda d: exp(2*(cos(2*pi*24*d/hours)-1))) for hours in (24, 20, 28)]
     # Diagnostic: only the first harmonic of time of day, excluding the last rating.
-    harmonic = fsum((x-center)*cos(2*pi*(now-t)) for t, x in older)/(1+len(older)/2)
+    reference = cos(2*pi*(now-older[0][0]))
+    harmonic = fsum((x-center)*(cos(2*pi*(now-t))-reference) for t, x in older)/(1+len(older)/2)
     return level, (deviation, deviation*2**(-4*(now-past[-1][0])), trace, *phase, harmonic)
 
 
@@ -372,17 +374,32 @@ def _design(series):
     return np.stack(donors), test
 
 
+def _rms_ridge(gram, rhs):
+    """Batch or single fit. Discard numerically zero columns before rescaling."""
+    import numpy as np
+
+    j = np.arange(gram.shape[-1])
+    scale = gram[..., j, j]
+    # A constant phase gives an exactly zero centered signal. Do not amplify round-off.
+    keep = scale > 1e-24
+    matrix = np.where(keep[..., :, None] & keep[..., None, :], gram, 0.)
+    matrix[..., j, j] += np.where(keep, .05*scale, 1.)
+    return np.linalg.solve(matrix, np.where(keep, rhs, 0.)[..., None])[..., 0]
+
+
 def _coefs(stats, columns):
     """Solve in raw units. Diagonal scaling equals train-only RMS standardization."""
     import numpy as np
 
-    gram = stats[np.ix_(columns, columns)]
-    rhs = stats[list(columns), -1]
-    scale = np.diag(gram)
-    return np.linalg.solve(gram+.05*np.diag(np.where(scale == 0, 1., scale)), rhs)
+    return _rms_ridge(stats[np.ix_(columns, columns)], stats[list(columns), -1])
 
 
-def _transfer(train, targets, bounds, seed, draws):
+_TRANSFER_PAIRS = (("recent", "both"), ("mean", "both"), ("mean", "recent"),
+                   ("decay", "both"), ("phase", "both"), ("period20", "both"),
+                   ("period28", "both"), ("cosine", "both"))
+
+
+def _transfer(train, targets, bounds, seed, draws, *, arms=_ARMS, pairs=_TRANSFER_PAIRS):
     import numpy as np
 
     n = len(targets)
@@ -395,32 +412,32 @@ def _transfer(train, targets, bounds, seed, draws):
         return np.bincount(index, (y-p)**2)/sizes
 
     def predict(stats, name):
-        columns = _ARMS[name]
+        columns = arms[name]
         b = _coefs(stats, columns)
         p = level+x[:, columns]@b
         return b, p, grouped(np.clip(p, *bounds))
 
     errors = {"mean": grouped(level)}
     params, clipped = {}, {}
-    for name in _ARMS:
+    for name in arms:
         b, p, errors[name] = predict(train.mean(axis=0), name)
         params[name] = b.tolist()
         clipped[name] = int(((p < bounds[0]) | (p > bounds[1])).sum())
-    gains = {base+"-"+arm: _summary((errors[base]-errors[arm]).tolist())
-             for base, arm in (("recent", "both"), ("mean", "both"), ("mean", "recent"),
-                               ("decay", "both"), ("phase", "both"),
-                               ("period20", "both"), ("period28", "both"), ("cosine", "both"))}
+    gains = {base+"-"+arm: _summary((errors[base]-errors[arm]).tolist()) for base, arm in pairs}
     output = dict(donors=len(train), people=n, predictions=len(y),
                   mse={k: float(v.mean()) for k, v in errors.items()},
                   gains=gains, parameters=params, clipped=clipped)
     if draws:
         rng = np.random.default_rng(seed)
-        values = []
+        values, fixed = [], []
+        first, second = pairs[0]
         for _ in range(draws):
             stats = train[rng.integers(len(train), size=len(train))].mean(axis=0)
             people = rng.integers(n, size=n)
-            d = predict(stats, "recent")[2]-predict(stats, "both")[2]
+            fixed.append(float((errors[first]-errors[second])[people].mean()))
+            d = predict(stats, first)[2]-predict(stats, second)[2]
             values.append(float(d[people].mean()))
+        output["fixed_bootstrap"] = np.quantile(fixed, [.025, .975]).tolist()
         output["refit"] = dict(seed=seed, draws=draws, positive=sum(v > 0 for v in values),
                                interval=np.quantile(values, [.025, .975]).tolist())
     return output
@@ -441,6 +458,242 @@ def transfer(long, week, draws=1999):
                 week_to_long=_transfer(w_train, l_test, (1., 7.), 39102, draws))
 
 
+# The labels are observed ranks within the study day. Missed prompts stay unknown.
+_RANK = (0, 1, 2, 7, 8, 9)
+_WITHIN = (*_RANK, 10)
+_CALENDAR = dict(recent=(0, 1), decay=(0, 1, 2), phase=(0, 1, 2, 3),
+                 rank=_RANK, within=_WITHIN, plus_clock=(*_WITHIN, 3),
+                 clock20=(*_WITHIN, 4), clock28=(*_WITHIN, 5), harmonic=(*_WITHIN, 6))
+_SCHEDULE_PAIRS = (("within", "plus_clock"), ("rank", "within"), ("decay", "rank"),
+                   ("phase", "plus_clock"), ("recent", "plus_clock"),
+                   ("clock20", "plus_clock"), ("clock28", "plus_clock"),
+                   ("harmonic", "plus_clock"))
+
+
+def _ranked(seq, slots, rule):
+    """Use only the current timestamp, day and number of prior observations to assign a rank."""
+    if slots < 2 or rule not in ("recorded", "gap", "cap"):
+        raise ValueError("check planned frequency and day rule")
+    previous = previous_day = None
+    rank = 0
+    for t, y, day, held in seq:
+        if previous is not None and (t <= previous or day < previous_day):
+            raise ValueError("ratings out of order")
+        reset = (previous is None or
+                 (round((t-previous)*_DAY) >= 8*3600 if rule == "gap" else day != previous_day))
+        rank = 0 if reset else rank+1
+        previous, previous_day = t, day
+        if rule != "cap" or rank < slots:
+            yield t, y, rank, held
+
+
+def _slot_design(series, slots, rule, freeze):
+    """Score before seeing a response. Frozen mode still observes the survey times."""
+    import numpy as np
+
+    donors, test, owners = [], [], []
+    for seq in series:
+        past, ranks, early, late = [], [], [], []
+        for t, y, rank, held in _ranked(seq, slots, rule):
+            if y is None:
+                continue
+            if len(past) >= 3:
+                m, x = _features(past, t)
+                u = 2*min(rank/(slots-1), 1.)-1
+                center = fmean(value for _, value in past[:-1])
+                same = [value-center for (_, value), i in zip(past[:-1], ranks[:-1]) if i == rank]
+                row = (*x, 1., u, u*u, fsum(same)/(1+len(same)))
+                if held:
+                    late.append((*row, m, y))
+                else:
+                    early.append((*row, y-m))
+            if not (held and freeze):
+                past.append((t, y))
+                ranks.append(rank)
+        if early:
+            a = np.asarray(early)
+            donors.append(a[:, :-1].T@a/len(a))
+        if late:
+            if not early:
+                raise ValueError("each test history needs early reports")
+            owners.append(len(donors)-1)
+            test.append(np.asarray(late))
+    if not donors or len(test) < 2:
+        raise ValueError("schedule comparison needs donors and two test participants")
+    return np.stack(donors), test, np.asarray(owners)
+
+
+def _leave_fit(train, owners, columns, weights):
+    """Each late participant excludes every copy of their own early records."""
+    import numpy as np
+
+    stats = train[:, columns, :][:, :, [*columns, -1]]
+    # Exclude by construction, including when someone's weight would swamp the other rows.
+    weighted = weights[:, None, None]*stats
+    rest = np.zeros_like(weighted, dtype=float)
+    rest[1:] = np.cumsum(weighted[:-1], axis=0)
+    rest[:-1] += np.cumsum(weighted[:0:-1], axis=0)[::-1]
+    rest = rest[owners]
+    other = weights.sum()-weights[owners]
+    rest /= np.maximum(1., other)[:, None, None]
+    return _rms_ridge(rest[:, :, :-1], rest[:, :, -1])
+
+
+def _within_study(train, test, owners, seed, draws):
+    """Validate on later reports of held-out people in the same survey design."""
+    import numpy as np
+
+    n, p = len(train), len(test)
+    index = np.repeat(np.arange(p), list(map(len, test)))
+    counts = np.bincount(index)
+    rows = np.concatenate(test)
+    level, y = rows[:, -2:].T
+    if (len(owners) != p or len(np.unique(owners)) != p or p < 2
+            or np.any(owners < 0) or np.any(owners >= n)):
+        raise ValueError("each test history needs a distinct early record")
+
+    def risk(arm, w):
+        if arm == "mean":
+            pred = level
+        else:
+            columns = _CALENDAR[arm]
+            coef = _leave_fit(train, owners, columns, w)
+            pred = level+np.sum(rows[:, columns]*coef[index], axis=1)
+        return np.bincount(index, (y-np.clip(pred, 0., 1.))**2)/counts
+
+    unit = np.ones(n)
+    losses = {k: risk(k, unit) for k in ("mean", *_CALENDAR)}
+    results = dict(donors=n, people=p, predictions=len(index),
+                   mse={k: float(v.mean()) for k, v in losses.items()})
+    comparisons = [("within", "plus_clock"), ("decay", "phase"), ("mean", "plus_clock")]
+    rng = np.random.default_rng(seed)
+    refits = []
+    for _ in range(draws):
+        w = np.bincount(rng.integers(n, size=n), minlength=n)
+        use = w[owners]
+        if use.sum() == 0:
+            continue
+        errors = {k: risk(k, w) for k in ("mean", "within", "plus_clock", "decay", "phase")}
+        refits.append([float(np.average(errors[a]-errors[b], weights=use)) for a, b in comparisons])
+    results["gains"] = {}
+    for j, (a, b) in enumerate(comparisons):
+        delta = losses[a]-losses[b]
+        evidence = _summary(delta.tolist())
+        ranked = np.sort(delta)
+        r = max(1, round(.05*p))
+        evidence.update(per_response=float(np.average(delta, weights=counts)),
+                        median=float(np.median(delta)), q10=float(np.quantile(delta, .10)),
+                        drop_best=float(ranked[:-1].mean()), n_tail=r,
+                        drop_upper=float(ranked[:-r].mean()),
+                        trim=float(ranked[r:-r].mean()) if 2*r < p else None)
+        if refits:
+            v = np.array(refits)[:, j]
+            evidence["refit"] = dict(seed=seed, draws=len(v), empty=draws-len(v),
+                                     positive=int((v > 0).sum()),
+                                     interval=np.quantile(v, [.025, .975]).tolist())
+        results["gains"][a+"-"+b] = evidence
+    return results
+
+
+def schedule(long, week, draws=1999):
+    """Check if the 24-hour trace contributes beyond the observed position in the day."""
+    if type(draws) is not int or draws < 0 or draws == 1:
+        raise ValueError("use zero or at least two refits")
+    start = min(person[0][0] for person in long)//_DAY*_DAY
+    observations = [[((t-start)/_DAY, (values[0]-1)/6) for t, values in person] for person in long]
+    earlier = [[(t, y, int(t), t >= _LOCK) for t, y in seq] for seq in observations
+               if sum(t < _START for t, _ in seq) >= 3 and any(_START <= t < _LOCK for t, _ in seq)]
+    shorter = [[(t/_DAY, x/100, d, d >= 5) for d, t, x in seq]
+               for seq in week if sum(d <= 3 for d, _, _ in seq) >= 3 and any(d == 4 for d, _, _ in seq)]
+    result = dict(unit="squared fraction of scale range")
+    for analysis in ("recorded", "frozen", "cap", "gap"):
+        frozen = analysis == "frozen"
+        rule = "recorded" if frozen else analysis
+        long_stats, later, long_id = _slot_design(earlier, 3, rule, frozen)
+        week_stats, dense, week_id = _slot_design(shorter, 4, rule, frozen)
+        if analysis == "recorded":
+            result["within_study"] = dict(
+                long=_within_study(long_stats, later, long_id, 41063, draws),
+                week=_within_study(week_stats, dense, week_id, 41064, draws))
+        results = {}
+        for key, source, target, seed in (("long_to_week", long_stats, dense, 41061),
+                                          ("week_to_long", week_stats, later, 41062)):
+            output = _transfer(source, target, (0., 1.), seed, draws if analysis == "recorded" else 0,
+                               arms=_CALENDAR, pairs=_SCHEDULE_PAIRS)
+            if analysis != "recorded":
+                output = {k: output[k] for k in ("donors", "people", "predictions", "mse")}
+            results[key] = output
+        result[analysis] = results
+    return result
+
+
+BECK_SOURCE = "https://doi.org/10.5281/zenodo.22764751"
+BECK_SHA = "14cc03a8b6886d20b68ee2bff8bdc8aa6baaaccfda307c883a24f121c2f6ca3c"
+BECK_ITEMS = ("talkative", "outgoing", "quiet", "shy")
+
+
+def _beck_rows(data):
+    """Group by recorded minute. Missing items still count towards the survey rank."""
+    if hashlib.sha256(data).hexdigest() != BECK_SHA:
+        raise ValueError("expected openESM 2.0.0 0060_beck_ts.tsv")
+    records = defaultdict(lambda: defaultdict(list))
+    reader = csv.DictReader(io.StringIO(data.decode("utf-8-sig")), delimiter="\t")
+    for row in reader:
+        d = datetime.fromisoformat(row["date"])
+        h, m = int(row["hour"]), int(row["minute"])
+        minute = d.replace(hour=h, minute=m)
+        response = [None if row[name] == "NA" else int(row[name]) for name in BECK_ITEMS]
+        if any(y is not None and not 1 <= y <= 5 for y in response):
+            raise ValueError("invalid 1 to 5 score")
+        records[row["id"]][minute].append(response)
+    for person in records.values():
+        start = min(person).replace(hour=0, minute=0)
+        seq = []
+        for time, group in sorted(person.items()):
+            columns = [[v for v in r if v is not None] for r in zip(*group)]
+            values = tuple(fmean(r) if r else None for r in columns)
+            delta = time-start
+            seq.append((delta.total_seconds()/_DAY, delta.days+1, values))
+        yield seq
+
+
+def _item_series(people, item, lock, end):
+    index = BECK_ITEMS.index(item)
+    for seq in people:
+        rows = []
+        for t, day, values in seq:
+            if end is not None and day > end:
+                break
+            value = values[index]
+            score = None
+            if value is not None:
+                score = (5-value)/4 if item in ("quiet", "shy") else (value-1)/4
+            rows.append((t, score, day, day > lock))
+        if sum(y is not None and not held for _, y, _, held in rows) >= 4:
+            yield rows
+
+
+def item_study(people, draws=1999):
+    """Score the same question over time. Do not average across a changing item set."""
+    if type(draws) is not int or draws < 0 or draws == 1:
+        raise ValueError("use zero or at least two refits")
+    result = dict(source=BECK_SOURCE, sha256=BECK_SHA, primary="talkative",
+                  unit="squared fraction of scale range", people=len(people),
+                  reports=sum(map(len, people)),
+                  observed={key: sum(row[-1][i] is not None for seq in people for row in seq)
+                            for i, key in enumerate(BECK_ITEMS)})
+    for key, lock, stop, frozen in (("after28", 28, None, False), ("week2", 7, 14, False),
+                                     ("days15_28", 14, 28, False), ("week2_frozen", 7, 14, True)):
+        result[key] = {}
+        for j, item in enumerate(BECK_ITEMS if key in ("after28", "week2") else BECK_ITEMS[:1]):
+            series = _item_series(people, item, lock, stop)
+            train, test, owners = _slot_design(series, 4, "recorded", frozen)
+            seed = 42200+lock*10+j
+            output = _within_study(train, test, owners, seed, draws if j == 0 and not frozen else 0)
+            result[key][item] = output
+    return result
+
+
 def _week_file(data):
     if hashlib.sha256(data).hexdigest() != WEEK_SHA:
         raise ValueError("expected the published REVISION2.state/set_E.csv")
@@ -453,8 +706,11 @@ def public_study(file, second=None):
         long = load_public(file)
         week = _week_file(second.read(2211115))
         return dict(sources=[SOURCE, WEEK_URL], fingerprints=[DIGEST, WEEK_SHA],
-                    **transfer(long, week))
-    data = file.read(2211115)
-    if hashlib.sha256(data).hexdigest() == WEEK_SHA:
+                    schedule=schedule(long, week), **transfer(long, week))
+    data = file.read(2473214)
+    fingerprint = hashlib.sha256(data).hexdigest()
+    if fingerprint == BECK_SHA:
+        return item_study(list(_beck_rows(data)))
+    if fingerprint == WEEK_SHA:
         return dict(source=WEEK_URL, sha256=WEEK_SHA, **week_study(_week_file(data)))
     return dict(source=SOURCE, sha256=DIGEST, **study(load_public(io.BytesIO(data))))

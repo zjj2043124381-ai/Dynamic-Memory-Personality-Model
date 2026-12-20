@@ -372,6 +372,20 @@ def _print_panel(report):
 
 
 def _print_states(report):
+    if report.get("primary") == "talkative":
+        print("Beck openESM | talkative item on its original 1-5 scale")
+        print("Gain from adding a 24-hour trace after controlling for observed rank")
+        for key in ("after28", "week2", "days15_28", "week2_frozen"):
+            z = report[key]["talkative"]
+            gain = z["gains"]["within-plus_clock"]
+            interval = ""
+            if "refit" in gain:
+                a, b = gain["refit"]["interval"]
+                interval = f" [{16*a:+.6f}, {16*b:+.6f}]"
+            print(f"{key}  {z['people']} people  {z['predictions']} reports  "
+                  f"{16*gain['mean']:+.6f}{interval}")
+        print("The original 28-day split has very few late observations.")
+        return
     if "long_to_week" in report:
         print("Cross-study extraversion | train on one early sample, test on the other")
         for name in ("long_to_week", "week_to_long"):
@@ -380,7 +394,13 @@ def _print_states(report):
             lo, hi = result["refit"]["interval"]
             print(f"{name}  {result['people']} people  {result['predictions']} reports  "
                   f"recent minus both {gain:+.6f} [{lo:+.6f}, {hi:+.6f}]")
-        print("Different rating scales. Each gain uses the target scale.")
+        print("Same-study leave-person-out gain from adding a 24-hour trace after survey rank")
+        for key, factor in (("week", 10000), ("long", 36)):
+            within = report["schedule"]["within_study"][key]
+            diff = within["gains"]["within-plus_clock"]
+            a, b = diff["refit"]["interval"]
+            print(f"{key}  {factor*diff['mean']:+.6f} [{factor*a:+.6f}, {factor*b:+.6f}]")
+        print("Different rating scales. Each printed gain uses the target scale.")
         return
     if "early_rule" in report:
         print("Six-day extraversion | mean squared error per person")
@@ -526,7 +546,7 @@ def main() -> None:
     study.add_argument("--design", action="store_true", help="recover curve families (requires NumPy)")
     study.add_argument("--dissociation", action="store_true", help="cross time with intervening events")
     study.add_argument("--states", nargs="+", metavar="FILE",
-                       help="openESM 0021 TSV, set_E.csv, or TSV followed by CSV for transfer")
+                       help="openESM 0021 or 0060 TSV, set_E.csv, or 0021 followed by CSV for transfer")
     study.add_argument("--savings", action="store_true", help="extrapolate published relearning curves")
     study.add_argument("--panel", action="store_true", help="fixed panel and exact finite histories")
     study.add_argument("--cue", action="store_true", help="run the 28-day forecast and cue study")
@@ -589,7 +609,7 @@ def main() -> None:
                     with open(args.states[1], "rb") as second:
                         report = public_study(file, second)
         except ImportError:
-            parser.error("cross-study --states requires NumPy")
+            parser.error("the paired and 0060 --states studies require NumPy")
         except (OSError, ValueError) as exc:
             parser.error(str(exc))
     elif args.design:
