@@ -138,3 +138,106 @@ class DialogueTests(unittest.TestCase):
             z.writestr("unrelated/readme", b"abc")
         with self.assertRaises(KeyError):
             d.read_release(f)
+
+
+class UpdateTests(unittest.TestCase):
+    def fixture(self):
+        return {"task": "valid_memory_selection", "metadata": {"source_id": "example"},
+                "question": "blue", "dialogue": [{"role": "user", "content": "blue"},
+                {"role": "assistant", "content": "blue yellow"},
+                {"role": "user", "content": "yellow"}],
+                "memory": {"items": [{"content": "blue", "status": "outdated"},
+                                     {"content": "yellow", "status": "current"}]}}
+
+    def test_anonymous_scores_and_order_swap(self):
+        data = self.fixture()
+        first = d.update_case(data)
+        self.assertEqual(first[2], {"plain": .5, "discount": 1, "reverse": 0,
+                                    "question": 0, "last": 1, "short": .5, "peak_order": 1})
+        data["memory"]["items"].reverse()
+        data["dialogue"][1]["content"] = "blue " * 30
+        self.assertEqual(d.update_case(data), first)
+
+    def test_question_only_and_length_only(self):
+        data = self.fixture()
+        base = d.update_case(data)[2]
+        data["question"] = "yellow"
+        after = d.update_case(data)[2]
+        self.assertEqual(after.pop("question"), 1)
+        base.pop("question")
+        self.assertEqual(after, base)
+        data["memory"]["items"][1]["content"] = "yellow yellow blossom"
+        self.assertEqual(d.update_case(data)[2]["short"], 0)
+
+    def test_reject_invalid_targets(self):
+        data = self.fixture()
+        data["memory"]["items"][0]["status"] = "current"
+        with self.assertRaises(ValueError):
+            d.update_case(data)
+        with self.assertRaises(ValueError):
+            d.updates(b"wrong release")
+
+    def test_development_row_exclusion_and_cluster_sizes(self):
+        data = self.fixture()
+        first = d.update_case(data)
+        data["metadata"]["source_id"] = "second"
+        other = d.update_case(data)
+        result = d.update_report([first, first, other, other])
+        self.assertEqual(result["tested"], 3)
+        self.assertEqual(result["excluding_first_source"]["n"], 2)
+        self.assertEqual(result["source"]["clusters"], 2)
+        self.assertEqual(result["history"]["clusters"], 1)
+        self.assertEqual(result["source"]["ci95"], [.5, .5])
+
+
+class GapTests(unittest.TestCase):
+    def fixture(self):
+        chain = [{"Session_ID": i*10, "Session_Type": "update",
+                  "Others_Dynamic_Information": [], "Static_Conflict_Information": []}
+                 for i in range(5)]
+        for i, role in ((0, "Point_A"), (1, "Distractor"), (4, "Point_B")):
+            chain[i]["Static_Conflict_Information"].append({
+                "Conflict_ID": "a", "Target_Field_Path": "habit", "Role": role, "Value": str(i)})
+        for i in (1, 2):
+            chain[i]["Others_Dynamic_Information"].append({
+                "Attribute": "office", "Linked_Left_Session_ID": 0, "Linked_Right_Session_ID": 30,
+                "Role": "Distractor"})
+        return {"Full_Session_Chain": chain}
+
+    def test_dedup_and_ordinal_gaps(self):
+        self.assertEqual(d.conflict_gaps(self.fixture()), ([4], [3]))
+
+    def test_require_interior_distractor_and_real_update(self):
+        record = self.fixture()
+        record["Full_Session_Chain"][1]["Static_Conflict_Information"].clear()
+        with self.assertRaises(ValueError):
+            d.conflict_gaps(record)
+        record = self.fixture()
+        record["Full_Session_Chain"][3]["Session_Type"] = "chitchat"
+        with self.assertRaises(ValueError):
+            d.conflict_gaps(record)
+        with self.assertRaises(ValueError):
+            d.conflict_release(b"not the release")
+
+    def test_equal_gaps_and_disjoint_gaps(self):
+        confounded = d.gap_report([([1, 2], [1, 2])]*3)
+        self.assertEqual(confounded["within_profile_matches"], 6)
+        self.assertEqual(confounded["in_sample_ceiling"], .5)
+        self.assertEqual(confounded["balanced"], .5)
+        perfect = d.gap_report([([4], [2])]*3)
+        self.assertEqual(perfect["balanced"], 1.)
+        self.assertEqual(perfect["in_sample_ceiling"], 1.)
+
+    def test_cutoff_chosen_without_held_profile(self):
+        # A cutoff trained on the opposite profile need not work on this one.
+        result = d.gap_report([([8], [7]), ([5], [4])])
+        self.assertEqual(result["thresholds"], {4: 1, 7: 1})
+        self.assertEqual(result["balanced"], .5)
+        with self.assertRaises(ValueError):
+            d.gap_report([([3], [2])])
+
+    def test_ceiling_uses_balanced_not_raw_counts(self):
+        z = d.gap_report([([1], [1, 1, 1, 2]), ([2, 2, 2], [2])])
+        self.assertAlmostEqual(z["overlap_mass"], .875)
+        self.assertAlmostEqual(z["in_sample_ceiling"], .5625)
+        self.assertEqual(z["gap_matches"], 3)

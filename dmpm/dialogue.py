@@ -1,4 +1,4 @@
-"""Offline, all-candidate source retrieval on RealPref. No raw text is emitted."""
+"""Diagnostics for retrieval, changing preferences and conflict timing. No raw text is emitted."""
 
 import argparse
 import hashlib
@@ -204,12 +204,194 @@ def study(data):
     return report
 
 
+
+UPDATE_SHA256 = "7db0f062306a925f7cea9ea9cfb32cb94bbe2bb17999eff3e4a764aeabc4d498"
+
+
+def similarities(history, question, candidate):
+    """Cosine on word sets, with neither candidate status nor role metadata."""
+    terms = set(words(candidate))
+
+    def score(doc):
+        tokens = set(words(doc))
+        return len(tokens & terms) / math.sqrt(max(1, len(tokens) * len(terms)))
+    return [score(doc) for doc in history], score(question), len(terms)
+
+
+def support(similarity, direct, size):
+    """Only the question-only diagnostic sees direct. Half-life is in user turns."""
+    def weight(values):
+        return max(v * 2 ** (-i/2) for i, v in enumerate(values))
+    peak = max(similarity)
+    last_peak = max(i for i, v in enumerate(similarity) if v == peak)
+    return {"plain": peak, "discount": weight(reversed(similarity)), "reverse": weight(similarity),
+            "question": direct, "last": similarity[-1], "short": -size, "peak_order": last_peak}
+
+
+def compare(current, outdated):
+    """The inputs are independently computed, anonymous score vectors."""
+    return {k: .5 if v == outdated[k] else float(v > outdated[k]) for k, v in current.items()}
+
+
+def update_case(item):
+    history = tuple(m["content"] for m in item["dialogue"] if m["role"] == "user")
+    candidates = item["memory"]["items"]
+    if (not history or item["task"] != "valid_memory_selection" or
+            sorted(c["status"] for c in candidates) != ["current", "outdated"]):
+        raise ValueError("need exactly two candidates and at least one user turn")
+    # This diagnostic deliberately supplies both proposed summaries. Neither their
+    # order nor their status is available to the scoring rule.
+    scores = [support(*similarities(history, item["question"], c["content"])) for c in candidates]
+    correct = int(candidates[1]["status"] == "current")
+    return history, item["metadata"]["source_id"], compare(scores[correct], scores[1-correct])
+
+
+def _gain_by_cluster(groups, draws=1999):
+    totals = [(math.fsum(ds), len(ds)) for ds in groups.values()]
+    rng = random.Random(20261220)
+
+    def draw():
+        values, counts = zip(*rng.choices(totals, k=len(totals)))
+        return math.fsum(values) / sum(counts)
+    sample = sorted(draw() for _ in range(draws))
+    return {"clusters": len(totals), "ci95": [sample[int(draws*.025)], sample[int(draws*.975)]]}
+
+
+def update_report(cases):
+    """The first inspected record is excluded before computing all rates."""
+    dev_source = cases[0][1]
+    rows = [s for _, _, s in cases[1:]]
+    by_history, by_source = {}, {}
+    for history, source, score in cases[1:]:
+        gain = score["discount"] - score["plain"]
+        by_history.setdefault(history, []).append(gain)
+        by_source.setdefault(source, []).append(gain)
+
+    def rates(items):
+        return {k: fmean(x[k] for x in items) for k in rows[0]}
+    unseen = [s for _, g, s in cases[1:] if g != dev_source]
+    return {"tested": len(rows), "rates": rates(rows),
+            "ties": {k: sum(s[k] == .5 for s in rows) for k in rows[0]},
+            "primary_gain": fmean(s["discount"]-s["plain"] for s in rows),
+            "history": _gain_by_cluster(by_history), "source": _gain_by_cluster(by_source),
+            "excluding_first_source": {"n": len(unseen), "rates": rates(unseen)},
+            "by_length": {k: {"n": len(part), "rates": rates(part)}
+                          for k, v in (("longer", 0), ("tied", .5), ("shorter", 1))
+                          if (part := [s for s in rows if s["short"] == v])}}
+
+
+def updates(raw):
+    if hashlib.sha256(raw).hexdigest() != UPDATE_SHA256:
+        raise ValueError("unexpected MemSyco-Bench v1.2 selection file")
+    items = [json.loads(line) for line in raw.splitlines()]
+    if len(items) != 350 or len({x["id"] for x in items}) != 350:
+        raise ValueError("expected 350 unique prompts")
+    return update_report([update_case(x) for x in items])
+
+
+
+def conflict_gaps(record):
+    """Use the release's links, not language-model answers or generated questions."""
+    chain = record["Full_Session_Chain"]
+    index = {s["Session_ID"]: i for i, s in enumerate(chain)}
+    if len(index) != len(chain):
+        raise ValueError("duplicate session")
+    static, dynamic = {}, set()
+    for i, session in enumerate(chain):
+        for info in session.get("Static_Conflict_Information") or []:
+            static.setdefault(info["Conflict_ID"], []).append((i, info))
+        for info in session.get("Others_Dynamic_Information") or []:
+            left = index[info["Linked_Left_Session_ID"]]
+            right = index[info["Linked_Right_Session_ID"]]
+            if (info["Role"] != "Distractor" or not left < i < right or
+                    chain[right]["Session_Type"] != "update"):
+                raise ValueError("check the dynamic link")
+            dynamic.add((info["Attribute"], left, right))
+    stable = set()
+    for entries in static.values():
+        [(left, a)] = [x for x in entries if x[1]["Role"] == "Point_A"]
+        [(right, b)] = [x for x in entries if x[1]["Role"] == "Point_B"]
+        if (a["Target_Field_Path"] != b["Target_Field_Path"] or left >= right or
+                a["Value"] == b["Value"]):
+            raise ValueError("bad static conflict")
+        if any(left < t < right and e["Role"] == "Distractor" for t, e in entries):
+            stable.add((a["Target_Field_Path"], left, right))
+    if not stable or not dynamic:
+        raise ValueError("need both kinds per profile")
+    return tuple(sorted(r-l for _, l, r in pairs) for pairs in (stable, dynamic))
+
+
+def gap_report(profiles):
+    """Each profile gets equal weight, then each class gets half within profile."""
+    from fractions import Fraction
+
+    if len(profiles) < 2 or any(not s or not d for s, d in profiles):
+        raise ValueError("two or more complete profiles needed")
+    n = len(profiles)
+    counts = [(Counter(s), Counter(d)) for s, d in profiles]
+    pooled, masses = [], []
+    for k in (0, 1):
+        total, mass = Counter(), Counter()
+        for pair in counts:
+            total.update(pair[k])
+            for gap, count in pair[k].items():
+                mass[gap] += Fraction(count, pair[k].total() * n)
+        pooled.append(total)
+        masses.append(mass)
+    results, thresholds = [], []
+    for held, (stable, dynamic) in enumerate(profiles):
+        train = [p for i, p in enumerate(profiles) if i != held]
+        candidates = sorted({0} | {h for pair in train for side in pair for h in side})
+
+        def value(t):
+            return sum(Fraction(sum(h > t for h in a), len(a)) +
+                       Fraction(sum(h <= t for h in b), len(b)) for a, b in train)
+
+        cutoff = max(candidates, key=value)
+        thresholds.append(cutoff)
+        results.append((sum(t > cutoff for t in stable)/len(stable),
+                        sum(t <= cutoff for t in dynamic)/len(dynamic)))
+    stat, dyn = (fmean(r[k] for r in results) for k in (0, 1))
+    common = masses[0].keys() & masses[1].keys()
+    overlap_mass = sum(min(masses[0][h], masses[1][h]) for h in common)
+    return {"profiles": n, "counts": [p.total() for p in pooled],
+            "thresholds": dict(sorted(Counter(thresholds).items())),
+            "balanced": (stat + dyn)/2, "static": stat, "dynamic": dyn,
+            "range": [min(map(fmean, results)), max(map(fmean, results))],
+            "gap_ranges": [[min(p), max(p)] for p in pooled],
+            "overlap_mass": float(overlap_mass),
+            "in_sample_ceiling": float(1-overlap_mass/2),
+            "gap_matches": (pooled[0] & pooled[1]).total(),
+            "within_profile_matches": sum((a & b).total() for a, b in counts)}
+
+
+def conflict_release(raw):
+    digest = hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
+    if digest != "6dcbf9e536ea3e5d52f015ba75b15bdcd3377c94":
+        raise ValueError("unexpected MemConflict release")
+    lines = raw.splitlines()
+    if len(lines) != 30:
+        raise ValueError("expected 30 synthetic profiles")
+    # Exclude the entire inspected first record.
+    return gap_report([conflict_gaps(json.loads(line)) for line in lines[1:]])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("zip", help=f"RealPref-{COMMIT}.zip")
+    parser.add_argument("file", help=f"RealPref-{COMMIT}.zip or the chosen diagnostic JSONL file")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--updates", action="store_true", help="MemSyco valid_memory_selection.jsonl")
+    group.add_argument("--gaps", action="store_true", help="MemConflict Step4_4.jsonl")
     args = parser.parse_args()
     try:
-        report = study(read_release(args.zip))
+        if args.updates or args.gaps:
+            with open(args.file, "rb") as source:
+                if args.updates:
+                    report = updates(source.read(3_952_823))
+                else:
+                    report = conflict_release(source.read(39_671_713))
+        else:
+            report = study(read_release(args.file))
     except (OSError, BadZipFile, KeyError, ValueError, RuntimeError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, indent=2, allow_nan=False))
