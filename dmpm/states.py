@@ -9,7 +9,7 @@ import hashlib
 import io
 from collections import defaultdict
 from datetime import datetime
-from math import cos, exp, fsum, pi, sqrt
+from math import cos, exp, fsum, nextafter, pi, sqrt
 from statistics import fmean, stdev
 
 SOURCE = "https://doi.org/10.5281/zenodo.23333993"
@@ -487,11 +487,11 @@ def _ranked(seq, slots, rule):
             yield t, y, rank, held
 
 
-def _slot_design(series, slots, rule, freeze):
+def _slot_design(series, slots, rule, freeze, *, with_counts=False):
     """Score before seeing a response. Frozen mode still observes the survey times."""
     import numpy as np
 
-    donors, test, owners = [], [], []
+    donors, test, owners, early_counts = [], [], [], []
     for seq in series:
         past, ranks, early, late = [], [], [], []
         for t, y, rank, held in _ranked(seq, slots, rule):
@@ -512,6 +512,7 @@ def _slot_design(series, slots, rule, freeze):
                 ranks.append(rank)
         if early:
             a = np.asarray(early)
+            early_counts.append(len(early))
             donors.append(a[:, :-1].T@a/len(a))
         if late:
             if not early:
@@ -520,10 +521,11 @@ def _slot_design(series, slots, rule, freeze):
             test.append(np.asarray(late))
     if not donors or len(test) < 2:
         raise ValueError("schedule comparison needs donors and two test participants")
-    return np.stack(donors), test, np.asarray(owners)
+    data = np.stack(donors), test, np.asarray(owners)
+    return (*data, np.asarray(early_counts)) if with_counts else data
 
 
-def _leave_fit(train, owners, columns, weights):
+def _other_stats(train, owners, columns, weights):
     """Each late participant excludes every copy of their own early records."""
     import numpy as np
 
@@ -536,7 +538,175 @@ def _leave_fit(train, owners, columns, weights):
     rest = rest[owners]
     other = weights.sum()-weights[owners]
     rest /= np.maximum(1., other)[:, None, None]
+    return rest
+
+
+def _leave_fit(train, owners, columns, weights):
+    rest = _other_stats(train, owners, columns, weights)
     return _rms_ridge(rest[:, :, :-1], rest[:, :, -1])
+
+
+class ErrorBudget:
+    """One stream in [0,1]. Reserve worst-case excess squared error before the answer."""
+    def __init__(self, limit):
+        if not 0 <= limit < float("inf"):
+            raise ValueError("need a finite nonnegative budget")
+        self.remaining = float(limit)
+        self._counter = 0
+        self._pending = {}
+
+    def issue(self, baseline, proposal):
+        """Return (ticket, forecast). Only the current free amount can be used."""
+        if not (0 <= baseline <= 1 and 0 <= proposal <= 1):
+            raise ValueError("expected predictions in [0,1]")
+        b, p = float(baseline), float(proposal)
+        a = b if p >= b else 1-b
+        d = abs(p-b)
+        if self.remaining == 0:
+            p = b
+        elif d*(2*a+d) > self.remaining:
+            step = self.remaining/(a+sqrt(a*a+self.remaining))
+            step = nextafter(min(step, d), 0.)
+            p = nextafter(b+step if p > b else b-step, b)
+        # Check the cost of the representable prediction without an unbounded rounding loop.
+        cost = abs(p-b)*(2*a+abs(p-b))
+        if cost > self.remaining:
+            p, cost = b, 0.
+        self.remaining -= cost
+        self._counter += 1
+        self._pending[self._counter] = p-b
+        return self._counter, p
+
+    def settle(self, ticket, answer):
+        """Release the unused reserve once. A missing answer consumes the full reserve."""
+        if answer is not None and not 0 <= answer <= 1:
+            raise ValueError("expected an answer in [0,1] or None")
+        shift = self._pending.pop(ticket)
+        if answer is not None:
+            self.remaining += 2*abs(shift)*(answer if shift > 0 else 1-answer)
+
+
+def _limited(base, proposal, y, sizes, limit):
+    import numpy as np
+
+    forecasts = np.empty_like(base, dtype=float)
+    i = 0
+    for n in sizes:
+        account = ErrorBudget(limit)
+        for _ in range(n):
+            ticket, forecasts[i] = account.issue(base[i], proposal[i])
+            account.settle(ticket, y[i])
+            i += 1
+    return forecasts
+
+
+def _limits(base, proposal, y, sizes, index):
+    import numpy as np
+
+    total = np.abs(proposal-base).sum()
+    checks = dict(full=proposal, quarter=base+.25*(proposal-base))
+    for limit in (0., .001, .01, .05):
+        checks[str(limit)] = _limited(base, proposal, y, sizes, limit)
+    results = {}
+    first = np.r_[0, np.cumsum(sizes)[:-1]]
+    for key, z in checks.items():
+        excess = (z-y)**2-(base-y)**2
+        peak = [float(np.max(np.cumsum(excess[i:i+n]), initial=0.)) for i, n in zip(first, sizes)]
+        gain = -np.bincount(index, excess)/sizes
+        report = _summary(gain.tolist())
+        report.update(median=float(np.median(gain)), q10=float(np.quantile(gain, .10)),
+                      worst_prefix=max(peak), over_cent=sum(v > .01+1e-12 for v in peak),
+                      retained=float(np.abs(z-base).sum()/total) if total else None)
+        results[key] = report
+    return results
+
+
+def _adjustment(memory, beta, prior, ids, strength):
+    """Use the prefix sum of z*(label - level - X beta). One separate slope per column."""
+    import numpy as np
+
+    numer = memory[:, :, -1]-np.einsum("ijk,ik->ij", memory[:, :, :-1], beta)
+    denom = memory[:, np.arange(len(ids)), ids]+strength*prior
+    return np.divide(numer, denom, out=np.zeros_like(numer), where=denom > 1e-24)
+
+
+def _adapt(train, test, owners, counts, seed, draws):
+    """Only the target's strictly earlier observations can adjust their coefficients."""
+    import numpy as np
+
+    cols = _CALENDAR["plus_clock"]
+    # 24-hour trace, intercept, last deviation and matched-rank trace, respectively.
+    ids = [cols.index(j) for j in (3, 7, 0, 10)]
+    names = ("phase", "intercept", "last", "rank")
+    sizes = np.array(list(map(len, test)))
+    index = np.repeat(np.arange(len(test)), sizes)
+    rows = np.concatenate(test)
+    level, y = rows[:, -2:].T
+    x = rows[:, cols]
+    z = x[:, ids]
+    target = np.column_stack((x, y-level))
+    updates = z[:, :, None]*target[:, None, :]
+    history = np.empty_like(updates)
+    initial = train[owners][:, [3, 7, 0, 10], :][:, :, [*cols, -1]]*counts[owners, None, None]
+    start = 0
+    for i, n in enumerate(sizes):
+        history[start] = initial[i]
+        history[start+1:start+n] = initial[i]+np.cumsum(updates[start:start+n-1], axis=0)
+        start += n
+
+    limits = {}
+
+    def compute(w, diagnostics=False):
+        stats = _other_stats(train, owners, cols, w)
+        b = _rms_ridge(stats[:, :, :-1], stats[:, :, -1])
+        scale = stats[:, ids, ids]
+        beta, prior = b[index], scale[index]
+        pred = level+np.sum(x*beta, axis=1)
+        delta = _adjustment(history, beta, prior, ids, 32)
+
+        def error(f):
+            return np.bincount(index, (y-np.clip(f, 0., 1.))**2)/sizes
+
+        scores = {"shared": error(pred)}
+        for j, name in enumerate(names):
+            scores[name] = error(pred+z[:, j]*delta[:, j])
+        frozen = _adjustment(initial, b, scale, ids, 32)
+        scores["frozen"] = error(pred+z[:, 0]*frozen[index, 0])
+        base = np.clip(pred, 0., 1.)
+        proposal = np.clip(pred+z[:, 0]*delta[:, 0], 0., 1.)
+        if diagnostics:
+            limits.update(_limits(base, proposal, y, sizes, index))
+            for k in (8, 128):
+                scores[str(k)] = error(pred+z[:, 0]*_adjustment(history, beta, prior, ids, k)[:, 0])
+        scores["limited"] = error(_limited(base, proposal, y, sizes, .01))
+        return scores
+
+    losses = compute(np.ones(len(train)), True)
+    base = ("shared", "intercept", "last", "rank", "frozen")
+    rng = np.random.default_rng(seed)
+    values = []
+    for _ in range(draws):
+        w = np.bincount(rng.integers(len(train), size=len(train)), minlength=len(train))
+        if w[owners].sum():
+            result = compute(w)
+            row = [np.average(result[k]-result["phase"], weights=w[owners]) for k in base]
+            row.append(np.average(result["shared"]-result["limited"], weights=w[owners]))
+            values.append(row)
+    gains = {}
+    for j, name in enumerate(base):
+        effects = losses[name]-losses["phase"]
+        ev = _summary(effects.tolist())
+        ev.update(median=float(np.median(effects)), per_response=float(np.average(effects, weights=sizes)))
+        if values:
+            v = np.asarray(values)[:, j]
+            ev["refit"] = dict(draws=len(v), seed=seed, positive=int((v > 0).sum()),
+                               interval=np.quantile(v, [.025, .975]).tolist())
+        gains[name] = ev
+    if values:
+        v = np.asarray(values)[:, -1]
+        limits["0.01"]["refit"] = dict(draws=len(v), seed=seed, positive=int((v > 0).sum()),
+                                         interval=np.quantile(v, [.025, .975]).tolist())
+    return dict(mse={k: float(np.mean(u)) for k, u in losses.items()}, gains=gains, limits=limits)
 
 
 def _within_study(train, test, owners, seed, draws):
@@ -609,12 +779,15 @@ def schedule(long, week, draws=1999):
     for analysis in ("recorded", "frozen", "cap", "gap"):
         frozen = analysis == "frozen"
         rule = "recorded" if frozen else analysis
-        long_stats, later, long_id = _slot_design(earlier, 3, rule, frozen)
-        week_stats, dense, week_id = _slot_design(shorter, 4, rule, frozen)
+        long_stats, later, long_id, a = _slot_design(earlier, 3, rule, frozen, with_counts=True)
+        week_stats, dense, week_id, b = _slot_design(shorter, 4, rule, frozen, with_counts=True)
         if analysis == "recorded":
             result["within_study"] = dict(
                 long=_within_study(long_stats, later, long_id, 41063, draws),
                 week=_within_study(week_stats, dense, week_id, 41064, draws))
+            result["adaptive"] = dict(
+                long=_adapt(long_stats, later, long_id, a, 41063, draws),
+                week=_adapt(week_stats, dense, week_id, b, 41064, draws))
         results = {}
         for key, source, target, seed in (("long_to_week", long_stats, dense, 41061),
                                           ("week_to_long", week_stats, later, 41062)):
@@ -687,9 +860,11 @@ def item_study(people, draws=1999):
         result[key] = {}
         for j, item in enumerate(BECK_ITEMS if key in ("after28", "week2") else BECK_ITEMS[:1]):
             series = _item_series(people, item, lock, stop)
-            train, test, owners = _slot_design(series, 4, "recorded", frozen)
+            train, test, owners, n = _slot_design(series, 4, "recorded", frozen, with_counts=True)
             seed = 42200+lock*10+j
             output = _within_study(train, test, owners, seed, draws if j == 0 and not frozen else 0)
+            if j == 0 and key == "week2":
+                output["adaptive"] = _adapt(train, test, owners, n, seed, draws)
             result[key][item] = output
     return result
 

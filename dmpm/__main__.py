@@ -371,6 +371,14 @@ def _print_panel(report):
             print(f"{world:12} n={row['n']:2}   MLE {gain['P']:+.6f}   posterior {gain['S']:+.6f}")
 
 
+def _print_adaptation(name, values, factor):
+    shared = values["gains"]["shared"]
+    bounded = values["limits"]["0.01"]
+    print(f"{name}  shared minus personal {factor*shared['mean']:+.6f}  "
+          f"improved {shared['better']}  worse {shared['worse']}  "
+          f"shared minus limited {factor*bounded['mean']:+.6f}")
+
+
 def _print_states(report):
     if report.get("primary") == "talkative":
         print("Beck openESM | talkative item on its original 1-5 scale")
@@ -384,6 +392,7 @@ def _print_states(report):
                 interval = f" [{16*a:+.6f}, {16*b:+.6f}]"
             print(f"{key}  {z['people']} people  {z['predictions']} reports  "
                   f"{16*gain['mean']:+.6f}{interval}")
+        _print_adaptation("week2", report["week2"]["talkative"]["adaptive"], 16)
         print("The original 28-day split has very few late observations.")
         return
     if "long_to_week" in report:
@@ -400,6 +409,9 @@ def _print_states(report):
             diff = within["gains"]["within-plus_clock"]
             a, b = diff["refit"]["interval"]
             print(f"{key}  {factor*diff['mean']:+.6f} [{factor*a:+.6f}, {factor*b:+.6f}]")
+        print("Update the personal 24-hour weight after each scored response")
+        for key, factor in (("week", 10000), ("long", 36)):
+            _print_adaptation(key, report["schedule"]["adaptive"][key], factor)
         print("Different rating scales. Each printed gain uses the target scale.")
         return
     if "early_rule" in report:

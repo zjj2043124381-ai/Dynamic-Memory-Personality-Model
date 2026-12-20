@@ -225,6 +225,53 @@ class StateTransferTests(unittest.TestCase):
         self.assertEqual(result["week_to_long"]["parameters"]["both"], [0.]*4)
         json.dumps(result, allow_nan=False)
 
+    def test_online_adjustment_matches_independent_least_squares(self):
+        rng = np.random.default_rng(734)
+        sample = [[(i/5, float(rng.uniform(.05, .95)), i//4, i >= 13)
+                   for i in range(19+j)] for j in range(5)]
+        data = states._slot_design(sample, 4, "recorded", False, with_counts=True)
+        stats, test, owners, sizes = data
+        fit = states._adapt(*data, 101, 8)
+        columns = list(states._CALENDAR["plus_clock"])
+        expected = []
+        for j, target in enumerate(test):
+            avg = np.delete(stats, j, 0).mean(axis=0)
+            beta = states._coefs(avg, columns)
+            prefix = stats[j]*sizes[j]
+            # Now append one observation at a time. Score the current value before updating.
+            scores = []
+            for obs in target:
+                x = obs[:-2]
+                d = obs[-1]-obs[-2]
+                z = x[3]
+                slope = (prefix[3, -1]-prefix[3, columns]@beta)/(prefix[3, 3]+32*avg[3, 3])
+                predicted = np.clip(obs[-2]+x[columns]@beta+z*slope, 0, 1)
+                scores.append((obs[-1]-predicted)**2)
+                prefix += np.outer(x, np.r_[x, d])
+            expected.append(np.mean(scores))
+        self.assertAlmostEqual(fit["mse"]["phase"], np.mean(expected), places=13)
+        self.assertEqual(fit, states._adapt(*data, 101, 8))
+        self.assertEqual(fit["limits"]["0.01"]["over_cent"], 0)
+        self.assertAlmostEqual(fit["mse"]["limited"]+fit["limits"]["0.01"]["mean"],
+                               fit["mse"]["shared"])
+        self.assertAlmostEqual(fit["limits"]["full"]["mean"], fit["gains"]["shared"]["mean"])
+
+    def test_no_phase_signal_produces_no_changes(self):
+        seq = [(i, .5, i, i >= 5) for i in range(10)]
+        data = states._slot_design([seq]*4, 4, "recorded", False, with_counts=True)
+        z = states._adapt(*data, 105, 2)
+        self.assertEqual(set(z["mse"].values()), {0.})
+        self.assertEqual(z["limits"]["0.01"]["same"], 4)
+        self.assertIsNone(z["limits"]["0.01"]["retained"])
+
+    def test_limited_stream_resets_only_between_people(self):
+        base = np.array([.2]*4)
+        alt = np.array([.5]*4)
+        seen = np.array([0., 0., 0., 1.])
+        preds = states._limited(base, alt, seen, [2, 2], .01)
+        self.assertAlmostEqual(preds[0], np.sqrt(.05))
+        np.testing.assert_allclose(preds, [preds[0], .2, preds[0], .2], atol=1e-13)
+
     def test_zero_phase_cannot_acquire_large_coefficients(self):
         past = [(float(j), v) for j, v in enumerate([.21, .79, .5, .02, .37, .5])]
         _, fields = states._features(past, 7.)
@@ -340,6 +387,67 @@ class StateTransferTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             states.item_study(data, -1)
         json.dumps(report, allow_nan=False)
+
+
+class BudgetTests(unittest.TestCase):
+    def test_delay_and_missing(self):
+        b = states.ErrorBudget(.04)
+        t, p = b.issue(0, 1)
+        self.assertAlmostEqual(p, .2)
+        u, q = b.issue(1, 0)
+        self.assertAlmostEqual(q, 1.)
+        b.settle(u, None)
+        with self.assertRaises(ValueError):
+            b.settle(t, -1)
+        b.settle(t, 1.)
+        self.assertAlmostEqual(b.remaining, .4)
+        with self.assertRaises(KeyError):
+            b.settle(t, 1.)
+        _, r = b.issue(.5, .6)
+        self.assertEqual(r, .6)
+
+    def test_endpoints_and_zero(self):
+        for a in (0., .03, .5, .99, 1.):
+            for d in (0., .03, .5, .99, 1.):
+                self.assertEqual(states.ErrorBudget(0).issue(a, d)[1], a)
+                self.assertEqual(states.ErrorBudget(2).issue(a, d)[1], d)
+                for c in (.001, .01, .15):
+                    ledger = states.ErrorBudget(c)
+                    _, p = ledger.issue(a, d)
+                    self.assertTrue(min(a, d) <= p <= max(a, d))
+                    worst = max((p-y)**2-(a-y)**2 for y in (0., 1.))
+                    self.assertLessEqual(worst, c+1e-14)
+                    if abs(p-d) > 1e-13:
+                        self.assertAlmostEqual(worst, c)
+                    self.assertAlmostEqual(ledger.remaining+worst, c)
+
+    def test_all_short_answer_paths(self):
+        from itertools import product
+
+        for y in product((0., .5, 1.), repeat=4):
+            for delays in ((0, 1, 2, 3), (3, 1, 0, 2)):
+                ledger = states.ErrorBudget(.01)
+                tickets, excess = [], 0.
+                for a, d, r in zip((.15, .7, .5, .94), (.5, .22, .9, .67), y):
+                    t, p = ledger.issue(a, d)
+                    tickets.append(t)
+                    excess += (p-r)**2-(a-r)**2
+                    self.assertLessEqual(excess, .01+1e-14)
+                for i in delays:
+                    ledger.settle(tickets[i], y[i])
+                self.assertAlmostEqual(ledger.remaining, .01-excess)
+
+    def test_invalid_amounts(self):
+        for limit in (-1., float("inf"), float("nan")):
+            with self.assertRaises(ValueError):
+                states.ErrorBudget(limit)
+        a = states.ErrorBudget(1.)
+        for label in (-.01, 1.1, float("nan")):
+            with self.assertRaises(ValueError):
+                a.issue(label, .1)
+            with self.assertRaises(ValueError):
+                a.issue(.1, label)
+        self.assertEqual(a.remaining, 1.)
 
 
 if __name__ == "__main__":

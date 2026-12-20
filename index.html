@@ -162,6 +162,18 @@ html { scroll-padding-top:12px }
 #orderReading,#mixReading { margin-top:13px; border-left:3px solid var(--cool); background:var(--tint); padding:11px 14px; font-size:15px }
 #mixReading { border-color:var(--warm); background:#f9efe7; margin-bottom:12px }
 @media(max-width:410px) { #transfer .lossRow { font-size:13px; gap:4px } }
+#personal .results { gap:clamp(24px,5vw,64px) }
+#personal .actions { margin:14px 0; gap:5px }
+#personal .actions button { padding:5px 8px }
+#personal .prefRow { margin-top:7px }
+#personal strong.down { color:var(--warm) }
+#splitMeter { display:flex; height:15px; margin:21px 0 7px; border-radius:4px; overflow:hidden }
+#splitMeter i:first-child { background:var(--cool) }
+#splitMeter i:nth-child(2) { background:#a3b1b1 }
+#splitMeter i:last-child { background:var(--warm) }
+#splitLabels { display:flex; gap:4px 12px; flex-wrap:wrap; justify-content:space-between; font-size:14px; margin-bottom:18px }
+#limitNote,#budgetNote { margin:14px 0; border-left:3px solid var(--cool); background:var(--tint); padding:11px 14px; font-size:15px }
+#budgetPlot { display:block; width:100%; max-width:420px; margin:9px 0 15px }
 </style>
 </head>
 <body>
@@ -182,7 +194,7 @@ html { scroll-padding-top:12px }
     <div class="kicker">DYNAMIC MEMORY · 记忆与预测</div>
     <h1>记忆会怎样改变下一次选择？</h1>
     <p>调整时间、提醒和记忆结构，观察同一段经历如何给出不同预测。下方可切换公开实验的计分条件，检验这些预测有多少依据。</p>
-    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a></div>
+    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a></div>
   </div>
   <section class="lab" aria-label="交互实验">
     <div class="switcher" role="group" aria-label="切换实验">
@@ -417,6 +429,54 @@ html { scroll-padding-top:12px }
     </div>
     <p id="stateVerdict"></p>
     <p class="copy">曲线纵轴是相对累计均值减少的均方误差。负值表示变差。滑动是在已观察的测试结果上做演示，不能用来选择确认性实验的最优权重。两个样本的评分范围不同，只能在同一量表内比较误差。外向性为主指标，其他维度只在六周样本中展示。资料来自 <a href="https://doi.org/10.1098/rsos.170194">Gundogdu 等（2017）</a> 的 <a href="https://doi.org/10.5281/zenodo.23333993">openESM 2.0.0 数据</a>，以及 <a href="https://doi.org/10.1002/per.2309">Rüegger 等（2020）的六天自评</a>，只使用汇总值。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#state-transfer">查看跨人群预测和周期对照 ↗</a></p>
+  </section>
+  <section class="human" id="personal" aria-labelledby="personalTitle">
+    <div class="kicker">PERSONALIZATION · 个人化误差</div>
+    <h2 id="personalTitle">平均误差下降，有多少人的预测更准？</h2>
+    <p class="copy">参考其他人早期的自评，预测本人这次的分数。共享模型已经使用本人的历史。个人版再根据此前的预测误差，逐次调整以往相似时段的记忆权重。以下只比较同一批可评分记录。</p>
+    <div class="results">
+      <article class="evidenceBox">
+        <h3>换样本，比较更新的代价</h3>
+        <div class="actions" id="cohortButtons" role="group" aria-label="自评数据">
+          <button type="button">六天外向性</button>
+          <button type="button">六周外向性</button>
+          <button type="button">第二周健谈</button>
+        </div>
+        <div class="actions" id="limitButtons" role="group" aria-label="更新方式与累计额外误差上限">
+          <button type="button">全量更新</button>
+          <button type="button">固定 25%</button>
+          <button type="button">上限 0.001</button>
+          <button type="button">上限 0.01</button>
+          <button type="button">上限 0.05</button>
+        </div>
+        <div aria-live="polite">
+          <div id="splitMeter" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div id="splitLabels"></div>
+          <div class="prefRow"><span>人均增益</span><strong id="limitMean"></strong></div>
+          <div class="prefRow"><span>个人增益中位数</span><strong id="limitMedian"></strong></div>
+          <div class="prefRow"><span>保留的调整幅度</span><strong id="limitKeep"></strong></div>
+          <div class="prefRow"><span>最大累计额外误差</span><strong id="limitMax"></strong></div>
+          <p id="limitNote"></p>
+        </div>
+        <p class="copy">增益是共享减个人预测的均方误差，按原量表计，正值为改善。上限与最大累计额外误差按 0–1 量表计。保留幅度按所有调整的绝对值之和计算。</p>
+      </article>
+      <article class="evidenceBox">
+        <h3>看一条预测怎样遵守上限</h3>
+        <p class="copy">这是独立的假想例子。共享预测为 0.40，个人预测想调至 0.85。模型在看到答案之前先限制幅度，再用实际答案结算。图中虚线标出实际答案。</p>
+        <div class="prefRow"><label for="allowance">起始上限</label><strong id="allowanceValue"></strong></div>
+        <input type="range" id="allowance" min="0" max="200" step="1" value="50">
+        <div class="prefRow"><label for="answerValue">实际答案</label><strong id="trueValue"></strong></div>
+        <input type="range" id="answerValue" min="0" max="100" step="1" value="82">
+        <svg id="budgetPlot" role="img" aria-labelledby="budgetPlotTitle" viewBox="0 0 340 103"></svg>
+        <div aria-live="polite">
+          <div class="prefRow"><span>最坏额外误差</span><strong id="worstValue"></strong></div>
+          <div class="prefRow"><span>本次额外误差</span><strong id="debitValue"></strong></div>
+          <div class="prefRow"><span>下一次可用余额</span><strong id="leftValue"></strong></div>
+          <p id="budgetNote"></p>
+        </div>
+      </article>
+    </div>
+    <p class="copy">只有同一份答案可以给两种预测评分时，这个上限才成立。它无法保证一条提醒实际会怎样改变人的选择。数据来自上节两项自评与 <a href="https://doi.org/10.5281/zenodo.22764751">openESM 0060</a>（<a href="https://doi.org/10.1177/09567976221093307">Beck 与 Jackson，2022</a>，<a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>）。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#adaptive">复算与适用范围 ↗</a></p>
   </section>
 </main>
 <footer><span>交互计算在本页完成 · 无外部依赖，不上传输入</span><a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model">GitHub 源码与复现命令 ↗</a></footer>
@@ -803,6 +863,60 @@ drawState()
   sets.forEach((b,i)=>b.addEventListener("click",()=>{scope=i;showMix()}))
   drawTransfer()
   showMix()
+}
+{
+  // Columns: improved, tied, worse, native mean and median gain, movement %, peak, count > .01.
+  const records=[[[127,0,187,3.702384,-0.511238,100,0.125215,56],[132,0,182,1.929876,-0.097428,25,0.027729,8],[115,0,199,0.125582,-0.382294,9.55,0.001,0],[123,0,191,0.990033,-0.679863,49.94,0.01,0],[126,0,188,2.272399,-0.523178,90.73,0.04938,53]],[[21,0,30,0.000103,-0.000881,100,0.114212,11],[23,0,28,0.001295,-0.000061,25,0.015798,3],[13,0,38,0.000135,-0.001069,12.52,0.001,0],[18,0,33,0.00241,-0.001621,61.02,0.01,0],[21,0,30,0.00166,-0.000881,88.99,0.05,11]],[[29,2,49,-0.009636,-0.002497,100,0.125787,13],[29,2,49,0.000405,-0.000513,25,0.028766,2],[30,2,48,0.000631,-0.000983,8.03,0.001,0],[26,2,52,-0.002207,-0.004452,44.3,0.01,0],[28,2,50,-0.00029,-0.003477,82.09,0.05,12]]]
+  const samples=[...$("cohortButtons").children], choices=[...$("limitButtons").children]
+  let source=0, selection=0
+  const choose=(a,i)=>a.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)))
+  function number(id,v){
+    set(id,(v>0?"+":v<0?"−":"")+fmt(Math.abs(v),6))
+    $(id).classList.toggle("down",v<0)
+  }
+  function showRisk(){
+    choose(samples,source)
+    choose(choices,selection)
+    const [win,tie,worse,mean,median,kept,max,over]=records[source][selection]
+    const n=win+tie+worse
+    Array.from($("splitMeter").children).forEach((el,i)=>el.style.width=100*[win,tie,worse][i]/n+"%")
+    $("splitLabels").innerHTML=["改善 "+win+" 人","持平 "+tie+" 人","变差 "+worse+" 人"].map(s=>"<span>"+s+"</span>").join("")
+    number("limitMean",mean)
+    number("limitMedian",median)
+    set("limitKeep",fmt(kept,2)+"%")
+    set("limitMax",fmt(max,6))
+    const message=mean>0&&worse>n/2?"平均有改善，但过半数人的表现更差。":mean<0?"平均误差增加了。":"平均误差有所下降。"
+    set("limitNote",n+" 人中，"+over+" 人的累计额外误差曾超过 0.01。"+message)
+  }
+  samples.forEach((b,i)=>b.addEventListener("click",()=>{source=i;showRisk()}))
+  choices.forEach((b,i)=>b.addEventListener("click",()=>{selection=i;showRisk()}))
+  function showBound(){
+    const b=.4, a=.85, cap=+$("allowance").value/1000, y=+$("answerValue").value/100
+    const p=Math.min(a,Math.sqrt(b*b+cap)), w=(p-b)*(p+b), extra=(p-b)*(p+b-2*y)
+    set("allowanceValue",fmt(cap,3))
+    $("allowance").setAttribute("aria-valuetext",fmt(cap,3))
+    set("trueValue",fmt(y))
+    $("answerValue").setAttribute("aria-valuetext",fmt(y))
+    set("worstValue",fmt(w,4))
+    set("debitValue",(extra<-1e-10?"−":"")+fmt(Math.abs(extra),4))
+    set("leftValue",fmt(Math.max(0,cap-extra),4))
+    const text=cap===0?"上限为零，保留共享预测。":extra<0?"这次调整更接近答案，下一次可以用的余额增加。":"没有超过起始上限。答案越接近零，这次向上调整的代价越大。"
+    set("budgetNote",text+" 调节答案不会改变本次已给出的预测。")
+    const rows=[["共享",b,"#637272"],["允许",p,"#00766c"],["原建议",a,"#bc502b"]]
+    const x=v=>61+221*v
+    const bars=rows.map(([label,v,c],i)=>{
+      const cy=15+34*i
+      return '<text x="50" text-anchor="end" y="'+(cy+5)+'" fill="#172f33">'+label+'</text>'+
+             '<rect x="61" width="221" y="'+(cy-5)+'" height="10" rx="3" fill="#dfe7e2"/>'+
+             '<rect x="61" width="'+(221*v)+'" y="'+(cy-5)+'" height="10" rx="3" fill="'+c+'"/>'+
+             '<text x="336" y="'+(cy+5)+'" text-anchor="end" fill="'+c+'">'+fmt(v,3)+'</text>'
+    }).join("")
+    $("budgetPlot").innerHTML='<title id="budgetPlotTitle">共享预测 0.40，受限预测 '+fmt(p,3)+'，原建议 0.85。虚线为实际答案 '+fmt(y)+'</title>'+
+      '<g font-size="13.5">'+bars+'</g><path d="M'+x(y)+' 2v96" stroke="#172f33" stroke-width="1.6" stroke-dasharray="3 3"/>'
+  }
+  for (const id of ["allowance","answerValue"]) $(id).addEventListener("input",showBound)
+  showBound()
+  showRisk()
 }
 </script>
 </body>
