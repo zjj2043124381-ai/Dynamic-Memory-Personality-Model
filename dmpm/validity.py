@@ -11,6 +11,7 @@ import io
 import json
 from collections import defaultdict
 from datetime import date, datetime
+from itertools import permutations
 from pathlib import Path
 
 import numpy as np
@@ -239,12 +240,16 @@ def convergence(pre, mean, draws=4999):
                 joint_radius95=radius, **tests)
 
 
+def _complete(days):
+    return np.asarray([[p[d] for d in _DAYS] for p in days if all(d in p for d in _DAYS)],
+                      dtype=float)
+
+
 def retest(days, seed, draws=4999):
-    rows = [[person[d] for d in _DAYS] for person in days if all(d in person for d in _DAYS)]
-    counts = dict(eligible=len(days), complete=len(rows), relative_days=list(_DAYS))
-    if len(rows) < 20:
+    values = _complete(days)
+    counts = dict(eligible=len(days), complete=len(values), relative_days=list(_DAYS))
+    if len(values) < 20:
         return dict(**counts, reason="fewer than 20 complete participants")
-    values = np.asarray(rows, dtype=float)
     if values.shape[1:] != (6, 5):
         raise ValueError("need five finite day means per person and date")
     point = _temporal(values)
@@ -257,12 +262,161 @@ def retest(days, seed, draws=4999):
                 positive_lower=(point["gain"] > bands["gain"]).tolist())
 
 
+# Three observed days describe each predictor. Three later days define the target.
+_COMPARISONS = {
+    "level_gain": ("source", "level"),
+    "profile_gain": ("level", "mean"),
+    "calibration_gain": ("raw", "mean"),
+    "over_raw": ("raw", "ordered"),
+    "over_mean": ("mean", "ordered"),
+    "over_sorted": ("sorted", "ordered"),
+    "over_reverse": ("reversed", "ordered"),
+    "over_permutations": ("permuted", "ordered"),
+}
+_ORDER_CLAIM = ("over_raw", "over_mean", "over_sorted", "over_reverse")
+
+
+def _components(x):
+    level = x.mean(axis=-1, keepdims=True)
+    return level, x-level
+
+
+def _fit_component(x, y, w):
+    """Batched weighted least squares pooling a slope across the trait coordinates."""
+    values = np.concatenate([x, y[:, None, :]], axis=1)
+    n, k, d = values.shape
+    # Shift before forming raw moments so nearly constant columns stay well conditioned.
+    shift = values[0]
+    values = values-shift
+    mu = (w @ values.reshape(n, k*d)).reshape(len(w), k, d)
+    products = values @ values.swapaxes(1, 2)
+    gram = (w @ products.reshape(n, k*k)).reshape(len(w), k, k)
+    gram -= mu @ mu.swapaxes(1, 2)
+    inverse = np.linalg.pinv(gram[:, :-1, :-1], rcond=1e-12, hermitian=True)
+    beta = (inverse @ gram[:, :-1, -1:])[:, :, 0]
+    mu += shift
+    offset = mu[:, -1] - np.einsum("bk,bkd->bd", beta, mu[:, :-1])
+    return offset, beta
+
+
+def _apply_component(fit, values):
+    offset, beta = fit
+    return offset[:, None, :] + np.einsum("bk,nkd->bnd", beta, values)
+
+
+def _apply_profile(fits, x):
+    return sum(_apply_component(f, a) for f, a in zip(fits, _components(x)))
+
+
+def _profile_predictions(x, y, w, future_x):
+    """Fit on source people only. No target labels or target-group estimates as inputs."""
+    target_n = len(future_x)
+    shape = (len(w), target_n, len(TRAITS))
+    pred = {"source": np.broadcast_to((w @ y)[:, None], shape),
+            "raw": np.broadcast_to(future_x.mean(axis=1), shape)}
+    dependent = _components(y)
+    coefficients = {}
+    for mode, transform in (("mean", lambda a: a.mean(1, keepdims=True)),
+                            ("sorted", lambda a: np.sort(a, axis=1)),
+                            ("ordered", lambda a: a)):
+        train = _components(transform(x))
+        fits = [_fit_component(u, v, w) for u, v in zip(train, dependent)]
+        coefficients[mode] = np.stack([f[1] for f in fits], axis=1)
+        inputs = transform(future_x)
+        pred[mode] = _apply_profile(fits, inputs)
+        if mode == "mean":
+            level = _apply_component(fits[0], _components(inputs)[0])
+            pred["level"] = level + (w @ dependent[1])[:, None, :]
+        if mode == "ordered":
+            pred["reversed"] = _apply_profile(fits, inputs[:, ::-1])
+            # Keep all coordinates from a given day together in each alternative order.
+            alternatives = [_apply_profile(fits, inputs[:, p]) for p in permutations(range(3))]
+    return pred, alternatives, coefficients
+
+
+def _swap_gain(x, y, w):
+    """MSE increase for another person's raw early mean, conditional on different people."""
+    different = 1 - (w*w).sum(axis=1)
+    if np.any(different <= 0):
+        raise ValueError("swaps require two distinct people")
+    cov = w @ (x*y) - (w @ x)*(w @ y)
+    return 2*cov.mean(axis=1)/different
+
+
+def _profile_batch(train, test, w, v, *, details=False):
+    tx, ty = test[:, :3], test[:, 3:].mean(axis=1)
+    pred, others, coefs = _profile_predictions(train[:, :3], train[:, 3:].mean(axis=1), w, tx)
+
+    def loss(a):
+        return np.mean((ty[None]-a)**2, axis=2)
+
+    errors = {key: loss(val) for key, val in pred.items()}
+    errors["permuted"] = sum(loss(p) for p in others)/len(others)
+    diffs = {k: errors[a]-errors[b] for k, (a, b) in _COMPARISONS.items()}
+    values = {k: np.sum(v*delta, axis=1) for k, delta in diffs.items()}
+    for k, a, b in zip(("swap_level", "swap_profile"), _components(tx.mean(axis=1)),
+                       _components(ty)):
+        values[k] = _swap_gain(a, b, v)
+    if not details:
+        return values
+
+    def avg(x):
+        return float(np.mean(x))
+
+    # Only used with one row of uniform weights for each sample.
+    bounded = {k: loss(np.clip(a, -3, 3)) for k, a in pred.items()}
+    bounded["permuted"] = sum(loss(np.clip(a, -3, 3)) for a in others)/len(others)
+    return dict(train_people=len(train), test_people=len(test),
+                beta={k: a[0].tolist() for k, a in coefs.items()},
+                mse={k: avg(e) for k, e in errors.items()},
+                clipped_mse={k: avg(e) for k, e in bounded.items()},
+                outside={k: int(np.sum(np.abs(p) > 3+1e-12)) for k, p in pred.items()},
+                gain={k: float(value[0]) for k, value in values.items()},
+                improved={k: int(np.sum(delta > 1e-12)) for k, delta in diffs.items()})
+
+
+def profile_transfer(kritzler, chung, draws=4999):
+    """Cross-sample forecasts. Each independent sample serves once as the training set."""
+    k, c = _complete(kritzler)-4, _complete(chung)
+    if min(len(k), len(c)) < 20:
+        return dict(reason="fewer than 20 complete participants")
+    if any(a.shape[1:] != (6, 5) or not np.all(np.abs(a) <= 3) for a in (k, c)):
+        raise ValueError("expected the original five-domain ranges and complete days")
+    if isinstance(draws, bool) or not isinstance(draws, int) or draws < 2:
+        raise ValueError("at least two bootstrap draws are required")
+    pairs = ((0, 1, "to_chung"), (1, 0, "to_kritzler"))
+    samples = (k, c)
+    weights = [np.full((1, len(a)), 1/len(a)) for a in samples]
+    out = {name: _profile_batch(samples[i], samples[j], weights[i], weights[j], details=True)
+           for i, j, name in pairs}
+    rng = np.random.default_rng(62274)
+    boot = {name: defaultdict(list) for _, _, name in pairs}
+    for start in range(0, draws, 64):
+        batch = min(64, draws-start)
+        w = [rng.multinomial(len(a), np.full(len(a), 1/len(a)), size=batch)/len(a)
+             for a in samples]
+        for i, j, name in pairs:
+            values = _profile_batch(samples[i], samples[j], w[i], w[j])
+            for key, vec in values.items():
+                boot[name][key].append(vec)
+    delta = []
+    for _, _, name in pairs:
+        sim = {k: np.concatenate(v) for k, v in boot[name].items()}
+        out[name]["ci95"] = {k: _ci(v) for k, v in sim.items()}
+        delta.extend(sim[k]-out[name]["gain"][k] for k in _ORDER_CLAIM)
+    radius = float(np.quantile(np.max(np.abs(delta), axis=0), .95))
+    passed = all(out[name]["gain"][k] > radius for k in _ORDER_CLAIM for _, _, name in pairs)
+    return dict(draws=draws, seed=62274, order_radius95=radius, order_pass=passed, **out)
+
+
+
 def study(kritzler, chung, draws=4999):
     pre, averages, k, kc = kritzler
     c, cc = chung
     return dict(traits=TRAITS, kritzler=kc, chung=cc,
                 convergence=convergence(pre, averages, draws),
-                retest_kritzler=retest(k, 62272, draws), retest_chung=retest(c, 62273, draws))
+                retest_kritzler=retest(k, 62272, draws), retest_chung=retest(c, 62273, draws),
+                profiles=profile_transfer(k, c, draws))
 
 
 def main():

@@ -136,3 +136,90 @@ class ValidityTests(unittest.TestCase):
         for x, y, draws in [(a, a, 3), (b, b, 1), (a, a[:5], 3), (b, b, True)]:
             with self.assertRaises(ValueError):
                 v.convergence(x, y, draws)
+
+    def test_forecast_is_locked_before_future_answers(self):
+        rng = np.random.default_rng(51)
+        train, test = rng.normal(size=(2, 23, 6, 5))
+        w = np.full((1, 23), 1/23)
+        one = v._profile_batch(train, test, w, w, details=True)
+        test[:, 3:] += 3
+        two = v._profile_batch(train, test, w, w, details=True)
+        self.assertEqual(one["beta"], two["beta"])
+        self.assertNotEqual(one["mse"], two["mse"])
+        self.assertEqual(one["outside"], two["outside"])
+
+    def test_profile_slopes_recover_linear_day_effects(self):
+        rng = np.random.default_rng(52)
+        x = rng.normal(size=(80, 3, 5))
+        future = rng.normal(size=(33, 3, 5))
+        coef = np.array([[.6, -.3, .8], [.1, .2, .4]])
+        offset = rng.normal(size=5)
+
+        def truth(a):
+            overall = a.mean(axis=2, keepdims=True)
+            return (offset + (overall*coef[0, :, None]).sum(axis=1)
+                    + ((a-overall)*coef[1, :, None]).sum(axis=1))
+
+        w = np.full((1, 80), 1/80)
+        pred, alt, betas = v._profile_predictions(x, truth(x), w, future)
+        np.testing.assert_allclose(betas["ordered"][0], coef, atol=1e-13)
+        np.testing.assert_allclose(pred["ordered"][0], truth(future), atol=1e-13)
+        np.testing.assert_allclose(pred["reversed"][0], truth(future[:, ::-1]), atol=1e-13)
+        self.assertEqual(len(alt), 6)
+        self.assertGreater(np.mean([(p-truth(future))**2 for p in alt]), 0)
+
+    def test_same_history_can_be_relabelled_without_changing_its_distribution(self):
+        rng = np.random.default_rng(53)
+        x = rng.normal(size=(40, 3, 5))
+        y = x[:, 0]-x[:, 1]+x[:, 2]/3
+        w = np.full((1, len(x)), 1/len(x))
+        a = v._profile_predictions(x, y, w, x)[0]
+        b = v._profile_predictions(x, y, w, x[:, ::-1])[0]
+        for key in ("source", "raw", "level", "mean", "sorted"):
+            np.testing.assert_allclose(a[key], b[key], atol=1e-13)
+        np.testing.assert_allclose(a["reversed"], b["ordered"])
+        self.assertFalse(np.allclose(a["ordered"], b["ordered"]))
+
+    def test_swaps_exclude_same_participant_copies(self):
+        rng = np.random.default_rng(62)
+        x, y = rng.normal(size=(2, 4, 5))
+        p = np.array([[.4, .1, .5, 0.]])
+        val = v._swap_gain(x, y, p).item()
+        idx = [0, 0, 0, 0, 1, 2, 2, 2, 2, 2]
+        pairs = [((x[j]-y[i])**2 - (x[i]-y[i])**2).mean()
+                 for i in idx for j in idx if i != j]
+        self.assertAlmostEqual(val, np.mean(pairs))
+        parts = [v._swap_gain(a, b, p).item()
+                 for a, b in zip(v._components(x), v._components(y))]
+        self.assertAlmostEqual(sum(parts), val)
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            v._swap_gain(x, y, np.eye(4)[:1])
+
+    def test_profile_refit_has_no_time_order_advantage_on_constant_days(self):
+        rng = np.random.default_rng(63)
+        person = rng.uniform(-1, 1, size=(32, 5))
+
+        def days(offset):
+            return [dict.fromkeys(v._DAYS, x+offset) for x in person]
+
+        out = v.profile_transfer(days(4), days(0), draws=14)
+        self.assertFalse(out["order_pass"])
+        for panel in ["to_chung", "to_kritzler"]:
+            self.assertLess(out[panel]["mse"]["ordered"], 1e-20)
+            self.assertGreater(out[panel]["gain"]["profile_gain"], .01)
+            self.assertAlmostEqual(out[panel]["gain"]["over_mean"], 0.)
+        with self.assertRaisesRegex(ValueError, "ranges"):
+            v.profile_transfer(days(9), days(0), draws=3)
+        self.assertIn("reason", v.profile_transfer(days(4)[:19], days(0), 3))
+
+    def test_profile_resampling_matches_duplicating_training_rows(self):
+        rng = np.random.default_rng(65)
+        a = rng.normal(size=(36, 6, 5))
+        b = rng.normal(size=(23, 6, 5))
+        i, j = rng.integers(36, size=36), rng.integers(23, size=23)
+        w = np.bincount(i, minlength=36)[None, :]/36
+        u = np.bincount(j, minlength=23)[None, :]/23
+        original = v._profile_batch(a, b, w, u)
+        copied = v._profile_batch(a[i], b[j], np.full_like(w, 1/36), np.full_like(u, 1/23))
+        for key in v._COMPARISONS:
+            self.assertAlmostEqual(original[key][0], copied[key][0], places=11)
