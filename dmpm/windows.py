@@ -73,10 +73,11 @@ def _polynomial(a, b, z):
     return c
 
 
-def _certificate(coefficients):
-    """Bernstein coefficients on r=(1+3x)/5. Their minimum is a lower bound."""
+def _certificate(coefficients, left=Fraction(1, 5), right=Fraction(4, 5)):
+    """Exact Bernstein coefficients on [left, right]. Bound by their minimum."""
     n = len(coefficients)-1
-    powers = [sum(Fraction(v * comb(j, i) * 3**i, 5**j)
+    span = right - left
+    powers = [sum(v * comb(j, i) * left**(j-i) * span**i
                   for j, v in enumerate(coefficients) if j >= i) for i in range(n+1)]
     return [sum(powers[i] * Fraction(comb(j, i), comb(n, i)) for i in range(j+1))
             for j in range(n+1)]

@@ -98,6 +98,67 @@ class OlderRewardTests(unittest.TestCase):
             for key in ("outer_alpha", "counts"):
                 self.assertEqual(row.get(key), other["models"][name].get(key))
 
+    def test_mirrored_stimuli_match_nuisance_controls(self):
+        from collections import Counter
+        grid = np.asarray(older.WIDE)
+        for row in older._MIRRORS.values():
+            a, r = row
+            for arm in "12":
+                trace = [v for v, k in zip(r, a) if k == arm]
+                self.assertEqual(trace[-2:], ["0", "0"])
+                self.assertEqual(Counter(trace)["+"], Counter(trace)["-"])
+            f = older._probe_features(a, r, 49, grid)
+            np.testing.assert_array_equal(f[0, :8], f[1, :8])
+            np.testing.assert_array_equal(f[0, 38:], f[1, 38:])
+            np.testing.assert_allclose(f[0, 8:38], -f[1, 8:38])
+            half = older._probe_features(a, r, 30, grid)
+            np.testing.assert_allclose(half[:, 8:38], f[:, 8:38]*30/49)
+            v, t = older._polynomials(a, r)
+            for j, rate in enumerate(grid):
+                self.assertAlmostEqual(f[0, 8+j], sum(c*(1-rate)**i for i, c in enumerate(v)))
+                self.assertAlmostEqual(f[0, 23+j], -sum(c*(1-rate)**i for i, c in enumerate(t)))
+
+    def test_mirror_sign_can_fail_outside_the_design_range(self):
+        from fractions import Fraction
+        row = older._MIRRORS["short_range"]
+        narrow = older._probe_features(*row, 49, [.05, .2])
+        self.assertGreater(narrow[0, 10], 0)
+        self.assertLess(narrow[0, 11], 0)
+        with self.assertRaises(ArithmeticError):
+            older._proof(older._polynomials(*row))
+        row = older._MIRRORS["wide_range"]
+        proof = older._proof(older._polynomials(*row))
+        self.assertEqual(Fraction(proof["minimum"]), Fraction(6551599, 1280000000))
+        grid = np.linspace(.01, .95, 471)
+        f = older._probe_features(*row, 49, grid)
+        self.assertTrue((f[0, 8:479] > 0).all())
+        self.assertTrue((f[0, 479:950] < 0).all())
+        self.assertAlmostEqual(f[0, 478], float(Fraction(proof["minimum"])))
+        for a, r in (("1212", "000+"), ("1111", "0000"), ("1212", "00")):
+            with self.assertRaises(ValueError):
+                older._probe_features(a, r, 30, grid)
+
+    def test_integer_bound_for_mirrored_histories(self):
+        from fractions import Fraction
+        with self.assertRaises(ValueError):
+            older._endpoint_search(Fraction(1, 380))
+        cert = older._endpoint_search(Fraction(6551599, 1280000000))
+        self.assertEqual(cert, dict(stream_pairs=2014, kept=16, schedules=462, endpoint_ties=1))
+        with self.assertRaises(ArithmeticError):
+            older._endpoint_search(Fraction(1, 200))
+
+    def test_probe_is_frozen_before_block_two(self):
+        scores = older.study(self.a, self.r, seed=9, grid=self.grid)["mirrors"]
+        self.a[:, 1] = 3-self.a[:, 1]
+        self.r[:, 1] = 100-self.r[:, 1]
+        changed = older.study(self.a, self.r, seed=9, grid=self.grid)["mirrors"]
+        self.assertEqual(scores, changed)
+        for row in scores.values():
+            for key in ("count", "personal_count", "recent"):
+                self.assertEqual(row["49"][key]["mean"], 0.)
+            n = row["49"]["personal_opposite"]
+            self.assertLessEqual(n["expected"]+n["reversed"], len(self.a))
+
     def test_zero_payoff_signals_and_invalid_rates(self):
         r = np.full_like(self.a, 50)
         report = older.study(self.a, r, seed=9, grid=self.grid)

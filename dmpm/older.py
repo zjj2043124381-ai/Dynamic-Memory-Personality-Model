@@ -137,6 +137,149 @@ def _apply(x, lock):
     return lock.intercept[:, None] + base + extra * lock.weights[:, -1, None]
 
 
+_MIRRORS = {
+    "short_range": ("22211111111222", "-+++++---00-00"),
+    "wide_range": ("12222222222111", "-0-0--+++00+00"),
+}
+
+
+def _polynomials(actions, rewards):
+    """Return the exact visit tail and the NEGATIVE trial tail."""
+    arm, trial = [0]*len(actions), [0]*len(actions)
+    for i, (act, outcome) in enumerate(zip(actions, rewards)):
+        v = (2*int(act)-3)*("-0+".index(outcome)-1)
+        if v:
+            later = actions[i+1:].count(act)
+            if later < 2:
+                raise ValueError("the two latest rewards on each arm must be zero")
+            arm[later-1] += v
+            trial[len(actions)-i-2] -= v
+    for series in (arm, trial):
+        while len(series) > 1 and series[-1] == 0:
+            series.pop()
+    return arm, trial
+
+
+def _endpoint_search(minimum):
+    """Upper bound over ternary reward mirrors of at most 14 forced actions.
+
+    Each arm has two neutral latest rewards and zero sum. At x=1/20
+    a missing degree-one global term permits at most x^2/(1-x).
+    To meet the target, the last three actions must therefore be on
+    the same arm, with its third-latest signed outcome -1. The other
+    arm needs +1 at this age to avoid a negative leading visit term.
+    """
+    from fractions import Fraction as F
+    from itertools import combinations, product, zip_longest
+
+    if minimum <= F(1, 380):
+        raise ValueError("target too low for the leading-term reduction")
+
+    def streams(n, lead):
+        # Newest first, in signed outcome units. Each arm needs at
+        # least one more nonzero outcome to balance its first one.
+        return [(0, 0, lead, *v) for v in product((-1, 0, 1), repeat=n-3)
+                if sum(v) == -lead]
+
+    def lower(seq, sign):
+        # Exact integers after bringing each endpoint to a common denominator.
+        # Index i is age i+1. Omit the latest reward and start at power zero.
+        def score(a, b):
+            total = sum(v * a**k * b**(len(seq)-2-k) for k, v in enumerate(seq[1:]))
+            return F(sign*total, b**(len(seq)-2))
+        return min(score(1, 20), score(99, 100))
+
+    pairs = kept = schedules = tied = 0
+    for size in range(4, 11):
+        for a, b in product(streams(size, -1), streams(14-size, 1)):
+            pairs += 1
+            visit = lower([u+v for u, v in zip_longest(a, b, fillvalue=0)], 1)
+            if visit < minimum:
+                continue
+            kept += 1
+            for other_positions in combinations(range(3, 14), size-3):
+                schedules += 1
+                left, right = iter(a[3:]), iter(b)
+                history = [*a[:3], *(next(left) if j in other_positions else next(right)
+                                     for j in range(3, 14))]
+                score = min(visit, lower(history, -1))
+                if score > minimum:
+                    raise ArithmeticError("an interleaving beats the proposed endpoint bound")
+                tied += int(score == minimum)
+    if not tied:
+        raise ArithmeticError("proposed bound is unattainable")
+    return dict(stream_pairs=pairs, kept=kept, schedules=schedules, endpoint_ties=tied)
+
+
+def _proof(rows):
+    """Evidentiary contrasts for the fixed wide-range mirror design."""
+    from fractions import Fraction as F
+    from .windows import _certificate
+
+    lower = []
+    for coeff in rows:
+        # Divide by x*(1-x); nonnegative coefficients, at least one
+        # positive, in the Bernstein basis give strict positivity inside.
+        if coeff[0] or sum(coeff) or len(coeff) < 3:
+            raise ArithmeticError("missing endpoint zeros")
+        divided = [sum(coeff[:i+1]) for i in range(1, len(coeff)-1)]
+        whole = _certificate(divided, F(0), F(1))
+        if min(whole) < 0 or max(whole) <= 0:
+            raise ArithmeticError("open-interval sign not certified")
+        bounded = _certificate(coeff, F(1, 20), F(99, 100))
+        lower.append(min(bounded))
+    if min(lower) <= 0 or min(lower) != sum(F(v, 20**i) for i, v in enumerate(rows[0])):
+        raise ArithmeticError("wide-grid minimum not attained")
+    return dict(positive_on_open_interval=True, minimum=str(min(lower)),
+                upper_search=_endpoint_search(min(lower)),
+                bounds=list(map(str, lower)), range=["1/20", "99/100"])
+
+
+def _probe_features(actions, rewards, amplitude, rates):
+    """Two synthetic histories differing only by the direction of rewards."""
+    a = np.array([[int(c) for c in actions] + [1]]*2)
+    r = np.array(["-0+".index(c)-1 for c in rewards] + [0])
+    if len(actions) != len(rewards) or set(actions) != {"1", "2"}:
+        raise ValueError("invalid forced history")
+    for arm in (1, 2):
+        stream = r[:-1][a[0, :-1] == arm]
+        if len(stream) < 2 or stream[-2:].any() or stream.sum() != 0:
+            raise ValueError("match both recent outcomes and both reward histograms")
+    payoff = 50 + amplitude*np.stack([r, -r])
+    return _matrix(a, payoff, rates)[:, -1]
+
+
+def _probe(locks, rates):
+    """Post-fit model predictions only. No human responses to these stimuli."""
+    n = len(locks["recent"].intercept)
+    out = {}
+    for name, row in _MIRRORS.items():
+        design = out[name] = dict(actions=row[0], centered_rewards=row[1])
+        rows = _polynomials(*row)
+        design.update(arm=rows[0], negative_trial=rows[1])
+        if name == "wide_range":
+            design["proof"] = _proof(rows)
+        for amplitude in (49, 30):
+            f = _probe_features(*row, amplitude, rates)
+            delta = {}
+            result = design[str(amplitude)] = {}
+            for key, lock in locks.items():
+                z = _apply(np.broadcast_to(f, (n, *f.shape)), lock)
+                p = bandit._prob(z)
+                gap = delta[key] = p[:, 0]-p[:, 1]
+                result[key] = dict(mean=float(gap.mean()), median=float(np.median(gap)),
+                                   positive=int((gap > 0).sum()), negative=int((gap < 0).sum()),
+                                   mean_logit=float((z[:, 0]-z[:, 1]).mean()))
+            for prefix in ("", "personal_"):
+                u, v = delta[prefix+"arm"], delta[prefix+"trial"]
+                result[prefix+"opposite"] = dict(
+                    expected=int(((u > 0) & (v < 0)).sum()),
+                    reversed=int(((u < 0) & (v > 0)).sum()),
+                    mean_difference=float((u-v).mean()),
+                    both_at_least_one_point=int(((u >= .01) & (v <= -.01)).sum()))
+    return out
+
+
 def study(actions, rewards, *, seed, grid=WIDE):
     """Aggregate-only, on the already validated two-block sample."""
     rates = np.asarray(grid, dtype=float)
@@ -170,7 +313,7 @@ def study(actions, rewards, *, seed, grid=WIDE):
                              for k in range(transfer.FOLDS)]
         pairs[left + "_minus_" + right] = row
     return dict(people=len(ids), seed=seed, grid=rates.tolist(), controls=list(_BASE),
-                models=models, paired=pairs,
+                models=models, paired=pairs, mirrors=_probe(locks, rates),
                 notes="Both last outcomes are removed from older history. Outer slopes "
                       "and history RMS use other people. Fit local intercept and lag-1 "
                       "correction separately per rate on own block 1. Block 2 starts "
