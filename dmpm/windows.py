@@ -10,7 +10,7 @@ from collections import Counter, defaultdict
 from fractions import Fraction
 from functools import lru_cache
 from itertools import combinations, product
-from math import comb
+from math import acosh, comb, cosh, exp, fsum, log, prod, sinh, tanh
 
 
 DESIGNS = {
@@ -231,8 +231,6 @@ def _limits(m):
 
 def _mixture():
     """Equal mixing of two intercepts, identical populations in all four cells."""
-    from math import exp, log
-
     def contrast(values):
         return (values[0] - values[1] - values[2] + values[3]) / 2
 
@@ -242,6 +240,152 @@ def _mixture():
     probs = [sum(1/(1+exp(-v)) for v in pair)/2 for pair in zip(*rows)]
     return dict(conditional=[contrast(row) for row in rows],
                 marginal=contrast([log(p/(1-p)) for p in probs]))
+
+
+def _logistic(x):
+    return 1. / (1. + exp(-x))
+
+
+def _mass(n, p):
+    """Normalized binomial weights around the mode, including very large n."""
+    if type(n) is not int or n < 0 or not 0 <= p <= 1:
+        raise ValueError("invalid binomial parameters")
+    mode = min(int((n + 1)*p), n)
+    weights = [0.] * (n + 1)
+    weights[mode] = 1.
+    for i in range(mode, 0, -1):
+        weights[i-1] = weights[i] * (i * (1-p)) / ((n-i+1)*p)
+    for i in range(mode, n):
+        weights[i+1] = weights[i] * ((n-i)*p) / ((i+1)*(1-p))
+    total = fsum(weights)
+    return [v/total for v in weights]
+
+
+def _power(n, null, alternative, *, lower=False):
+    """Largest nonrandomized one-sided 5% rejection set for a binomial."""
+    null_mass = _mass(n, null)
+    alt_mass = _mass(n, alternative)
+    size, power = 0., 0.
+    threshold = -1 if lower else n + 1
+    for j in (range(n+1) if lower else range(n, -1, -1)):
+        if size + null_mass[j] > .05:
+            break
+        threshold = j
+        size += null_mass[j]
+        power += alt_mass[j]
+    return dict(n=n, null=null, rate=alternative, lower=lower,
+                threshold=threshold, size=size, power=power)
+
+
+def _four_cells(inclusion, positive):
+    """Stop after 100 informative patterns or keep a fixed recruitment size."""
+    test = _power(100, .5, positive)
+    if not .01 <= inclusion <= 1. or test["power"] <= .8:
+        raise ValueError("fixed calibration cannot reach requested power in this example")
+    # If the cap binds before 100 patterns, do not reject.
+    def capped(n):
+        return test["power"] * fsum(_mass(n, inclusion)[100:])
+
+    lo, hi = 99, 100
+    while capped(hi) < .8:
+        hi *= 2
+    while hi-lo > 1:
+        mid = (lo + hi)//2
+        if capped(mid) >= .8:
+            hi = mid
+        else:
+            lo = mid
+
+    # Alternative fixed-N design. Condition on every possible informative
+    # count m and calibrate its cutoff exactly in integers under p = 1/2.
+    count_mass, conditional = [1.], [0.]
+    first = None
+    examples = {}
+    for n in range(1, hi+1):
+        count_mass = [a*(1-inclusion) + b*inclusion
+                      for a, b in zip(count_mass + [0.], [0.] + count_mass)]
+        term, total = 1, 0
+        for j in range(n, 0, -1):
+            if 20*(total + term) > 1 << n:
+                break
+            total += term
+            term = term*j//(n+1-j)
+        conditional.append(fsum(_mass(n, positive)[j+1:]))
+        power = fsum(x*y for x, y in zip(count_mass, conditional))
+        if first is None and power >= .8:
+            first = n
+        if n in (750, hi) or n == first:
+            examples[str(n)] = power
+    sensitivity = [_power(100, _logistic(d), positive) for d in (.05, .1, .2)]
+    return dict(test=test, expected=100/inclusion, inclusion=inclusion, cap=hi,
+                capped_power=capped(hi), previous_power=capped(lo),
+                fixed_first=first, fixed_power=examples, sensitivity=sensitivity)
+
+
+def _correlated(hit):
+    """Recover the same 16 pattern masses by mixing local dependent responders."""
+    patterns = list(product((0, 1), repeat=4))
+    q = [prod(p if h else 1-p for h, p in zip(row, hit)) for row in patterns]
+
+    def means(mass):
+        return [fsum(v*row[j] for row, v in zip(patterns, mass)) for j in range(4)]
+
+    def contrast(mass):
+        return fsum(log(p/(1-p)) for p in means(mass))
+
+    components, weights, roots = [], [], []
+    for j in range(4):
+        # Attribute each pattern equally to its misses, or to all if perfect.
+        piece = [v/4 if all(row) else v*(1-row[j])/row.count(0)
+                 for row, v in zip(patterns, q)]
+        mass = fsum(piece)
+        other = [v/mass for v in piece]
+
+        def mix(t):
+            return [(1-t)*x + t*y for x, y in zip(q, other)]
+
+        if not contrast(other) < 0 < contrast(q):
+            raise ArithmeticError("failed to bracket local mixture")
+        left, right = 0., 1.
+        for _ in range(60):
+            mid = (left+right)/2
+            if contrast(mix(mid)) > 0:
+                left = mid
+            else:
+                right = mid
+        components.append(mix(mid))
+        weights.append(mass/mid)
+        roots.append(mid)
+    weights = [w/fsum(weights) for w in weights]
+    combined = [fsum(w*z for w, z in zip(weights, column)) for column in zip(*components)]
+    lower = [fsum(w*max(0., 2*p-1) for w, p in zip(weights, column))
+             for column in zip(*(means(c) for c in components))]
+    return dict(weights=weights, roots=roots, local_error=max(abs(contrast(c)) for c in components),
+                max_error=max(abs(x-y) for x, y in zip(q, combined)),
+                repeat_lower=lower, repeat_upper=hit, repeat_target=[p*p for p in hit])
+
+
+def repeated():
+    """Synthetic distinguishability under stable types with independent resets."""
+    row = DESIGNS["twelve_one"][0]
+    z = _check(*row)
+    if window_vector(row[0], row[1], z, 3):
+        raise ArithmeticError("expected exact three-step cancellation")
+    a, b = [2*fsum(.4*v*.6**k for v, k in zip(z, _ages(s))) for s in row[:2]]
+    d = acosh(sinh(a)/tanh(b/2) - cosh(a))
+    types = [[a, a+sign*d, -a, -a+sign*d] for sign in (-1, 1)]
+    true = list(map(_logistic, (a, b, -a, -b)))
+    x, y = true[:2]
+    hit = [x, 1-y, x, 1-y]
+    right, wrong = prod(hit), prod(1-p for p in hit)
+    repeat = fsum((1-p)**2 for p in hit)/4
+    return dict(logits=[a, b, -a, -b], target=true, local_logits=types,
+                mixture=[fsum(map(_logistic, pair))/2 for pair in zip(*types)],
+                repeat=_power(1500, .25, repeat, lower=True),
+                opposite=_power(365000, .5, (1+(x-y)**2)/2),
+                three=_power(6250, .5, (1+right-wrong)/2),
+                four=_four_cells(right+wrong, right/(right+wrong)),
+                dependent=_correlated(hit))
 
 
 def study():
@@ -254,7 +398,7 @@ def study():
         if report["minimum"] != bound[key]:
             raise ArithmeticError("attainable lower bound and endpoint upper bound differ")
     designs["ten_twelve"] = verify(_EXTRA)
-    return dict(designs=designs, limits=limits, mixture=_mixture(),
+    return dict(designs=designs, limits=limits, mixture=_mixture(), repeated=repeated(),
                 scope="Matched outcomes at every step, alpha in [0.2,0.8]. "
                       "Optimality covers at most two pairs at the specified length, "
                       "with a common linear scale for conditional logits.")

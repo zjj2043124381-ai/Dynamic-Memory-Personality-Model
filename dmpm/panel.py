@@ -6,6 +6,7 @@ are mean natural-log losses. No future window ever changes a fitted model.
 
 from collections import Counter
 from fractions import Fraction
+from functools import lru_cache
 from itertools import combinations, combinations_with_replacement, product
 from math import comb, exp, factorial, fsum, log, prod
 from statistics import fmean
@@ -437,6 +438,210 @@ def _robust_recontact(scenarios, segments, reveals, joints, results):
     }
 
 
+def _partition_limit(groups, value, *, private=False):
+    """Max correlated-scenario mass for at most m messages.
+
+    A refinement only expands the sets of safely decidable outcomes. Under
+    the no-singleton condition, groups larger than three can always be split
+    into pairs and triples when bounding the best attainable score.
+    """
+    n = len(groups)
+
+    @lru_cache(None)
+    def score(mask):
+        subset = tuple(e for i, g in enumerate(groups) if mask & (1 << i) for e in g)
+        return value(subset)
+
+    @lru_cache(None)
+    def solve(mask, budget):
+        if mask == 0:
+            return 0
+        if not budget:
+            return -1
+        bit = mask & -mask
+        rest = mask ^ bit
+        best = -1
+        if private:
+            choices = [1 << j for j in range(n) if rest & (1 << j)]
+            parts = choices + [u | v for u, v in combinations(choices, 2)]
+        else:
+            parts, part = [], rest
+            while True:
+                parts.append(part)
+                if not part:
+                    break
+                part = (part-1) & rest
+        for part in parts:
+            tail = solve(rest ^ part, budget-1)
+            if tail >= 0:
+                best = max(best, score(bit | part) + tail)
+        return best
+
+    if private:
+        return solve((1 << n)-1, n//2)
+    return [solve((1 << n)-1, m) for m in range(1, 9)]
+
+
+def _shared_summary(record, segments, scenarios, mass, reveals, result):
+    """Both planner and judge lose the first raw answer, keeping one code.
+
+    Any claim must hold for EVERY first answer represented by the observed
+    message. The chosen second segment itself does not narrow this set.
+    All probabilities below use a common denominator per scenario.
+    """
+    den = (256, 6**8, 512)
+    factor = tuple(result[s]["denominator"]//d for s, d in zip(scenarios, den))
+    oracle = tuple(max(result[s]["adaptive_mass_by_first"].values())//f
+                   for s, f in zip(scenarios, factor))
+
+    def add(rows):
+        return tuple(map(sum, zip(*rows)))
+
+    def regret(row):
+        return max(Fraction(a-b, d) for a, b, d in zip(oracle, row, den))
+
+    def weighted(row):
+        return 14*row[1] + 3645*row[2]
+
+    counts, maxima, pair_loss, supports = {}, {}, {}, {}
+    private_limits = {}
+    paths = 0
+    for first in segments:
+        actions = tuple(j for j in segments if j != first)
+        wins, weight = {}, {}
+        for a in reveals(first):
+            s = "".join(map(str, a.values()))
+            wins[s], weight[s] = {}, {}
+            for j in actions:
+                accepted, joint = set(), {}
+                for t, b in enumerate(reveals(j)):
+                    visible = {**a, **b}
+                    row = list(record)
+                    for i, y in visible.items():
+                        row[i] = str(y)
+                    lo, hi = _bounds(row)
+                    if hi <= 0:
+                        raise ArithmeticError("this example assumes no negative verdicts")
+                    paths += 1
+                    if lo > 0:
+                        accepted.add(t)
+                    joint[t] = tuple(mass(visible, h)//f for h, f in zip(scenarios, factor))
+                wins[s][j] = frozenset(accepted)
+                weight[s][j] = joint
+
+        def value(group, j):
+            agreed = frozenset.intersection(*(wins[s][j] for s in group))
+            if not agreed:
+                return (0, 0, 0)
+            return add(weight[s][j][t] for s in group for t in agreed)
+
+        signatures, equivalent = {}, {}
+        for s in wins:
+            signature = tuple(wins[s][j] for j in actions)
+            c = tuple(tuple(v[2] for v in weight[s][j].values()) for j in actions)
+            signatures.setdefault(signature, []).append(s)
+            equivalent.setdefault((signature, c), []).append(s)
+        counts[first] = len(signatures)
+        # For a C-only upper bound, identical rows may be moved together
+        # to their highest-scoring existing group without shrinking its wins.
+        def best_c(group):
+            return max(value(group, j)[2] for j in actions)
+
+        maxima[first] = _partition_limit(list(equivalent.values()), best_c)
+
+        def support(group):
+            return max(weighted(value(group, j)) for j in actions)
+
+        supports[first] = sum(support([s]) for s in wins)
+        if first in ("D1", "D2"):
+            private_limits[first] = _partition_limit([[s] for s in wins], best_c, private=True)
+            reps = [v[0] for v in equivalent.values()]
+            if len(reps) != 10:
+                raise ArithmeticError("ten separate representatives required")
+            pair_loss[first] = min(support([x])+support([y])-support([x, y])
+                                   for x, y in combinations(reps, 2))
+        else:
+            private_limits[first] = sum(best_c([s]) for s in wins)
+        if first != "D1":
+            continue
+
+        d = {s: len(wins[s]["D2"]) for s in wins}
+        faithful = sum(best_c(g) for g in signatures.values())
+        if (len(set(d.values())) != counts[first]
+                or any(len({d[s] for s in g}) != 1 for g in signatures.values())):
+            raise ArithmeticError("d is not sufficient to identify the decision rule")
+        private_groups = {
+            "C2": ("0000 0011 0110", "0001 0100", "0101 0111"),
+            "D2": ("0010 1000 1010", "1001 1100", "1011 1110", "1101 1111"),
+        }
+        groups = [(g.split(), j) for j, gs in private_groups.items() for g in gs]
+        if (sorted(s for g, _ in groups for s in g) != sorted(wins)
+                or min(len(g) for g, _ in groups) < 2):
+            raise ArithmeticError("invalid no-singleton code")
+        private_row = add(value(g, j) for g, j in groups)
+
+        def rule(s, m):
+            level, bit = d[s], s[0]
+            if m >= 5 and level == 15:
+                return 15, "D2"
+            if m >= 8 and level == 11:
+                return 11, "C2"
+            if m >= 2 and level >= 10:
+                return 10, "D2"
+            if m >= 3 and level == 5:
+                return 5, "D2" if m >= 6 and bit == "1" else "C2"
+            if m >= 7 and level == 3:
+                return 3, "D2"
+            return (1 if m >= 4 and level else 0), "C2"
+
+        rows = []
+        for m in range(1, 9):
+            code = {}
+            for s in wins:
+                code.setdefault(rule(s, m), []).append(s)
+            if len(code) != m:
+                raise ArithmeticError("unexpected number of messages")
+            rows.append(add(value(g, j) for (_, j), g in code.items()))
+
+        mixed = []
+        for m, p in ((9, Fraction(541, 5832)), (10, Fraction(7879, 49572))):
+            code = {}
+            for s in wins:
+                bit = "0" if m == 9 and d[s] == 1 else s[0]
+                code.setdefault((d[s], bit), []).append(s)
+            if len(code) != m:
+                raise ArithmeticError("invalid two-endpoint code")
+            endpoints = []
+            for switch in ("C2", "B2"):
+                endpoints.append(add(
+                    value(g, switch if token == (11, "0") else ("C2" if token[1] == "0" else "D2"))
+                    for token, g in code.items()))
+            avg = [(1-p)*a+p*b for a, b in zip(*endpoints)]
+            mixed.append(dict(states=m, coin=str(p), endpoints=list(map(list, endpoints)),
+                              singles=sum(len(g) == 1 for g in code.values()),
+                              risk=str(regret(avg))))
+
+    # Independent certificates: a single scenario suffices for m <= 8;
+    # for m=9,10 take a supporting linear combination of two scenarios.
+    upper = list(map(max, zip(*maxima.values())))
+    risks = [Fraction(oracle[2]-v, den[2]) for v in upper]
+    nine = max(v-pair_loss.get(k, 0) for k, v in supports.items())
+    for plan, w in zip(mixed, (nine, max(supports.values()))):
+        lower = Fraction(weighted(oracle)-w, weighted(den))
+        if lower != Fraction(plan["risk"]):
+            raise ArithmeticError("message support certificate failed")
+    privacy = max(private_limits.values())
+    if (risks != list(map(regret, rows))
+            or regret(private_row) != Fraction(oracle[2]-privacy, den[2])):
+        raise ArithmeticError("correlated-scenario bound not attained")
+    return dict(paths=paths, verdict_states=counts, d=d, oracle=list(oracle), denominators=list(den),
+                plans=list(map(list, rows)), c_bounds=maxima, risks=list(map(str, risks)), supports=supports,
+                pair_loss=pair_loss, mixed=mixed, faithful_seven_c=faithful,
+                no_singleton=dict(code={k: list(v) for k, v in private_groups.items()},
+                                  row=list(private_row), bound=privacy,
+                                  risk=str(regret(private_row))))
+
+
 def _recontact():
     record = "".join(_RECORDED)
     unknown = {i for i, ch in enumerate(record) if ch in "TD"}
@@ -502,6 +707,7 @@ def _recontact():
     return dict(
         recorded=list(_RECORDED), shared=.6, personal=list(_PERSONAL),
         bounds=list(_bounds(record)), scenarios=result,
+        shared_summary=_shared_summary(record, segments, scenarios, mass, reveals, result),
         robust=_robust_recontact(scenarios, segments, reveals, joints, result),
         meaning="Two distinct segments recovered exactly. Strict sign on all 32 "
                 "planned answers. T=timeout, D=dropout. Fair independent bits unless "

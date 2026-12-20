@@ -235,6 +235,79 @@ class ClockTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify(rows, weights)
 
+    def test_local_strategies_can_match_all_four_marginals(self):
+        item = self.report["longer_histories"]["repeated"]
+        self.assertEqual(item["logits"], [.37632, .1152, -.37632, -.1152])
+        for a, b, c, d in item["local_logits"]:
+            self.assertAlmostEqual(a-b-c+d, 0.)
+        for u, v in zip(item["mixture"], item["target"]):
+            self.assertAlmostEqual(u, v, places=13)
+
+    def test_exact_binomial_selection_and_tails(self):
+        from dmpm.windows import _mass, _power
+        from math import comb
+        for p in (0., .18, .5, 1.):
+            for k, q in enumerate(_mass(25, p)):
+                self.assertAlmostEqual(q, comb(25, k)*p**k*(1-p)**(25-k))
+        for bad in ((-1, .5), (1.5, .5), (5, -1.), (5, float("nan"))):
+            with self.assertRaises(ValueError):
+                _mass(*bad)
+        self.assertEqual(_power(3, .5, .6)["threshold"], 4)
+        self.assertEqual(_power(3, .5, .3, lower=True)["threshold"], -1)
+        r = self.report["longer_histories"]["repeated"]
+        for key, cutoff, power in (("repeat", 347, .8004219572),
+                                   ("opposite", 182998, .8008027105),
+                                   ("three", 3191, .8036333324)):
+            row = r[key]
+            self.assertEqual(row["threshold"], cutoff)
+            self.assertLessEqual(row["size"], .05)
+            self.assertAlmostEqual(row["power"], power, places=8)
+
+    def test_partial_measurement_uses_the_same_pattern_contrast(self):
+        from itertools import product
+        from math import prod
+        item = self.report["longer_histories"]["repeated"]
+        target = (1, 0, 0, 1)
+        triple = duplicate = 0.
+        for row in product((0, 1), repeat=4):
+            prob = prod(p if b else 1-p for b, p in zip(row, item["target"]))
+            signs = [1 if bit == h else -1 for bit, h in zip(row, target)]
+            for j in range(4):
+                left = signs[:j] + signs[j+1:]
+                triple += prob*(sum(left)+3*prod(left))/24
+                if row[j] != target[j]:
+                    p = item["target"][j]
+                    duplicate += prob*(p if row[j] else 1-p)/4
+        self.assertAlmostEqual((1+triple)/2, item["three"]["rate"])
+        self.assertAlmostEqual(duplicate, item["repeat"]["rate"])
+
+    def test_fixed_recruitment_and_informative_count_differ(self):
+        r = self.report["longer_histories"]["repeated"]["four"]
+        self.assertEqual(r["test"]["threshold"], 59)
+        self.assertAlmostEqual(r["expected"], 803.85071265)
+        self.assertEqual(r["cap"], 977)
+        self.assertLess(r["previous_power"], .8)
+        self.assertGreaterEqual(r["capped_power"], .8)
+        self.assertEqual(r["fixed_first"], 814)
+        self.assertAlmostEqual(r["fixed_power"]["814"], .800279211)
+        self.assertAlmostEqual(r["fixed_power"]["750"], .768099916)
+        self.assertEqual([s["threshold"] for s in r["sensitivity"]], [60, 62, 64])
+        self.assertLess(r["sensitivity"][1]["power"], .61)
+        from dmpm.windows import _four_cells
+        for x, q in ((.2, .5), (0., .7)):
+            with self.assertRaises(ValueError):
+                _four_cells(x, q)
+
+    def test_dependent_errors_recover_all_patterns(self):
+        r = self.report["longer_histories"]["repeated"]["dependent"]
+        self.assertAlmostEqual(sum(r["weights"]), 1.)
+        self.assertTrue(all(0 < w < 1 for w in r["weights"] + r["roots"]))
+        self.assertLess(r["local_error"], 1e-12)
+        self.assertLess(r["max_error"], 1e-12)
+        for lo, mid, hi in zip(r["repeat_lower"], r["repeat_target"], r["repeat_upper"]):
+            self.assertLess(lo, mid)
+            self.assertLess(mid, hi)
+
     def test_marginalization_does_not_preserve_logit_cancellation(self):
         item = self.report["longer_histories"]["mixture"]
         self.assertEqual(item["conditional"], [0., 0.])

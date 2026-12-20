@@ -237,6 +237,83 @@ class PanelTests(unittest.TestCase):
         self.assertEqual(F(item["fixed_start_post_coin"]), risks["first"])
         self.assertEqual(item["partitions_checked"], 2+8+2+3*2**15)
 
+    def test_summary_signatures_independent_integer_audit(self):
+        from itertools import product
+        report = self.result["recontact"]
+        audit = report["shared_summary"]
+        record = "".join(report["recorded"])
+        seg = {f"{name}{k+1}": [i for i in range(8*j+4*k, 8*j+4*k+4)
+                                if record[i] in "TD"]
+               for j, name in enumerate("ABCD") for k in (0, 1) if j}
+        decisions = {}
+        count = 0
+        for first, indices in seg.items():
+            seen = set()
+            for s in product("01", repeat=len(indices)):
+                sig = []
+                for second, extra in seg.items():
+                    if second == first:
+                        continue
+                    accepts = []
+                    for t in product("01", repeat=len(extra)):
+                        x = sum(y == "1" for i, y in zip(indices+extra, s+t) if i%2 == 0)
+                        y = sum(y == "0" for i, y in zip(indices+extra, s+t) if i%2 == 1)
+                        yes = 8**(7+x)*7**(8+y) > 2**(40+y)*3**(7+x)
+                        row = list(record)
+                        for i, v in zip(indices+extra, s+t):
+                            row[i] = v
+                        lo, hi = panel._bounds(row)
+                        self.assertEqual(yes, lo > 0)
+                        self.assertGreater(hi, 0.)
+                        accepts.append(yes)
+                        count += 1
+                    if first == "D1" and second == "D2":
+                        self.assertEqual(audit["d"]["".join(s)], sum(accepts))
+                        decisions["".join(s)] = accepts[0]
+                    sig.extend(accepts)
+                seen.add(tuple(sig))
+            self.assertEqual(len(seen), audit["verdict_states"][first])
+        self.assertEqual(count, audit["paths"])
+        self.assertEqual(count, 2344)
+        self.assertTrue(decisions["1000"])
+        self.assertFalse(decisions["1100"])
+
+    def test_verdict_and_choice_require_different_information(self):
+        from fractions import Fraction as F
+        report = self.result["recontact"]
+        s = report["shared_summary"]
+        self.assertEqual(list(s["verdict_states"].values()), [2, 3, 2, 7, 7, 7])
+        self.assertEqual(s["faithful_seven_c"], 184)
+        self.assertEqual(s["c_bounds"]["D1"], [0, 106, 156, 166, 175, 181, 186, 190])
+        self.assertEqual(s["c_bounds"]["D2"], s["c_bounds"]["D1"])
+        self.assertEqual(s["plans"][6][2], 186)
+        self.assertEqual(list(map(F, s["risks"][1:3])), [F(88,512), F(38,512)])
+        self.assertEqual(s["pair_loss"], {"D1": 3645, "D2": 3645})
+        self.assertEqual(max(s["supports"].values()), 808504)
+        nine, ten = s["mixed"]
+        for plan in (nine, ten):
+            p = F(plan["coin"])
+            rows = plan["endpoints"]
+            losses = [F(a-((1-p)*u+p*v), d) for a, d, u, v in zip(
+                s["oracle"], s["denominators"], *rows)]
+            self.assertEqual(losses[1], losses[2])
+            self.assertEqual(max(losses), F(plan["risk"]))
+        self.assertEqual(F(nine["risk"]), F(6703,1492992))
+        self.assertGreater(F(nine["risk"]), F(ten["risk"]))
+        self.assertEqual(ten["risk"], report["robust"]["messages"]["three_messages"])
+        self.assertEqual(ten["singles"], 6)
+
+    def test_no_singleton_code_is_attainable(self):
+        from fractions import Fraction as F
+        item = self.result["recontact"]["shared_summary"]["no_singleton"]
+        groups = [g.split() for gs in item["code"].values() for g in gs]
+        self.assertEqual(len(groups), 7)
+        self.assertGreaterEqual(min(map(len, groups)), 2)
+        self.assertEqual(sorted(int(s, 2) for g in groups for s in g), list(range(16)))
+        self.assertEqual(item["row"], [82, 6366, 179])
+        self.assertEqual(item["bound"], 179)
+        self.assertEqual(F(item["risk"]), F(15,512))
+
     def test_small_code_coins_equalize_binding_constraints(self):
         from fractions import Fraction as F
         item = self.result["recontact"]["robust"]["messages"]
