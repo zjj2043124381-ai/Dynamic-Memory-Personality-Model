@@ -329,11 +329,8 @@ def _calibration(y, logits, ids, draws=1999, seed=824039):
     """Keep first-block fits fixed. Resample whole people within their held-out folds."""
     n = len(y)
     groups = [np.flatnonzero(ids == i) for i in np.unique(ids)]
-    rng = np.random.default_rng(seed)
     weights = np.ones((draws+1, n))
-    for group in groups:
-        size = len(group)
-        weights[1:, group] = rng.multinomial(size, np.full(size, 1/size), size=draws)
+    weights[1:] = _counts(ids, draws, seed)
     names = ("single", "q")
     models = {}
     curves = {}
@@ -400,6 +397,214 @@ def _calibration(y, logits, ids, draws=1999, seed=824039):
                             bounds="optimistic scores using test labels, never prospective"))
 
 
+def _track(loss, flip):
+    """Two running predictors. Mix before scoring, update only after the outcome."""
+    if not 0 <= flip <= .5:
+        raise ValueError("switch probability must lie between 0 and 1/2")
+    n, t = loss.shape[1:]
+    scores = np.empty((n, t))
+    second = np.empty((n, t))
+    prior = np.full((2, n), -np.log(2.))
+    for j in range(t):
+        second[:, j] = np.exp(prior[1])
+        joint = prior-loss[:, :, j]
+        if flip == .5:
+            scores[:, j] = -np.logaddexp(*joint)
+            continue
+        # Normalize in relative coordinates so unlikely answers cannot erase the odds.
+        difference = joint[0]-joint[1]
+        scores[:, j] = -np.logaddexp(*joint)
+        posterior = -np.logaddexp(0., np.stack((-difference, difference)))
+        if flip:
+            prior = np.logaddexp(np.log1p(-flip)+posterior, np.log(flip)+posterior[::-1])
+        else:
+            prior = posterior
+    return scores, second
+
+
+def _hindsight(loss):
+    """Test labels select one convex weight per person. No prospective use."""
+    relative = np.exp(loss.min(axis=0)-loss)
+    first, second = relative
+    lo, hi = np.zeros(len(first)), np.ones(len(first))
+    for _ in range(48):
+        w = (lo+hi)*.5
+        grad = ((second-first)/(first*(1-w[:, None])+second*w[:, None])).sum(axis=1)
+        lo = np.where(grad > 0, w, lo)
+        hi = np.where(grad < 0, w, hi)
+        flat = grad == 0
+        lo[flat] = hi[flat] = w[flat]
+    w = (lo+hi)*.5
+    w[lo == 0] = 0.
+    w[hi == 1] = 1.
+    w[np.all(first == second, axis=1)] = .5
+    with np.errstate(divide="ignore"):
+        curve = -np.logaddexp(np.log1p(-w[:, None])-loss[0], np.log(w[:, None])-loss[1])
+    return curve, w
+
+
+def _ordering(loss, primary, flip, draws, seed):
+    """Move pairs of already scored predictions, never raw choices or features."""
+    reverse = _track(loss[:, :, ::-1], flip)[0]
+    rng = np.random.default_rng(seed)
+    n, t = primary.shape
+    shuffled = []
+    for start in range(0, draws, 20):
+        chunk = min(20, draws-start)
+        order = rng.permuted(np.broadcast_to(np.arange(t), (chunk, n, t)), axis=-1)
+        paired = np.take_along_axis(loss[:, None], order[None], axis=3)
+        values = _track(paired.reshape(2, -1, t), flip)[0].reshape(chunk, n, t)
+        shuffled.extend((values.mean(axis=(1, 2))-primary.mean()).tolist())
+    return dict(
+        draws=draws, seed=seed,
+        max_total_reversal_error=float(np.max(abs(reverse.sum(axis=1)-primary.sum(axis=1)))),
+        shuffled_minus_actual=float(np.mean(shuffled)),
+        central_range=np.quantile(shuffled, [.025, .975]).tolist(),
+    )
+
+
+def _online_scores(loss):
+    single, q = loss
+    models = dict(single=single, q=q)
+    movement = {}
+    for key, flip in (("equal", .5), ("posterior", 0.), ("rare", 1/72),
+                      ("switch", 1/24), ("frequent", 1/8)):
+        curve, w = _track(loss, flip)
+        models[key] = curve
+        movement[key] = dict(flip=flip, mean_q_weight=float(w.mean()),
+                             mean_absolute_step=float(np.abs(np.diff(w, axis=1)).mean()))
+    primary = models["switch"]
+    models["anchored"] = _track(np.stack((primary, q)), 0.)[0]
+    models["anchored_static"] = _track(np.stack((models["posterior"], q)), 0.)[0]
+    models["fixed_75"] = -np.logaddexp(np.log(.25)-single, np.log(.75)-q)
+    return models, movement
+
+
+def _counts(ids, draws, seed):
+    """Keep all copies in their original folds, preserving both blocks."""
+    rng = np.random.default_rng(seed)
+    weights = np.empty((draws, len(ids)), dtype=int)
+    for fold in np.unique(ids):
+        group = np.flatnonzero(ids == fold)
+        m = len(group)
+        weights[:, group] = rng.multinomial(m, np.full(m, 1./m), size=draws)
+    return weights
+
+
+def _online(y, logits, ids, draws=1999, seed=924039, shuffles=499):
+    """Sequential mixtures of the two personal forecasts retained in calibration."""
+    n = len(y)
+    weights = _counts(ids, draws, seed).astype(float)
+    loss = np.logaddexp(0., (1.-2.*y)*logits)
+    models, movement = _online_scores(loss)
+    q, primary = models["q"], models["switch"]
+    oracle, opt = _hindsight(loss)
+    better = primary.sum(axis=1) < oracle.sum(axis=1)-1e-10
+
+    def contrast(left, right):
+        change = (left-right).mean(axis=1)
+        return dict(mean=float(change.mean()), median=float(np.median(change)),
+                    positive=int((change > 1e-12).sum()), tied=int((abs(change) <= 1e-12).sum()),
+                    bottom_decile=float(np.sort(change)[:(n+9)//10].mean()),
+                    interval=np.quantile((weights@change)/n, [.025, .975]).tolist())
+
+    summary = {}
+    for key, x in models.items():
+        extra = (x-q).cumsum(axis=1)
+        summary[key] = dict(
+            log_loss=float(x.mean()), brier=float((np.expm1(-x)**2).mean()),
+            vs_q=contrast(q, x), early=float((q-x)[:, :24].mean()),
+            late=float((q-x)[:, 24:].mean()), max_prefix_extra=float(extra.max(initial=0.)),
+            **movement.get(key, {}))
+    return dict(
+        people=n, seed=seed, draws=draws, models=summary,
+        switch_gains={k: contrast(models[k], primary) for k in ("posterior", "equal")},
+        anchored_gains={k: contrast(models[k], models["anchored"])
+                        for k in ("anchored_static", "fixed_75", "switch")},
+        test_label_oracle=dict(loss=float(oracle.mean()), only_q=int((opt == 1).sum()),
+                               only_single=int((opt == 0).sum()),
+                               switch_better=int(better.sum())),
+        order=_ordering(loss, primary, 1/24, shuffles, seed+100000),
+        design="Fixed block-one fits. Positive gains favor the evaluated model. "
+               "Equal initial weights. Flip after observing the current action, never restart "
+               "the underlying histories. Anchored mixes the entire switch and Q sequences. "
+               "Intervals resample people within folds. Shuffled scores are diagnostics only.",
+    )
+
+
+def _refit_logits(train, future, outcomes, ids):
+    """Refit only the two candidates needed for the online comparisons."""
+    from .clocks import _grid_fits, _adapt_columns
+
+    logits = np.empty((2, *outcomes.shape))
+    selected = np.empty((2, FOLDS), dtype=int)
+    for fold in range(FOLDS):
+        use = ids != fold
+        for row, name in enumerate(("single", "q")):
+            cols = b._PERSONAL[name]
+            signal = np.take(train, cols, axis=2)
+            k, fitted = _grid_fits(train[use, :, :2], signal[use], outcomes[use])
+            selected[row, fold] = k
+            for i in np.flatnonzero(~use):
+                level, slope, j = _adapt_columns(train[i, :, :2], signal[i], outcomes[i],
+                                                  k, fitted[k])
+                logits[row, i] = (level + future[i, :, :2] @ slope[:2]
+                                  + future[i, :, cols[j]]*slope[-1])
+    return logits, selected
+
+
+def _online_gaps(y, logits):
+    scores, _ = _online_scores(np.logaddexp(0., (1.-2.*y)*logits))
+    pairs = (("q", "switch"), ("q", "posterior"), ("q", "anchored"),
+             ("q", "anchored_static"), ("posterior", "switch"),
+             ("anchored_static", "anchored"), ("fixed_75", "anchored"))
+    return {left+"_minus_"+right: (scores[left]-scores[right]).mean(axis=1)
+            for left, right in pairs}
+
+
+def _refit_sample(actions, rewards, ids, weights):
+    """Fit each resample without moving any copies between folds."""
+    draws = len(weights)
+    train, future = (np.stack(list(b._features(actions[:, j], rewards[:, j])), axis=1)
+                     for j in (0, 1))
+    outcomes = (actions[:, 0] == 2).astype(float)
+    y = actions[:, 1] == 2
+    initial, _ = _refit_logits(train, future, outcomes, ids)
+    original = _online_gaps(y, initial)
+    estimates = {k: np.empty(draws) for k in original}
+    hist = {k: np.zeros(len(b._PERSONAL[k]), dtype=int) for k in ("single", "q")}
+    for i, counts in enumerate(weights):
+        take = np.repeat(np.arange(len(ids)), counts)
+        logits, selected = _refit_logits(train[take], future[take], outcomes[take], ids[take])
+        for key, diff in _online_gaps(y[take], logits).items():
+            estimates[key][i] = diff.mean()
+        for key, grid in zip(hist, selected):
+            hist[key] += np.bincount(grid, minlength=len(hist[key]))
+    return original, estimates, hist
+
+
+def _refit_summary(weights, original, estimates, hist, seed):
+    report = {}
+    for key, values in estimates.items():
+        fixed = (weights @ original[key])/weights.shape[1]
+        report[key] = dict(mean=float(original[key].mean()),
+                           fixed=np.quantile(fixed, [.025, .975]).tolist(),
+                           refit=np.quantile(values, [.025, .975]).tolist(),
+                           opposite=int((values*fixed < 0).sum()))
+    return dict(draws=len(weights), seed=seed, comparisons=report,
+                fold_counts={key: totals.tolist() for key, totals in hist.items()},
+                design="Each copy keeps its two blocks and original fold. One new "
+                       "intercept and penalty per training copy. Five grid picks per draw.")
+
+
+def _online_refit(actions, rewards, draws, seed=924039):
+    """Same participants as the conditional bootstrap, now learning all slopes anew."""
+    ids = _folds(len(actions), SEED)
+    weights = _counts(ids, draws, seed)
+    sample = _refit_sample(actions, rewards, ids, weights)
+    return _refit_summary(weights, *sample, seed)
+
+
 def study(actions, rewards, *, seed=SEED, readout=False):
     """Aligned arrays (people, 2, 72), actions 1/2, observed rewards 1..99.
 
@@ -442,8 +647,11 @@ def study(actions, rewards, *, seed=SEED, readout=False):
                             if k != "zero_history_strong"},
             personal_gain_reduction={
                 k: _paired(reductions[k]-reductions["personal_" + k], ids) for k in _SCALES}))
+    logits = np.stack([_prediction_pair(a[:, 1], r[:, 1], locks["with_inertia"], name)[1]
+                       for name in ("single", "q")])
+    y = a[:, 1] == 2
+    result["online_gains"] = {k: float(v.mean()) for k, v in _online_gaps(y, logits).items()}
     if readout:
-        logits = np.stack([_prediction_pair(a[:, 1], r[:, 1], locks["with_inertia"], name)[1]
-                           for name in ("single", "q")])
-        result["calibration"] = _calibration(a[:, 1] == 2, logits, ids)
+        result["calibration"] = _calibration(y, logits, ids)
+        result["online"] = _online(y, logits, ids)
     return result

@@ -436,6 +436,7 @@ def _checks(actions, rewards):
             split_scores[f"{label}_personal_q_minus_personal_single"] = row["paired"][
                 "personal_single_minus_personal_q"]["log_loss"]["mean"] * -1
             split_scores[f"{label}_quarter_gain"] = mixture["primary"]["log_loss"]["gain"]
+        split_scores.update({"online_"+k: v for k, v in result["online_gains"].items()})
         summaries.append(dict(seed=seed, **split_scores))
     ranges = {k: [min(r[k] for r in summaries), max(r[k] for r in summaries)]
               for k in split_scores}
@@ -465,6 +466,9 @@ def public_study(source, draws=0, *, checks=False):
         report["bootstrap"] = _refit_intervals(actions, rewards, draws)
     if checks:
         report["checks"] = _checks(actions, rewards)
+        if draws:
+            from .transfer import _online_refit
+            report["checks"]["online_bootstrap"] = _online_refit(actions, rewards, draws)
     report.update(
         synthetic=False,
         source=dict(author="Valentin Wyart", year=2024, version=1,

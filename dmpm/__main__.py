@@ -501,6 +501,17 @@ def _print_bandit(report):
                   f"{rank['q_minus_single']:+.6f}")
         bound = calibration["test_label_lower_bounds"]["single"]["per_fold"]
         print(f"Single per-fold monotone bound (uses test labels) {bound['log_loss']:.6f}")
+        online = checks["transfer"]["first"]["online"]
+        print("Prequential choice forecasts | gain vs personal Q, before each block-2 answer")
+        for name, stats in online["models"].items():
+            delta = stats["vs_q"]
+            print(f"{name:16} gain {delta['mean']:+.6f}  improved {delta['positive']:3}  "
+                  f"lower tenth {delta['bottom_decile']:+.6f}")
+        if "online_bootstrap" in checks:
+            print("Within-fold resampling of participants with refitting")
+            for name, item in checks["online_bootstrap"]["comparisons"].items():
+                lo, hi = item["refit"]
+                print(f"{name:32} {item['mean']:+.6f}  [{lo:+.6f}, {hi:+.6f}]")
         print("New-person clocks | normalized trial loss minus selected-arm loss")
         for key in ("raw_50", "rms_40", "rms_50", "rms_60", "wide_50"):
             row = checks["matched"][key]

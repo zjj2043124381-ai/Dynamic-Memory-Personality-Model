@@ -363,7 +363,15 @@ class TransferTests(unittest.TestCase):
     def test_personal_readout_reproduces_uncalibrated_risk(self):
         report = tr.study(self.a, self.r, readout=True)
         observed = report.pop("calibration")
+        online = report.pop("online")
         self.assertEqual(report, self.report)
+        for name in ("single", "q"):
+            for key in ("log_loss", "brier"):
+                self.assertAlmostEqual(online["models"][name][key],
+                                       observed["models"][name]["raw"][key])
+        for name in ("posterior", "anchored", "switch", "anchored_static"):
+            self.assertAlmostEqual(online["models"][name]["vs_q"]["mean"],
+                                   report["online_gains"]["q_minus_"+name])
         for name in ("single", "q"):
             raw = observed["models"][name]["raw"]
             for metric, value in raw.items():
@@ -400,3 +408,127 @@ class TransferTests(unittest.TestCase):
                 self.assertEqual((check["tied_people"], check["changed_people"]), (1, 1))
                 self.assertEqual(check["gain"]["log_loss"]["mean"], 0.)
                 self.assertEqual(check["gain"]["brier"]["mean"], 0.)
+
+    def test_sequential_scores_are_exact_path_probabilities(self):
+        import itertools
+
+        rng = np.random.default_rng(13)
+        loss = -np.log(rng.uniform(.025, .975, (2, 3, 7)))
+        for flip in (0., 1/24, .5):
+            scores, weight = tr._track(loss, flip)
+            for i in range(3):
+                for t in range(1, 8):
+                    prob = 0.
+                    for path in itertools.product((0, 1), repeat=t):
+                        p = .5*np.exp(-loss[path[0], i, 0])
+                        for j in range(1, t):
+                            p *= (1-flip if path[j-1] == path[j] else flip)
+                            p *= np.exp(-loss[path[j], i, j])
+                        prob += p
+                    self.assertAlmostEqual(np.exp(-scores[i, :t].sum()), prob, places=12)
+            np.testing.assert_allclose(weight[:, 0], .5)
+        for bad in (-1e-4, .50001, np.nan):
+            with self.assertRaises(ValueError):
+                tr._track(loss, bad)
+
+    def test_forecast_weight_precedes_current_action(self):
+        rng = np.random.default_rng(14)
+        p = rng.uniform(.01, .99, (2, 3, 9))
+        original, weight = tr._track(-np.log(p), 1/24)
+        changed = p.copy()
+        changed[:, :, 4:] = 1.-p[:, :, 4:]
+        revised, after = tr._track(-np.log(changed), 1/24)
+        np.testing.assert_array_equal(weight[:, :5], after[:, :5])
+        np.testing.assert_array_equal(original[:, :4], revised[:, :4])
+        np.testing.assert_allclose(np.exp(-original[:, 4])+np.exp(-revised[:, 4]), 1.)
+        self.assertGreater(float(np.max(abs(weight[:, 5]-after[:, 5]))), 1.e-3)
+
+    def test_cumulative_protection_and_probability_mixing(self):
+        rng = np.random.default_rng(15)
+        loss = -np.log(rng.uniform(.0001, .999, (2, 7, 52)))
+        curves, _ = tr._online_scores(loss)
+        single, q = loss.cumsum(axis=2)
+        for label, base, mass in (("posterior", single, .5),
+                                  ("anchored_static", single, .75),
+                                  ("anchored", curves["switch"].cumsum(axis=1), .5)):
+            cumulative = curves[label].cumsum(axis=1)
+            expected = -np.logaddexp(np.log(1-mass)-base, np.log(mass)-q)
+            np.testing.assert_allclose(cumulative, expected, atol=1.e-12)
+            self.assertLessEqual(np.max(cumulative-q), -np.log(mass)+1.e-12)
+        # Whole-sequence protection preserves who beats Q, including unfavorable cases.
+        before = curves["switch"].sum(axis=1) < q[:, -1]
+        after = curves["anchored"].sum(axis=1) < q[:, -1]
+        np.testing.assert_array_equal(before, after)
+        self.assertGreater(np.max(abs(curves["fixed_75"]-curves["anchored_static"])), .01)
+
+    def test_symmetry_of_score_reversal_has_a_limited_scope(self):
+        rng = np.random.default_rng(16)
+        data = -np.log(rng.uniform(.02, .98, (2, 9, 12)))
+        natural = tr._track(data, 1/24)[0].sum(axis=1)
+        reverse = tr._track(data[:, :, ::-1], 1/24)[0].sum(axis=1)
+        permuted = tr._track(data[:, :, np.roll(np.arange(12), 2)], 1/24)[0].sum(axis=1)
+        np.testing.assert_allclose(natural, reverse, atol=1.e-12)
+        self.assertGreater(float(np.max(abs(permuted-natural))), .001)
+        self.assertTrue(np.isfinite(tr._track(data*1.e6, 1/24)[0]).all())
+
+    def test_hindsight_weight_has_endpoints_mixtures_and_ties(self):
+        first = np.array([[.8, .8], [.2, .2], [.8, .2], [.7, .3]])
+        second = np.array([[.2, .2], [.8, .8], [.2, .8], [.7, .3]])
+        x = -np.log(np.stack((first, second)))
+        curve, weight = tr._hindsight(x)
+        np.testing.assert_allclose(weight, [0., 1., .5, .5], atol=1.e-12)
+        np.testing.assert_allclose(np.exp(-curve[2]), .5)
+        # It is a lower bound only among *fixed* per-trial mixtures.
+        for w in np.linspace(0., 1., 101):
+            loss = -np.log(first*(1-w)+second*w)
+            self.assertTrue((loss.sum(axis=1) >= curve.sum(axis=1)-1.e-12).all())
+
+    def test_reduced_two_model_refit_matches_the_full_protocol(self):
+        copies = np.arange(len(self.a))
+        i, j = np.flatnonzero(self.ids == 0)[:2]
+        copies[i] = j
+        a, r = self.a[copies], self.r[copies]
+        ids = self.ids[copies]
+        self.assertTrue(np.array_equal(ids, self.ids))
+        locks = tr._freeze(a[:, 0], r[:, 0], ids)[0]["with_inertia"]
+        logits = np.stack([tr._prediction_pair(a[:, 1], r[:, 1], locks, key)[1]
+                           for key in ("single", "q")])
+        train, test = (np.stack(list(b._features(a[:, k], r[:, k])), axis=1)
+                       for k in (0, 1))
+        reduced, grid = tr._refit_logits(train, test, (a[:, 0] == 2).astype(float), ids)
+        np.testing.assert_allclose(reduced, logits, atol=1.e-10)
+        np.testing.assert_allclose(reduced[:, i], reduced[:, j])
+        _, other = tr._refit_logits(train, test*7., (a[:, 0] == 2).astype(float), ids)
+        np.testing.assert_array_equal(grid, other)
+
+    def test_paired_refit_reuses_counts_and_matches_fixed_intervals(self):
+        weights = tr._counts(self.ids, 5, 924039)
+        for group in np.unique(self.ids):
+            mask = self.ids == group
+            np.testing.assert_array_equal(weights[:, mask].sum(axis=1), mask.sum())
+        logits = np.stack([tr._prediction_pair(self.a[:, 1], self.r[:, 1],
+                           self.locks["with_inertia"], name)[1] for name in ("single", "q")])
+        online = tr._online(self.a[:, 1] == 2, logits, self.ids, draws=5, shuffles=9)
+        bootstrap = tr._online_refit(self.a, self.r, 5)
+        self.assertEqual(bootstrap, tr._online_refit(self.a, self.r, 5))
+        self.assertLess(online["order"]["max_total_reversal_error"], 1.e-10)
+        for counts in bootstrap["fold_counts"].values():
+            self.assertEqual(sum(counts), 5*tr.FOLDS)
+        for name in ("switch", "anchored", "anchored_static", "posterior"):
+            result = bootstrap["comparisons"]["q_minus_"+name]
+            fixed = online["models"][name]["vs_q"]
+            np.testing.assert_allclose(result["fixed"], fixed["interval"], atol=1.e-10)
+            self.assertAlmostEqual(result["mean"], fixed["mean"])
+        json.dumps([online, bootstrap], allow_nan=False)
+
+    def test_online_bootstrap_requires_both_switches(self):
+        with patch.object(b, "load_public", return_value=(self.a, self.r)), \
+                patch.object(b, "_checks", side_effect=lambda *args: {}), \
+                patch.object(b, "_refit_intervals", return_value={}), \
+                patch.object(tr, "_online_refit", return_value={"draws": 5}) as fit:
+            b.public_study(None, 5)
+            b.public_study(None, checks=True)
+            fit.assert_not_called()
+            report = b.public_study(None, 5, checks=True)
+            fit.assert_called_once_with(self.a, self.r, 5)
+            self.assertEqual(report["checks"]["online_bootstrap"], {"draws": 5})
