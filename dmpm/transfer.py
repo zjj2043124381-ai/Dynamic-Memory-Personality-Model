@@ -245,7 +245,162 @@ def _probability_mixture(actions, rewards, locks):
     })
 
 
-def study(actions, rewards, *, seed=SEED):
+# Positive inverse temperatures preserve the ordering of forecasts.
+_TEMPS = np.array(sorted(range(25, 201), key=lambda i: (abs(i-100), i)), float)/100
+_TEMPS.flags.writeable = False
+
+
+def _temperature_costs(logits, y):
+    """Per-person totals by inverse temperature, split at trial 24."""
+    z = (1.-2.*y)*logits
+    loss = np.logaddexp(0., z[:, :, None]*_TEMPS)
+    brier = np.expm1(-loss)**2
+    return tuple(np.stack([m[:, a:b].sum(axis=1) for m in (loss, brier)], axis=-1)
+                 for a, b in ((0, 24), (24, 72)))
+
+
+def _peer_scales(costs, weights):
+    """Separate each participant from every resampled copy of their own outcomes."""
+    diff = costs-costs[:, :1]
+    out = np.empty(weights.shape, dtype=int)
+    for start in range(0, len(weights), 64):
+        sl = slice(start, start+64)
+        part = weights[sl, :, None]*diff
+        remaining = np.zeros_like(part)
+        remaining[:, 1:] = np.cumsum(part[:, :-1], axis=1)
+        remaining[:, :-1] += np.cumsum(part[:, :0:-1], axis=1)[:, ::-1]
+        out[sl] = remaining.argmin(axis=2)
+    # If everybody else has zero multiplicity, keep the raw forecast.
+    out[weights.sum(axis=1, keepdims=True) == weights] = 0
+    return out
+
+
+def _pav_bound(logits, y):
+    """Test-label oracle. Pool exact ties first. No smoothing and no forecasts."""
+    _, inv, total = np.unique(logits.ravel(), return_inverse=True, return_counts=True)
+    ones = np.bincount(inv.ravel(), y.ravel()).astype(int)
+    pool = []
+    for a, b in zip(ones.tolist(), total.tolist()):
+        while pool and pool[-1][0]*b >= pool[-1][1]*a:
+            u, v = pool.pop()
+            a, b = a+u, b+v
+        pool.append((a, b))
+    # Endpoints are permitted only because this is an optimistic lower bound on loss.
+    ll = sum(k*np.log(n/k) for a, n in pool for k in (a, n-a) if k)
+    br = sum(a*(n-a)/n for a, n in pool)
+    return dict(levels=len(pool), log_loss=float(ll/y.size), brier=float(br/y.size))
+
+
+def _within_rank(y, logits, stratified, weights):
+    """AUC per person. Compare every pair once. Missing pairs do not count as ties."""
+    score = []
+    eligible = []
+    pairs = 0
+    for i, outcomes in enumerate(y):
+        hit = np.flatnonzero(outcomes)
+        miss = np.flatnonzero(~outcomes)
+        left, right = np.repeat(hit, len(miss)), np.tile(miss, len(hit))
+        if stratified:
+            previous = np.r_[-1, outcomes.astype(int)[:-1]]
+            keep = previous[left] == previous[right]
+            left, right = left[keep], right[keep]
+        if len(left):
+            pairs += len(left)
+            eligible.append(i)
+            d = logits[:, i, left]-logits[:, i, right]
+            score.append(((d > 0)+.5*(d == 0)).mean(axis=1))
+    if not eligible:
+        return dict(people=0, pairs=0)
+    value = np.asarray(score)
+    gap = value[:, 1]-value[:, 0]
+    out = dict(people=len(eligible), pairs=pairs, single=float(value[:, 0].mean()),
+               q=float(value[:, 1].mean()), q_minus_single=float(gap.mean()),
+               q_higher=int((gap > 0).sum()), tied=int((gap == 0).sum()))
+    if len(weights) > 1:
+        w = weights[1:, eligible]
+        w = w[w.sum(axis=1) > 0]
+        if len(w):
+            out.update(interval=np.quantile((w@gap)/w.sum(axis=1), [.025, .975]).tolist(),
+                       draws=len(w))
+    return out
+
+
+def _calibration(y, logits, ids, draws=1999, seed=824039):
+    """Keep first-block fits fixed. Resample whole people within their held-out folds."""
+    n = len(y)
+    groups = [np.flatnonzero(ids == i) for i in np.unique(ids)]
+    rng = np.random.default_rng(seed)
+    weights = np.ones((draws+1, n))
+    for group in groups:
+        size = len(group)
+        weights[1:, group] = rng.multinomial(size, np.full(size, 1/size), size=draws)
+    names = ("single", "q")
+    models = {}
+    curves = {}
+    people = {}
+    bounds_by_model = {}
+    grid = _TEMPS
+    for name, raw in zip(names, logits):
+        early, late = _temperature_costs(raw, y)
+        all_rows = early+late
+        totals, by_person, scales = {}, {}, {}
+
+        def save(key, take, table, length):
+            # Take is either a fixed choice per person or one choice per resample.
+            idx = np.arange(n)
+            picked = table[idx, take]/length
+            if picked.ndim == 2:
+                totals[key] = (weights@picked)/n
+                by_person[key] = picked
+            else:
+                totals[key] = np.einsum("di,dij->dj", weights, picked)/n
+                by_person[key] = picked[0]
+                take = take[0]
+            if key not in ("raw", "raw_late"):
+                scales[key] = np.quantile(grid[take], [0., .5, 1.]).tolist()
+
+        save("raw", 0, all_rows, 72)
+        save("raw_late", 0, late, 48)
+        for key, train, test, length in (("peers", all_rows, all_rows, 72),
+                                         ("peers_early", early, late, 48)):
+            take = np.empty(weights.shape, dtype=int)
+            for group in groups:
+                take[:, group] = _peer_scales(train[group, :, 0], weights[:, group])
+            save(key, take, test, length)
+        personal = (early[:, :, 0]+2*(grid-1)**2).argmin(axis=1)
+        save("self_early", personal, late, 48)
+        curves[name] = totals
+        people[name] = by_person
+        models[name] = dict(inverse_temperature_min_median_max=scales, **{
+            k: dict(log_loss=float(x[0, 0]), brier=float(x[0, 1])) for k, x in totals.items()})
+        bounds = [_pav_bound(raw[g], y[g]) for g in groups]
+        bounds_by_model[name] = dict(pooled=_pav_bound(raw, y), per_fold={
+            metric: float(sum(len(g)*b[metric] for g, b in zip(groups, bounds))/n)
+            for metric in b._METRICS})
+    comparisons = {}
+    for key in curves["single"]:
+        z = curves["single"][key]-curves["q"][key]
+        d = people["single"][key]-people["q"][key]
+        record = dict(log_loss=float(z[0, 0]), brier=float(z[0, 1]),
+                      q_better=int((d[:, 0] > 1e-12).sum()), ties=int((abs(d[:, 0]) <= 1e-12).sum()),
+                      median=float(np.median(d[:, 0])))
+        if draws:
+            record["interval"] = np.quantile(z[1:, 0], [.025, .975]).tolist()
+        comparisons[key] = record
+    return dict(people=n, refits=draws, seed=seed, models=models, single_minus_q=comparisons,
+                auc=_within_rank(y, logits, False, weights),
+                auc_same_previous=_within_rank(y, logits, True, weights),
+                test_label_lower_bounds=bounds_by_model,
+                design=dict(fixed="block-one fits and fold assignments",
+                            refit="within-fold resampling of people, reselect peer scales",
+                            scale="multiply logit by 0.25 to 2.00 by .01, nearest 1 first",
+                            peers="other held-out people, full block, exclude all own copies",
+                            early="fit scales on trials 1-24, score 25-72",
+                            self="own early trials, penalty 2*(scale-1)^2",
+                            bounds="optimistic scores using test labels, never prospective"))
+
+
+def study(actions, rewards, *, seed=SEED, readout=False):
     """Aligned arrays (people, 2, 72), actions 1/2, observed rewards 1..99.
 
     The input order fixes the subject permutation for each seed. Keep that order
@@ -262,7 +417,7 @@ def study(actions, rewards, *, seed=SEED):
     locks, folds = _freeze(a[:, 0], r[:, 0], ids)
     plain, adjusted = (_score(a[:, 1], r[:, 1], locks[k]) for k in _REGIMES)
     reductions = {k: plain[k]-adjusted[k] for k in _MODELS}
-    return dict(
+    result = dict(
         design=dict(people=len(a), folds=FOLDS, seed=seed, trials_per_block=72,
                     assignment="PCG64 permutation of aligned rows, five near-equal parts",
                     h_grid=list(b.GRID), alpha_grid=list(b.ALPHAS), ridge=1.,
@@ -287,3 +442,8 @@ def study(actions, rewards, *, seed=SEED):
                             if k != "zero_history_strong"},
             personal_gain_reduction={
                 k: _paired(reductions[k]-reductions["personal_" + k], ids) for k in _SCALES}))
+    if readout:
+        logits = np.stack([_prediction_pair(a[:, 1], r[:, 1], locks["with_inertia"], name)[1]
+                           for name in ("single", "q")])
+        result["calibration"] = _calibration(a[:, 1] == 2, logits, ids)
+    return result

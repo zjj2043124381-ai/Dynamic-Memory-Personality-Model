@@ -423,7 +423,7 @@ def _checks(actions, rewards):
                      for name, grid in (("original", ALPHAS), ("wide", wide))}
     summaries = []
     for seed in range(transfer.SEED, transfer.SEED + 10):
-        result = transfer.study(actions, rewards, seed=seed)
+        result = transfer.study(actions, rewards, seed=seed, readout=(seed == transfer.SEED))
         if not summaries:
             first = result
         split_scores = {}

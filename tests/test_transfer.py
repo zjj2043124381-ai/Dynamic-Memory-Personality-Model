@@ -305,6 +305,86 @@ class TransferTests(unittest.TestCase):
                 third = tr._prediction_pair(act, reward, [locks[i]], name)
                 np.testing.assert_array_equal(first[:, i, :33], third[:, 0, :33])
 
+    def test_peer_scale_excludes_own_duplicates(self):
+        loss = np.array([[0., 1e28, 1e29], [5., 0., 3.], [4., 2., 0.]])
+        weights = np.array([[1., 1., 1.], [3., 0., 0.], [1., 0., 2.]])
+        picked = tr._peer_scales(loss, weights)
+        np.testing.assert_array_equal(picked[:, 0], [1, 0, 2])
+        loss[0] = [1e29, 0., 1e28]
+        np.testing.assert_array_equal(tr._peer_scales(loss, weights)[:, 0], picked[:, 0])
+        self.assertEqual(tr._TEMPS[0], 1.)
+        self.assertLess(tr._TEMPS[1], tr._TEMPS[2])
+
+    def test_early_temperature_cannot_use_later_scores(self):
+        rng = np.random.default_rng(2132)
+        raw = rng.normal(size=(8, 72))
+        y = raw > 0
+        x = tr._temperature_costs(raw, y)
+        raw[:, 24:] *= -1000
+        z = tr._temperature_costs(raw, y)
+        np.testing.assert_array_equal(x[0], z[0])
+        self.assertTrue(np.isfinite(z[1]).all())
+        self.assertGreater(z[1][0, 0, 0], x[1][0, 0, 0])
+        np.testing.assert_allclose(z[1][:, 0, 0], np.logaddexp(
+            0, (1.-2*y[:, 24:])*raw[:, 24:]).sum(axis=1))
+
+    def test_optimistic_isotonic_bound_against_all_partitions(self):
+        from itertools import product
+        from math import log
+
+        z = np.array([-2., -1., -1., 2.])
+        for answers in product((0, 1), repeat=4):
+            target = np.array(answers)
+            fit = tr._pav_bound(z, target)
+            feasible = []
+            for first, last in product((0, 1), repeat=2):
+                parts = np.split(target, [j for j, keep in [(1, first), (3, last)] if keep])
+                p = [x.mean() for x in parts]
+                if p != sorted(p):
+                    continue
+                log_loss = sum(-log(q if y else 1-q) for x, q in zip(parts, p) for y in x)
+                sq = sum(((x-q)**2).sum() for x, q in zip(parts, p))
+                feasible.append((log_loss/4, sq/4))
+            for k, label in enumerate(("log_loss", "brier")):
+                self.assertAlmostEqual(fit[label], min(v[k] for v in feasible))
+        self.assertEqual(tr._pav_bound(z, np.array([0, 0, 1, 1]))["brier"], .125)
+
+    def test_person_auc_ties_and_pairs_without_both_choices(self):
+        y = np.array([[True, False, True, False], [True]*4])
+        scores = np.array([np.zeros((2, 4)), y.astype(float)])
+        w = np.array([[1., 1.], [1., 1.], [0., 2.]])
+        auc = tr._within_rank(y, scores, False, w)
+        self.assertEqual((auc["single"], auc["q"], auc["people"], auc["pairs"]), (.5, 1., 1, 4))
+        self.assertEqual(auc["draws"], 1)
+        self.assertEqual(tr._within_rank(y, scores, True, w), dict(people=0, pairs=0))
+        y[0] = [True, True, False, True]
+        self.assertEqual(tr._within_rank(y, scores, True, w)["pairs"], 1)
+
+    def test_personal_readout_reproduces_uncalibrated_risk(self):
+        report = tr.study(self.a, self.r, readout=True)
+        observed = report.pop("calibration")
+        self.assertEqual(report, self.report)
+        for name in ("single", "q"):
+            raw = observed["models"][name]["raw"]
+            for metric, value in raw.items():
+                self.assertAlmostEqual(value, report["with_inertia"]["models"][
+                    "personal_"+name][metric])
+                self.assertLessEqual(observed["test_label_lower_bounds"][name][
+                    "pooled"][metric], value+1e-13)
+        self.assertEqual(observed["refits"], 1999)
+        json.dumps(observed, allow_nan=False)
+
+    def test_unchanged_logits_on_every_scale(self):
+        y = np.tile([0, 1], (5, 36)).astype(bool)
+        z = np.zeros((2, 5, 72))
+        value = tr._calibration(y, z, np.arange(5), draws=13)
+        self.assertEqual(value, tr._calibration(y, z, np.arange(5), draws=13))
+        for item in value["single_minus_q"].values():
+            self.assertEqual(item["ties"], 5)
+            self.assertEqual(item["interval"], [0., 0.])
+        self.assertEqual(value["models"]["single"]["inverse_temperature_min_median_max"][
+            "peers"], [1., 1., 1.])
+
     def test_training_tie_can_invert_gain(self):
         a = np.tile([1, 1, 2, 2], (5, 2, 18))
         r = np.full_like(a, 99)

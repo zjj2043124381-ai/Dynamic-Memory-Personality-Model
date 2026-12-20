@@ -491,6 +491,16 @@ def _print_bandit(report):
         print("Same people split ten ways. Ranges are sensitivity checks, not intervals.")
         for name, values in checks["transfer"]["ranges"].items():
             print(f"{name:36} {values[0]:+.6f} to {values[1]:+.6f}")
+        calibration = checks["transfer"]["first"]["calibration"]
+        print("Positive logit rescaling | personal single minus personal Q")
+        for key, row in calibration["single_minus_q"].items():
+            print(f"{key:12} loss gap {row['log_loss']:+.6f}  Brier gap {row['brier']:+.6f}")
+        rank = calibration["auc_same_previous"]
+        if rank["people"]:
+            print(f"Same previous action | within-person Q minus single AUC "
+                  f"{rank['q_minus_single']:+.6f}")
+        bound = calibration["test_label_lower_bounds"]["single"]["per_fold"]
+        print(f"Single per-fold monotone bound (uses test labels) {bound['log_loss']:.6f}")
         print("New-person clocks | normalized trial loss minus selected-arm loss")
         for key in ("raw_50", "rms_40", "rms_50", "rms_60", "wide_50"):
             row = checks["matched"][key]
