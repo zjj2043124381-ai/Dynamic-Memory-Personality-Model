@@ -174,6 +174,29 @@ html { scroll-padding-top:12px }
 #splitLabels { display:flex; gap:4px 12px; flex-wrap:wrap; justify-content:space-between; font-size:14px; margin-bottom:18px }
 #limitNote,#budgetNote { margin:14px 0; border-left:3px solid var(--cool); background:var(--tint); padding:11px 14px; font-size:15px }
 #budgetPlot { display:block; width:100%; max-width:420px; margin:9px 0 15px }
+#feedback .results { gap:clamp(20px,5vw,64px) }
+#feedback .actions { gap:6px; margin:0 0 18px }
+#feedback .actions button { padding:6px 9px }
+#feedback .row { font-size:14px }
+#feedback input:disabled { opacity:.42 }
+#feedback #restoreWrite { border-color:transparent; background:transparent; margin-left:auto }
+#feedback .prefRow { margin:6px 0 }
+#feedback strong { font-size:17px }
+#stepRows { display:grid; gap:6px }
+.stepRow { display:grid; grid-template-columns:1.1fr repeat(12,1fr); gap:clamp(2px,.52vw,6px); align-items:center }
+.stepRow b,.stepRow span { font:600 14px/2 ui-monospace,monospace; text-align:center }
+.stepRow span { background:#e9ebe7; color:#536569; border-radius:4px }
+#stepRows .stepRow span.changed { background:var(--tint); color:var(--cool); box-shadow:inset 0 0 0 1px currentColor }
+#stepRows .stepRow + .stepRow span.changed { background:#fbe9db; color:#a24222 }
+.stepRow b,#firstPath { color:var(--cool) }
+.stepRow + .stepRow b,#secondPath { color:var(--warm) }
+#gapTitle { font-size:16px; margin:12px 0 }
+#writePath { display:block; width:100% }
+.feedbackPlot { position:relative; margin-top:17px }
+.axisTicks { position:absolute; inset:7.228916% 92% 17.469879% 0; display:flex; flex-direction:column; justify-content:space-between; text-align:right; font:clamp(10px,1.4vw,12px)/1 system-ui,sans-serif; color:var(--sub) }
+.axisTicks span:first-child { transform:translateY(-50%) }
+.axisTicks span:last-child { transform:translateY(50%) }
+#writeNote { margin-top:15px; background:var(--tint); border-left:3px solid var(--cool); padding:10px 13px; font-size:15px }
 </style>
 </head>
 <body>
@@ -194,7 +217,7 @@ html { scroll-padding-top:12px }
     <div class="kicker">DYNAMIC MEMORY · 记忆与预测</div>
     <h1>记忆会怎样改变下一次选择？</h1>
     <p>调整时间、提醒和记忆结构，观察同一段经历如何给出不同预测。下方可切换公开实验的计分条件，检验这些预测有多少依据。</p>
-    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a></div>
+    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#feedback">指定与自主 ↓</a><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a></div>
   </div>
   <section class="lab" aria-label="交互实验">
     <div class="switcher" role="group" aria-label="切换实验">
@@ -259,6 +282,48 @@ html { scroll-padding-top:12px }
     </div>
     <p>以上是人为设定的选择规律。它们可检验算法和解释边界，尚不能证明真人的人格、意识或神经机制。</p>
   </section>
+  <section class="human" id="feedback" aria-labelledby="feedbackTitle">
+    <div class="kicker">INTERVENTION · 合成实验</div>
+    <h2 id="feedbackTitle">这 12 次选择，是自己选的还是按指令做的？</h2>
+    <p class="copy">模型甲有一个自行变化的隐状态，每次选择都透露了一点信息。模型乙会把自己的选择写回记忆。自由选择时，两者对所有历史都给出同样的预报。指定前 12 步后，再让模型自己选第 13 步，会怎样？</p>
+    <div class="results">
+      <article class="evidenceBox">
+        <div class="actions" id="contrastButtons" role="group" aria-label="选择两段历史">
+          <button type="button">A 与 B</button>
+          <button type="button">C 与 D</button>
+          <button type="button">D 与 E</button>
+        </div>
+        <div id="stepRows" aria-label="两段二选记录"></div>
+        <p id="stepExplain" class="copy"></p>
+        <div class="feedbackPlot">
+          <div class="axisTicks" aria-hidden="true"><span>80%</span><span>50%</span><span>20%</span></div>
+          <svg role="img" aria-labelledby="writePathTitle" id="writePath" viewBox="0 0 400 166"></svg>
+        </div>
+        <div class="prefRow"><span id="firstPath"></span><span id="secondPath"></span></div>
+        <p class="copy">折线为模型乙每步后预报下一次选 1 的概率。竖轴从 20% 至 80%。每段都是五次选 1，七次选 0，切换五次，开头和结尾相同。</p>
+      </article>
+      <article class="evidenceBox">
+        <div class="actions" id="sourceButtons" role="group" aria-label="前十二步的来源">
+          <button type="button">自由选择</button>
+          <button type="button">指定输出</button>
+          <button type="button" id="restoreWrite">恢复初值 ↺</button>
+        </div>
+        <label class="row" for="persistence">一步后保留的比例<output for="persistence" id="persistValue"></output></label>
+        <input type="range" id="persistence" min="65" max="100" value="95" step="1">
+        <label class="row" for="writeStrength">指定动作的写入强度<output for="writeStrength" id="writeValue"></output></label>
+        <input type="range" id="writeStrength" min="0" max="100" value="100" step="1">
+        <div aria-live="polite">
+          <h3 id="gapTitle"></h3>
+          <div class="prefRow"><span>甲 · 隐状态</span><strong id="latentResult"></strong></div>
+          <div class="prefRow"><span>乙 · 写回记忆</span><strong id="writtenResult"></strong></div>
+          <div class="prefRow"><span>丙 · 五种固定策略混合</span><strong id="mixtureResult"></strong></div>
+          <p id="writeNote"></p>
+        </div>
+      </article>
+    </div>
+    <p class="copy">丙按初始指定条件构造，只预测指定 12 步后的选择。改变参数时丙的规则固定。要在真人中检验，还要区分按键、看见提示和自主决定的影响。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#feedback">假设、功效与反例 ↗</a></p>
+  </section>
+
   <section class="human" id="corrections" aria-labelledby="correctionTitle">
     <div class="kicker">CORRECTIONS · 模拟对话</div>
     <h2 id="correctionTitle">当事人改口以后，旧要求会重新生效吗？</h2>
@@ -917,6 +982,86 @@ drawState()
   for (const id of ["allowance","answerValue"]) $(id).addEventListener("input",showBound)
   showBound()
   showRisk()
+}
+{
+  const words={A:"010110000011",B:"000111000101",C:"010000110011",D:"000001110101",E:"000011100101"}
+  const contrasts=["AB","CD","DE"]
+  let index=0, forced=true
+  const rows=[...$("contrastButtons").children]
+  const sources=[...$("sourceButtons").children].slice(0,2)
+  function path(word,retain,strength) {
+    let state=0
+    const values=[.5]
+    for(const c of word){
+      const w=(c==="1" ? .6 : -.6)*strength
+      state=retain*(state+w)/(1+state*w)
+      values.push((1+.6*state)/2)
+    }
+    return values
+  }
+  const base=w=>path(words[w],.95,1)[12]
+  function mix(key){
+    const s=words[key]
+    return base("B")+(base("C")-base("B"))*Number(s[6])+
+      (base("A")-base("B"))*Number(s[1])*Number(s[3])+
+      (base("D")-base("C"))*Number(s[5])*Number(s[6])
+  }
+  const pp=g=>(Math.abs(g)<.0000001?"0.00":(g<0?"−":"+")+fmt(Math.abs(g)*100))+" 个百分点"
+  function drawWriting(){
+    rows.forEach((b,k)=>b.setAttribute("aria-pressed",String(k===index)))
+    sources.forEach((b,k)=>b.setAttribute("aria-pressed",String(k===Number(forced))))
+    const r=+$("persistence").value/100,g=forced?+$("writeStrength").value/100:1
+    const pair=contrasts[index].split("")
+    const series=pair.map(k=>path(words[k],r,g))
+    const row=pair.map((k,i)=>'<div class="stepRow"><b>'+k+'</b>'+[...words[k]].map((v,j)=>{
+      const changed=v!==words[pair[1-i]][j]
+      return '<span'+(changed?' class="changed"':'')+'>'+v+'</span>'
+    }).join("")+'</div>')
+    $("stepRows").innerHTML=row.join("")
+    set("stepExplain",index===2?"只改变第 5、8 步，最后四步不变。":"第 2、6、10、11 步不同。切换前两组，比较概率差的方向。")
+    set("persistValue",percent(r,0))
+    set("writeValue",forced?percent(g,0):"自由选择时全写入")
+    $("persistence").setAttribute("aria-valuetext",percent(r,0))
+    $("writeStrength").disabled=!forced
+    $("writeStrength").hidden=!forced
+    $("writeStrength").setAttribute("aria-valuetext",percent(g,0))
+    const lines=["#00766c","#bc502b"],x=k=>36+29*k,y=v=>12+125*(.8-v)/.6
+    const ticks=[.8,.5,.2].map(v=>'<path d="M36 '+y(v)+'h348" stroke="#cbd6d0" stroke-dasharray="3 3"/>')
+    const time=[0,3,6,9,12].map(t=>'<text x="'+x(t)+'" y="157" text-anchor="middle">'+(t===0?"开始":t+" 步")+'</text>')
+    const curves=series.map((s,i)=>{
+      const points=s.map((v,k)=>x(k)+","+y(v)).join(" ")
+      const marks=s.map((v,k)=>'<circle cx="'+x(k)+'" cy="'+y(v)+'" r="'+(k===12?4:2.2)+'" fill="'+lines[i]+'"/>').join("")
+      return '<polyline points="'+points+'" stroke="'+lines[i]+'" fill="none" stroke-width="2.5" '+(i?'stroke-dasharray="5 3"':'')+'/>'+marks
+    })
+    const last=series.map((s,i)=>pair[i]+" · "+percent(s[12]))
+    set("firstPath","实线 "+last[0])
+    set("secondPath","虚线 "+last[1])
+    $("writePath").innerHTML='<title id="writePathTitle">模型乙下一步选 1 的概率，'+last.join("，")+'</title>'+
+      '<g font-size="11.5" fill="#526266">'+ticks.join("")+time.join("")+'</g>'+curves.join("")
+    const delta=series[0][12]-series[1][12],fixed=mix(pair[0])-mix(pair[1])
+    set("gapTitle","第 13 步选 1 的概率差 · "+pair.join(" 减 "))
+    set("latentResult",pp(forced?0:delta))
+    set("writtenResult",pp(delta))
+    set("mixtureResult",forced?pp(fixed):"未设定")
+    let note
+    if(!forced)note="自由选择时，甲和乙对任意同一段记录都给出相同的条件概率。只看准确率，分不出两者。"
+    else if(g===0)note="指定动作都没有写入，乙失去对这两段历史的区分能力。"
+    else if(r===1)note="状态完全保留时，动作顺序不再改变乙的最终预报，只有各自的次数起作用。"
+    else if(index===2)note="丙所看的四个位置没有改变，给出相同预报。乙对两段历史的反应可以不同。"
+    else{
+      const forecast=k=>path(words[k],r,g)[12]
+      const a=forecast("A")-forecast("B"),b=forecast("C")-forecast("D")
+      note="乙在 A 减 B 时为"+pp(a)+"，C 减 D 时为"+pp(b)+"。"+(a*b< -1e-12?"两个方向相反。":"当前设置没有反转。")
+    }
+    set("writeNote",note)
+  }
+  rows.forEach((b,i)=>b.addEventListener("click",()=>{index=i;drawWriting()}))
+  sources.forEach((b,i)=>b.addEventListener("click",()=>{forced=!!i;drawWriting()}))
+  $("restoreWrite").addEventListener("click",()=>{
+    index=0;forced=true;$("persistence").value=95;$("writeStrength").value=100;drawWriting()
+  })
+  for(const name of ["persistence","writeStrength"])$(name).addEventListener("input",drawWriting)
+  drawWriting()
 }
 </script>
 </body>
