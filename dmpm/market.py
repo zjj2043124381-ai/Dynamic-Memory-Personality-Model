@@ -6,11 +6,12 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from zipfile import BadZipFile
 
 import numpy as np
 from scipy.special import expit
 
-from .negotiation import encode
+from .negotiation import encode, folds, read_release
 from .turns import ridge_fit
 
 
@@ -279,6 +280,183 @@ def study(parts, draws=0, checks=False):
     return result
 
 
+def language(rows, mode="neutral"):
+    """Both domains use (proposer, responder) role order. Quantities are never transferred."""
+    result = []
+    for row in rows:
+        h = [profile(row[-1], role, "neutral" if mode == "polarity" else mode)
+             for role in (0, 1)]
+        if mode == "polarity":
+            result.append([v[1]-v[2] for v in h])
+        else:
+            result.append(np.concatenate(h))
+    return np.asarray(result)
+
+
+def domains(casino, split, mode):
+    market = [*split[0], *split[2]]
+    ca = np.array([[1., sum(r[4])-4.5] for r in casino])
+    ma = np.array([[1., role, (min(rel, 2.)-1)*(2*role-1)] for _, role, rel, _, _ in market])
+    cy = np.array([r[2] for r in casino], float)
+    my = np.array([r[3] == "accept" for r in market], float)
+    speakers = np.asarray([r[:2] for r in casino])
+    _, speaker = np.unique(speakers.ravel(), return_inverse=True)
+    _, item = np.unique([r[0] for r in market], return_inverse=True)
+    fit = np.arange(len(market)) < len(split[0])
+    if np.intersect1d(item[fit], item[~fit]).size:
+        raise ValueError("listing in both market splits")
+    ca_data = ca, language(casino, mode), cy, list(folds(speakers))
+    ma_data = ma, language(market, mode), my, [(fit, ~fit)]
+    return ca_data, ma_data, speaker.reshape(speakers.shape), item
+
+
+def bridge(source, target, source_weight, target_weight, groups=None):
+    """Freeze the learned language vector. Re-estimate target offer terms on training rows only."""
+    sx, sh, sy, cuts = source
+    x, h, y, split = target
+    source_train = np.logical_or.reduce([i for i, _ in cuts])
+    fit = ridge_fit(np.column_stack((sx, sh))[source_train], sy[source_train, None],
+                    weight=source_weight[source_train])
+    beta = fit[sx.shape[1]:, 0]
+    offset = np.column_stack((np.zeros(len(x)), h@beta, np.roll(h, h.shape[1]//2, axis=1)@beta))
+    output = np.full((len(y), 4), np.nan)
+    wide = np.column_stack((x, h))
+    for tr, te in split:
+        if np.isfinite(output[te]).any() or np.any(tr & te):
+            raise ValueError("test reuse")
+        coeff = ridge_fit(x[tr], np.repeat(y[tr, None], 3, axis=1),
+                         weight=target_weight[tr], offset=offset[tr])
+        output[te, :3] = x[te]@coeff+offset[te]
+        local = ridge_fit(wide[tr], y[tr, None], weight=target_weight[tr])
+        output[te, 3] = (wide[te]@local).ravel()
+    test = np.logical_or.reduce([j for _, j in split])
+    v = output[test]
+    label = y[test, None]
+    if not np.isfinite(v).all():
+        raise RuntimeError("missing target prediction")
+    losses = np.logaddexp(0, v*(1-2*label))
+
+    def metrics(values):
+        return np.average(values, weights=target_weight[test], axis=0)
+
+    m = metrics(losses)
+    summary = dict(n=int(test.sum()), losses=m.tolist(),
+                   brier=metrics((expit(v)-label)**2).tolist(),
+                   gains=(m[[0, 2, 3]]-m[1]).tolist())
+    if groups is not None:
+        summary["strata"] = {}
+        for name, keep in groups.items():
+            mask = keep[test]
+            if mask.any():
+                loss = np.average(losses[mask], weights=target_weight[test][mask], axis=0)
+                summary["strata"][name] = dict(n=int(mask.sum()), accepted=int(label[mask].sum()),
+                                               losses=loss.tolist())
+    return summary
+
+
+def speaker_order(rows):
+    """Only messages strictly before the offer. A missing history gets its own indicator."""
+    summaries = []
+    for row in rows:
+        speech = row[-1]
+        a = sum(turn[0] == 0 for turn in speech)
+        b = len(speech)-a
+        last = speech[-1][0] if speech else -1
+        summaries.append([last, a, b])
+    return np.asarray(summaries)
+
+
+def align(data, order, how):
+    """Keep the same target controls. Change only the indexing of the two profiles."""
+    x, h, y, cuts = data
+    last, a, b = order.T
+    if how == "recency":
+        h = np.where((last == 1)[:, None], np.roll(h, h.shape[1]//2, axis=1), h)
+    elif how == "symmetric":
+        # Equal role coefficients, with the same L2 penalty in the symmetric subspace.
+        h = (h+np.roll(h, h.shape[1]//2, axis=1))/2
+    elif how != "role":
+        raise ValueError("unknown role mapping")
+    controls = np.column_stack((x, last == 1, last == -1, np.log1p(a), np.log1p(b)))
+    return controls, h, y, cuts
+
+
+def mappings(ca, ma, casino, market):
+    a, b = speaker_order(casino), speaker_order(market)
+    return {name: (align(ca, a, name), align(ma, b, name))
+            for name in ("role", "recency", "symmetric")}
+
+
+def order_gain(mapped, cw, mw, reverse=False):
+    """Same importance draws and same train/test controls for every alignment."""
+    losses = {}
+    for key, (ca, ma) in mapped.items():
+        score = bridge(ma, ca, mw, cw) if reverse else bridge(ca, ma, cw, mw)
+        losses[key] = score["losses"]
+    b = losses["recency"]
+    baselines = [b[0], losses["role"][1], losses["role"][2], losses["symmetric"][1]]
+    return np.asarray(baselines)-b[1]
+
+
+def role_check(ca, ma, casino, market, reverse=False):
+    if reverse:
+        ca, ma = ma, ca
+        casino, market = market, casino
+    sw, tw = np.ones(len(casino)), np.ones(len(market))
+    last, p, r = speaker_order(market).T
+    groups = dict(proposer=last == 0, responder=last == 1, silent=last == -1,
+                  both=(p > 0) & (r > 0), one=(p > 0) ^ (r > 0))
+    raw = bridge(ca, ma, sw, tw, groups)
+    audit = dict(strata=raw["strata"], unadjusted=raw["losses"])
+    for key, (s, t) in mappings(ca, ma, casino, market).items():
+        aligned = bridge(s, t, sw, tw, groups)
+        audit[key] = aligned["losses"]
+        if key == "recency":
+            audit["by_last"] = aligned["strata"]
+    return audit
+
+
+def perturb(values):
+    v = np.asarray(values)
+    return dict(draws=len(v), positive=(v > 0).sum(axis=0).tolist(),
+                span=np.quantile(v, [.025, .975], axis=0).T.tolist())
+
+
+def transfer(casino, split, draws=0):
+    """Keep CaSiNo people apart. Keep market train, validation and test listings apart."""
+    if type(draws) is not int or draws < 0 or draws == 1:
+        raise ValueError("reweight count must be zero or an integer above one")
+    results = {"models": ["offer", "transfer", "roles_swapped", "local"],
+               "gains": ["over_offer", "over_swapped", "over_local"],
+               "order_gains": ["over_controls", "over_roles", "over_swapped", "over_average"]}
+    ca, ma, who, item = domains(casino, split, "neutral")
+    for mode in ("polarity", "last", "neutral"):
+        s, t = (ca, ma) if mode == "neutral" else domains(casino, split, mode)[:2]
+        cw, mw = np.ones(len(who)), np.ones(len(item))
+        results[mode] = {"to_market": bridge(s, t, cw, mw), "to_casino": bridge(t, s, mw, cw)}
+
+    market = [*split[0], *split[2]]
+    roles = dict(to_market=role_check(ca, ma, casino, market),
+                 to_casino=role_check(ca, ma, casino, market, True))
+    results["roles"] = roles
+    if split[1]:
+        val = domains(casino, (split[0], [], split[1]), "neutral")[1]
+        results["validation"] = role_check(ca, val, casino, [*split[0], *split[1]])
+    if draws:
+        mapped = mappings(ca, ma, casino, market)
+        rng = np.random.default_rng(641804)
+        gains, checks = [], []
+        for _ in range(draws):
+            cw = rng.exponential(size=int(who.max())+1)[who].prod(axis=1)
+            mw = rng.exponential(size=int(item.max())+1)[item]
+            gains.append([bridge(ca, ma, cw, mw)["gains"], bridge(ma, ca, mw, cw)["gains"]])
+            checks.append([order_gain(mapped, cw, mw, r) for r in (False, True)])
+        for j, name in enumerate(("to_market", "to_casino")):
+            results["neutral"][name].update(perturb(np.asarray(gains)[:, j]))
+            roles[name]["order_check"] = perturb(np.asarray(checks)[:, j])
+    return results
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("train", type=Path)
@@ -286,11 +464,22 @@ def main():
     parser.add_argument("test", type=Path)
     parser.add_argument("--bootstrap", type=int, default=0)
     parser.add_argument("--checks", action="store_true", help="run exploratory controls")
+    parser.add_argument("--transfer", type=Path, help="also read ConvoKit casino-corpus.zip")
+    parser.add_argument("--reweight", type=int, help="person and item perturbations for transfer")
     args = parser.parse_args()
+    if args.transfer and (args.checks or args.bootstrap):
+        parser.error("use --reweight with transfer and run other checks separately")
+    if not args.transfer and args.reweight is not None:
+        parser.error("--reweight requires --transfer")
     try:
         inputs = release((args.train, args.validation, args.test))
-        print(json.dumps(study(inputs, args.bootstrap, args.checks), indent=2, allow_nan=False))
-    except (ValueError, OSError, RuntimeError) as exc:
+        if args.transfer:
+            casino = read_release(args.transfer.read_bytes())
+            result = transfer(casino, isolate(inputs)[0], args.reweight or 0)
+        else:
+            result = study(inputs, args.bootstrap, args.checks)
+        print(json.dumps(result, indent=2, allow_nan=False))
+    except (ValueError, OSError, RuntimeError, BadZipFile) as exc:
         parser.error(str(exc))
 
 

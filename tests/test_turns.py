@@ -281,6 +281,31 @@ class TurnTests(unittest.TestCase):
             t.ridge_fit(x*2, y)
         np.testing.assert_equal(t.ridge_fit(x, y), 0)
 
+    def test_weights_and_offsets(self):
+        x = np.column_stack((np.ones(6), np.arange(6)-2.5))
+        y = np.array([[1, 0], [0, 0], [0, 1], [0, 1], [1, 0], [1, 0]], float)
+        w = np.array([1, 4, 2, 1, 1, 3])
+        offset = np.arange(y.size).reshape(y.shape)/9
+        one = t.ridge_fit(x, y, weight=w, offset=offset)
+        two = t.ridge_fit(x, y, weight=w*13, offset=offset + np.array([.24, -1.1]))
+        np.testing.assert_allclose(one-two, [[.24, -1.1], [0, 0]], atol=1e-8)
+        # The row weights sum to 2n. Duplicating rows thus also doubles the penalty.
+        idx = np.repeat(np.arange(len(y)), w)
+        np.testing.assert_allclose(one, t.ridge_fit(x[idx], y[idx], ridge=2., offset=offset[idx]))
+        for j in range(2):
+            ref = t.ridge_fit(x, y[:, [j]], weight=w, offset=offset[:, [j]])
+            np.testing.assert_allclose(one[:, [j]], ref, atol=1e-10)
+
+    def test_invalid_offsets_and_weights(self):
+        x = np.ones((4, 1))
+        y = np.arange(4)[:, None] % 2
+        for w in ([1, 0, 1, 1], [1, -1, 1, 1], [1, np.nan, 1, 1], [1, 1, 1], x):
+            with self.assertRaisesRegex(ValueError, "weights"):
+                t.ridge_fit(x, y, weight=w)
+        for shift in (0., x.ravel(), np.hstack([x, x]), x*np.inf):
+            with self.assertRaisesRegex(ValueError, "logit"):
+                t.ridge_fit(x, y, offset=shift)
+
 
 if __name__ == "__main__":
     unittest.main()

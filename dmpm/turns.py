@@ -310,7 +310,7 @@ def narrow_features(d, feature):
                             h[:, 11]-h[:, 12]))
 
 
-def ridge_fit(x, targets, ridge=1.):
+def ridge_fit(x, targets, ridge=1., *, weight=None, offset=None):
     """Vectorized Newton steps. One independent fit per column of binary labels."""
     targets = np.asarray(targets, float)
     if (x.ndim != 2 or x.shape[1] < 1 or targets.ndim != 2 or len(x) != len(targets)
@@ -319,18 +319,37 @@ def ridge_fit(x, targets, ridge=1.):
             or not np.isfinite(x).all() or not np.isin(targets, [0, 1]).all()
             or np.any(np.ptp(targets, axis=0) == 0)):
         raise ValueError("check intercept, ridge, inputs and both labels for every fit")
+    if weight is not None:
+        weight = np.asarray(weight, float)
+        if weight.shape != (len(x),) or not np.isfinite(weight).all() or np.any(weight <= 0):
+            raise ValueError("expected positive row weights")
+        weight = weight[:, None]/weight.mean()
+    else:
+        weight = 1.
+    fixed = offset is not None
+    if fixed:
+        offset = np.asarray(offset, float)
+        if offset.shape != targets.shape or not np.isfinite(offset).all():
+            raise ValueError("expected one fixed logit per label")
+    else:
+        offset = 0.
     dim = x.shape[1]
     b = np.zeros((dim, targets.shape[1]))
+    if fixed:
+        b[0] = -np.mean(weight*offset, axis=0)
     outer = (x[:, :, None]*x[:, None, :]).reshape(len(x), dim*dim)
     penalty = np.diag([0.] + [ridge]*(dim-1))
     for _ in range(40):
-        p = expit(x@b)
-        g = x.T@(p-targets)+penalty@b
+        p = expit(x@b+offset)
+        g = x.T@(weight*(p-targets))+penalty@b
         if np.max(abs(g)) < 1e-8:
             return b
-        hess = ((p*(1-p)).T@outer).reshape(-1, dim, dim)+penalty
+        hess = ((weight*p*(1-p)).T@outer).reshape(-1, dim, dim)+penalty
         delta = np.linalg.solve(hess, g.T[..., None])[..., 0].T
-        b -= delta/np.maximum(1., np.max(np.abs(delta), axis=0)/2)
+        # With a fixed external score, bound the change in each fitted logit.
+        # Clipping only coefficient steps can alternate between saturated solutions.
+        change = x@delta if fixed else delta
+        b -= delta/np.maximum(1., np.max(np.abs(change), axis=0)/2)
     raise RuntimeError("narrow fit did not converge")
 
 

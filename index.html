@@ -150,6 +150,18 @@ html { scroll-padding-top:12px }
 #oldVote { color:var(--warm); font:650 22px/1.4 ui-monospace,monospace }
 #preferenceReading { font-size:15px; color:var(--ink); padding:11px 14px; border-left:3px solid var(--cool); background:var(--tint) }
 @media(max-width:480px) { #preferencePanel { padding:14px } #entryType button { padding:5px 7px } }
+#transfer .actions { gap:5px; margin:14px 0 }
+#transfer .actions button { padding:5px 9px }
+#transfer .results { gap:clamp(26px,5vw,68px) }
+.lossRow { display:grid; grid-template-columns:7em minmax(22px,1fr) 5.3em; gap:8px; align-items:center; margin:12px 0; font-size:14px }
+.lossRow strong { text-align:right; font:600 14px/1.35 ui-monospace,monospace }
+.lossRow i { display:block; height:10px; border-radius:4px; background:#e1e7e2 }
+.lossRow i b { display:block; height:100%; border-radius:4px; background:var(--cool) }
+#gainBars .lossRow i b { background:var(--warm) }
+#gainBars .lossRow { grid-template-columns:7em minmax(40px,1fr) 4em }
+#orderReading,#mixReading { margin-top:13px; border-left:3px solid var(--cool); background:var(--tint); padding:11px 14px; font-size:15px }
+#mixReading { border-color:var(--warm); background:#f9efe7; margin-bottom:12px }
+@media(max-width:410px) { #transfer .lossRow { font-size:13px; gap:4px } }
 </style>
 </head>
 <body>
@@ -170,7 +182,7 @@ html { scroll-padding-top:12px }
     <div class="kicker">DYNAMIC MEMORY · 记忆与预测</div>
     <h1>记忆会怎样改变下一次选择？</h1>
     <p>调整时间、提醒和记忆结构，观察同一段经历如何给出不同预测。下方可切换公开实验的计分条件，检验这些预测有多少依据。</p>
-    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a></div>
+    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a></div>
   </div>
   <section class="lab" aria-label="交互实验">
     <div class="switcher" role="group" aria-label="切换实验">
@@ -304,6 +316,46 @@ html { scroll-padding-top:12px }
       </article>
     </div>
     <p class="copy">两栏改变的条件不同，数值不可直接比较。资料来自 <a href="https://aclanthology.org/2021.naacl-main.254/">Chawla 等（2021）的 CaSiNo</a>，按 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 使用。本页仅展示自行复算的汇总。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#human-dialogue">查看隔离和换人对照 ↗</a></p>
+  </section>
+  <section id="transfer" class="human" aria-labelledby="transferTitle">
+    <div class="kicker">TRANSFER · 跨任务检验</div>
+    <h2 id="transferTitle">学会了读懂露营协商，也能读懂商品议价吗？</h2>
+    <p class="copy">保留在一组对话中学到的语言系数，换一个任务预测对方是否接受。目标训练集仍用来估计接受率和报价的影响。以下比较使用同样的十类表达，快慢两种权重各占一半。</p>
+    <div class="results">
+      <article class="evidenceBox">
+        <h3>切换迁移方向和控制条件</h3>
+        <div class="actions" id="transferTarget" role="group" aria-label="预测哪个任务">
+          <button type="button">露营 → 商品</button>
+          <button type="button">商品 → 露营</button>
+        </div>
+        <div class="actions" id="transferSet" role="group" aria-label="模型可用的背景信息">
+          <button type="button">只控制提议</button>
+          <button type="button">再控制末轮和发言次数</button>
+        </div>
+        <div aria-live="polite">
+          <p id="transferN" class="copy"></p>
+          <div id="lossBars"></div>
+          <p id="orderReading"></p>
+        </div>
+        <p class="copy">对数损失，单位 nat/场，越低越好。各行从 0 到 0.30。原角色按提议者和回应者对齐，按先后则按最后发言者和另一人对齐。自训从目标任务重新学习两人的词类系数。</p>
+      </article>
+      <article class="evidenceBox">
+        <h3>商品议价中，没有人说话的场次贡献了多少？</h3>
+        <p class="copy">固定为从露营到商品、只控制提议、按原角色迁移。把 507 场按报价前谁说过话分开。切换下面的范围，只改变计分样本，保持训练结果不变。</p>
+        <div id="gainBars"></div>
+        <div class="actions" id="mixSelect" role="group" aria-label="商品计分样本">
+          <button type="button">全部</button>
+          <button type="button">至少一人说话</button>
+          <button type="button">两人都说话</button>
+        </div>
+        <div aria-live="polite">
+          <div class="prefRow"><span id="mixCount"></span><strong id="mixEffect"></strong></div>
+          <p id="mixReading"></p>
+        </div>
+        <p class="copy">增益为仅提议损失减按原角色迁移损失。无发言时语言向量是零，预测的差异来自重新估计的接受率与价格系数。只控制提议时，两个方向的原角色迁移增益在 999 次重赋权中的中央 95% 范围均跨零。</p>
+      </article>
+    </div>
+    <p class="copy">数据来自 <a href="https://aclanthology.org/2021.naacl-main.254/">Chawla 等（2021）</a>和 <a href="https://aclanthology.org/D18-1256/">He 等（2018）</a>。露营协商要求轮流发言，正式提议前最后发言的总是回应者。两套数据无法完全区分发言顺序与任务规则的影响。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#transfer-text">查看分组、验证集和扰动范围 ↗</a></p>
   </section>
   <section class="human" id="choices" aria-labelledby="evidenceTitle">
     <div class="kicker">HUMAN CHOICES · 公开数据复算</div>
@@ -712,6 +764,45 @@ drawState()
   }))
   for (const id of ["copies","elapsed","maskOld"]) $(id).addEventListener("input",showRequest)
   showRequest()
+}
+{
+  // Source slopes stay fixed. All background terms are fitted in the target training set.
+  const loss=[[[0.260891051,0.2459090088,0.2231893061,0.2157245366],[0.2312843652,0.2325936352,0.2131162544,0.2171088955,0.2181453025,0.2138352643]],[[0.27573374,0.2699969832,0.2542563322,0.265980761],[0.2758716209,0.2679862748,0.2508572148,0.2517016023,0.2560896355,0.266098313]]]
+  const groups=[[12,0.4236241962],[11,-0.0061296037],[484,0.0053302287]]
+  const targets=[...$("transferTarget").children], modes=[...$("transferSet").children], sets=[...$("mixSelect").children]
+  let domain=0, adjusted=0, scope=0
+  const pick=(buttons,n)=>buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===n)))
+  const row=(key,num,w)=>'<div class="lossRow"><span>'+key+'</span><i aria-hidden="true"><b style="width:'+(100*w)+'%"></b></i><strong>'+num+'</strong></div>'
+  function drawTransfer(){
+    pick(targets,domain)
+    pick(modes,adjusted)
+    const values=loss[domain][adjusted]
+    const labels=adjusted?["无语言","原角色迁移","交换角色","按先后","双方平均","原角色自训"]:["仅提议","原角色迁移","交换角色","原角色自训"]
+    set("transferN",domain?"在露营的 1,016 场中检验，每场隔离双方。":"在商品的 507 场中检验，商品与训练集隔离。")
+    $("lossBars").innerHTML=values.map((v,i)=>row(labels[i],fmt(v,6),v/.30)).join("")
+    const g=values[0]-values[1], best=values[1]-values[2]
+    set("orderReading",adjusted
+      ?"按先后对齐比按原角色低 "+fmt(values[1]-values[3],6)+"，但相对交换角色仍高 "+fmt(values[3]-values[2],6)+"。没有证据表明某种对齐总能胜出。"
+      :"原角色迁移比仅提议低 "+fmt(g,6)+"，交换两位说话人的角色后又低了 "+fmt(best,6)+"。角色相同未必意味着语言作用相同。")
+  }
+  function showMix(){
+    pick(sets,scope)
+    const [n,gain]=groups.slice(scope).reduce(([n,g],[k,v])=>[n+k,g+k*v],[0,0])
+    set("mixCount",n+" 场 · 增益（nat/场）")
+    set("mixEffect","+"+fmt(gain/n,6))
+    set("mixReading",[
+      "报价前无人发言的 12 场仅占 2.4%，却贡献了总改善的 66.9%。",
+      "剔除这 12 场后，平均改善降至原来的约三分之一。",
+      "再剔除只有一方说话的 11 场，增益略有回升。这个筛选不能估计开口说话的因果效应。"
+    ][scope])
+  }
+  const subtotal=groups.reduce((s,[n,g])=>s+n*g,0)
+  $("gainBars").innerHTML=row("占总场次",percent(groups[0][0]/507,1),groups[0][0]/507)+row("占总改善",percent(groups[0][0]*groups[0][1]/subtotal,1),groups[0][0]*groups[0][1]/subtotal)
+  targets.forEach((b,i)=>b.addEventListener("click",()=>{domain=i;drawTransfer()}))
+  modes.forEach((b,i)=>b.addEventListener("click",()=>{adjusted=i;drawTransfer()}))
+  sets.forEach((b,i)=>b.addEventListener("click",()=>{scope=i;showMix()}))
+  drawTransfer()
+  showMix()
 }
 </script>
 </body>
