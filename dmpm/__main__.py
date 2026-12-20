@@ -372,6 +372,28 @@ def _print_panel(report):
 
 
 def _print_states(report):
+    if "long_to_week" in report:
+        print("Cross-study extraversion | train on one early sample, test on the other")
+        for name in ("long_to_week", "week_to_long"):
+            result = report[name]
+            gain = result["gains"]["recent-both"]["mean"]
+            lo, hi = result["refit"]["interval"]
+            print(f"{name}  {result['people']} people  {result['predictions']} reports  "
+                  f"recent minus both {gain:+.6f} [{lo:+.6f}, {hi:+.6f}]")
+        print("Different rating scales. Each gain uses the target scale.")
+        return
+    if "early_rule" in report:
+        print("Six-day extraversion | mean squared error per person")
+        for name in ("early_rule", "ten_or_more"):
+            group = report[name]
+            if group is None:
+                continue
+            item = group["rolling"]
+            print(f"{name}  {group['people']} people  {item['records']} reports  "
+                  f"mean {item['mse']['mean']:.6f}  personal {item['mse']['personal']:.6f}  "
+                  f"mean minus personal {item['gain']['personal']['mean']:+.6f}")
+        print("The ten-or-more screen depends on later participation.")
+        return
     print("OpenESM 0021 | self-reported states | mean squared error per person")
     print(f"{report['people']} people · {report['records']} reports before eligibility")
     print("Dimension              n     average  personal  blend     average - personal [95%]")
@@ -503,7 +525,8 @@ def main() -> None:
     study.add_argument("--bandit", metavar="ZIP", help="Wyart v1 archive (requires NumPy and SciPy)")
     study.add_argument("--design", action="store_true", help="recover curve families (requires NumPy)")
     study.add_argument("--dissociation", action="store_true", help="cross time with intervening events")
-    study.add_argument("--states", metavar="TSV", help="openESM 0021 v2.0.0 personality states")
+    study.add_argument("--states", nargs="+", metavar="FILE",
+                       help="openESM 0021 TSV, set_E.csv, or TSV followed by CSV for transfer")
     study.add_argument("--savings", action="store_true", help="extrapolate published relearning curves")
     study.add_argument("--panel", action="store_true", help="fixed panel and exact finite histories")
     study.add_argument("--cue", action="store_true", help="run the 28-day forecast and cue study")
@@ -556,9 +579,17 @@ def main() -> None:
             parser.error(str(exc))
     elif args.states is not None:
         from .states import public_study
+        if len(args.states) > 2:
+            parser.error("--states accepts one file or the pair TSV CSV")
         try:
-            with open(args.states, "rb") as file:
-                report = public_study(file)
+            with open(args.states[0], "rb") as file:
+                if len(args.states) == 1:
+                    report = public_study(file)
+                else:
+                    with open(args.states[1], "rb") as second:
+                        report = public_study(file, second)
+        except ImportError:
+            parser.error("cross-study --states requires NumPy")
         except (OSError, ValueError) as exc:
             parser.error(str(exc))
     elif args.design:

@@ -99,6 +99,17 @@ python -B -m dmpm.replication decay_1 --bootstrap 1999
 python -B -m dmpm --states 0021_gundogdu_ts.tsv --json
 ```
 
+[六天外向性样本](PROTOCOL.md#six-days)使用独立的 0–100 量表。按相同档位，314 人、1,756 次后期评分，累计均值的均方误差 446.495385，个人衰减为 490.526757。两个人群都没有从逐人选档中获得平均改善。
+
+**能否从另一个人群学到更好的更新幅度？** 把上次自评、间隔和累计均值交给基线。再加入更早评分的衰减和每日相似时段信息。只在来源人群的早期记录估计系数。用于六天样本，均方误差从 447.970839 降到 440.168075。反向用于六周样本，从 1.122237 降到 1.116292。两个方向各做 1,999 次按人重抽和重拟合，区间都跨零。作息和测量日程也能产生周期。[查看完整对照](PROTOCOL.md#state-transfer)。
+
+从 [Rüegger 等（2020）的公开项目](https://osf.io/j93bs/)取 [set_E.csv](https://osf.io/download/yhcmx/)。每份表都能用标准库单独运行。双向迁移另需 NumPy。
+
+```sh
+python -B -m dmpm --states set_E.csv --json
+python -B -m dmpm --states 0021_gundogdu_ts.tsv set_E.csv --json
+```
+
 ### 模拟对话中，找回来源和读懂来源是两件事
 
 [RealPref](https://aclanthology.org/2026.findings-emnlp.2378/) 的 100 份模拟档案按档案分成 40 份开发、60 份留出。用问题检索整段用户历史，每题保留全部偏好和干扰。经验反馈条件下，开发集选了无衰减。留出 600 题，无衰减的 BM25 找回 **204 个**首位来源，固定 32 个历史块为半衰期时只找回 **77 个**。正确来源从未排在最后一块，数据的排列对“只选最近”不利。
@@ -151,7 +162,7 @@ python -B -m dmpm.dialogue --gaps Step4_4.jsonl
 | `--design` | 选时距、复拟合及混淆矩阵 | [design.py](dmpm/design.py) |
 | `--bandit ZIP` | 部分反馈与第 2 块预测、整人重抽 | [bandit.py](dmpm/bandit.py) |
 | `--bandit ZIP --checks` | 跨人校准、时钟分解、更早收益增量 | [transfer](dmpm/transfer.py) · [clocks](dmpm/clocks.py) · [older](dmpm/older.py) |
-| `--states TSV` | 按实际时间留出人格状态自评，比较个人均值、衰减和收缩 | [states.py](dmpm/states.py) |
+| `--states FILE [FILE]` | 单个样本按时间留出自评，依次传入六周 TSV 和六天 CSV 时做跨样本迁移 | [states.py](dmpm/states.py) |
 | `--savings` | 公开的四条重学曲线，留出最长时距并逐条剔除 | [savings.py](dmpm/savings.py) |
 
 日历实验的 `--people` 仅适用于单次运行且同时提供 `--json`。重复模拟时，输出保留第一轮的详细核查数据及跨轮汇总。`--panel`、`--savings` 是固定数据检验，不接受随机种子。完整命令与各个对照的方向见 [实验方案](PROTOCOL.md)。
@@ -175,7 +186,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 ## 研究进度与接续
 
-已完成合成反例、公开表格复算、公开选择行为、自评、模拟对话和真人协商分析。在 Wyart 的二选任务中，个人校准改善平均预测。但把同一批记录交给更强的 Q 学习对照后，单指数的优势消失。把每个选项最近一次的奖励单独交给两边后，更早事件的独立增量很小。切换题的差异会随奖励参照和学习率网格变号。换三个独立样本后单指数的平均损失低于 Q，但两者均未超过八项近期基线。在外向性自评上，累计均值优于逐人选时长的预测，说明个体化收益有任务边界。各项增益用未舍入损失计算。
+已完成合成反例、公开表格复算、公开选择行为、自评、模拟对话和真人协商分析。在 Wyart 的二选任务中，个人校准改善平均预测。但把同一批记录交给更强的 Q 学习对照后，单指数的优势消失。把每个选项最近一次的奖励单独交给两边后，更早事件的独立增量很小。切换题的差异会随奖励参照和学习率网格变号。换三个独立样本后单指数的平均损失低于 Q，但两者均未超过八项近期基线。两项外向性自评中，累计均值都优于逐人选时长。双向迁移有平均改善，但区间跨零。各项增益用未舍入损失计算。
 
 [十二步强制选择实验](PROTOCOL.md#distinguish)给出可直接复算的两对刺激，三步局部规则被抵消，四步规则仍能破坏抵消。合成补访任务也给出[决策者能保留的信息量与最坏代价](PROTOCOL.md#panel)。两项都是条件明确的设计研究。
 
@@ -186,8 +197,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 | 评价个人辅助 | 同时报告按事件等权、按人等权及活跃程度分层。对个人辅助优先看按人增益和受损人群 | 若仅高频事件改善，不概括为普遍的个人收益 |
 | 验证跨场先后 | 对有时间戳的真实行动，先纳入稳定倾向、最近一次与累计均值，再平衡间隔与选项长度，冻结任务、同意与撤回流程、参与者和话题留出。分开评价说出的偏好、实际选择及无提示的延迟表现 | 身份可辨只支持个人差异，不能据此推断稳定人格 |
 
-复现核查使用 Python 3.12 和数值依赖，234 项测试均通过。另在 Python 3.14 的纯标准库环境核查了 150 项，其余 84 项因缺少可选依赖跳过。对三个外部选择样本另用直接求和及 BFGS 核对，逐人损失最大差小于 3×10⁻¹¹。另用倒排表复核 60 份模拟档案的四项结果，逐档一致。核对过命令行错误输入、按人还原损失、递推与直接求和的一致性。五维自评的滚动和冻结均方误差另用独立递推核对，最大差 2.22×10⁻¹⁶。仓库保留实现、测试、研究方案和离线页。复现所用公开原档的地址、版本及校验方法见[实验方案](PROTOCOL.md)。
+复现核查使用 Python 3.12 和数值依赖，242 项测试均通过。另在 Python 3.14 的纯标准库环境核查了 155 项，其余 87 项因缺少可选依赖跳过。对三个外部选择样本另用直接求和及 BFGS 核对，逐人损失最大差小于 3×10⁻¹¹。另用倒排表复核 60 份模拟档案的四项结果，逐档一致。核对过命令行错误输入、按人还原损失、递推与直接求和的一致性。五维自评和六天外向性另用独立递推核对。迁移用增广最小二乘重算，均方误差最大差小于 1.1×10⁻¹¹。仓库保留实现、测试、研究方案和离线页。复现所用公开原档的地址、版本及校验方法见[实验方案](PROTOCOL.md)。
 
 ## 许可与数据
 
-项目原创代码按 [MIT](LICENSE) 开放。公开重学表的来源为 Jaap M. J. Murre 与 Joeri Dros，[*Replication and Analysis of Ebbinghaus’ Forgetting Curve*](https://doi.org/10.1371/journal.pone.0120644)，PLOS ONE，2015，表 3，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留节省值，按原文短间隔说明将时间换算成天，新增模型拟合和误差。[Wyart（2024）版本 1](https://doi.org/10.5281/zenodo.12532395) 亦为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。二选部分只发布自行计算的汇总与代码，仓库不含原始记录。人格状态来源为 [Gundogdu 等的原始研究](https://doi.org/10.1098/rsos.170194)，[openESM 2.0.0 版](https://doi.org/10.5281/zenodo.23333993) 按 CC0 1.0 发布。仅提供汇总和代码。[Guo 等（2026）的 RealPref](https://github.com/GG14127/RealPref/tree/4102e3ffccfea725f3d872cbed13eedb7514fc36) 数据为 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，仅用于非商业研究。这里改为保留全部偏好的来源检索，未再发布语料。跨样本二选检验使用 [Cecchi 与 Palminteri（2026）](https://doi.org/10.1073/pnas.2534141123)整理的四份部分反馈文件。原研究及版本见[第 7.3 节](PROTOCOL.md#transport)。[CaSiNo](https://www.convokit.cornell.edu/documentation/casino-corpus.html)按 CC BY 4.0 使用，仅发布自行定义的行为预测程序和汇总。[Peskov 等（2020）](https://github.com/DenisPeskoff/2020_acl_diplomacy/tree/c28c0870a639f6f388c87d4f8eaf685e64bfb1a6)按 CC BY 4.0 发布的收发角色改用于联系人预测，外部检验采用 [SNAP 整理的匿名收发时序](https://snap.stanford.edu/data/CollegeMsg.html)。两项模拟冲突检验的材料与出处见[第 7.4 节](PROTOCOL.md#updates)。仓库的代码许可不涵盖外部数据。其他论文仅作引用或据原表复算。
+项目原创代码按 [MIT](LICENSE) 开放。公开重学表的来源为 Jaap M. J. Murre 与 Joeri Dros，[*Replication and Analysis of Ebbinghaus’ Forgetting Curve*](https://doi.org/10.1371/journal.pone.0120644)，PLOS ONE，2015，表 3，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留节省值，按原文短间隔说明将时间换算成天，新增模型拟合和误差。[Wyart（2024）版本 1](https://doi.org/10.5281/zenodo.12532395) 亦为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。二选部分只发布自行计算的汇总与代码，仓库不含原始记录。人格状态来源为 [Gundogdu 等的原始研究](https://doi.org/10.1098/rsos.170194)，[openESM 2.0.0 版](https://doi.org/10.5281/zenodo.23333993) 按 CC0 1.0 发布。第二份自评采用 [Rüegger 等（2020）](https://doi.org/10.1002/per.2309)的外向性原评分，未使用手机特征。仅提供汇总和代码。[Guo 等（2026）的 RealPref](https://github.com/GG14127/RealPref/tree/4102e3ffccfea725f3d872cbed13eedb7514fc36) 数据为 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，仅用于非商业研究。这里改为保留全部偏好的来源检索，未再发布语料。跨样本二选检验使用 [Cecchi 与 Palminteri（2026）](https://doi.org/10.1073/pnas.2534141123)整理的四份部分反馈文件。原研究及版本见[第 7.3 节](PROTOCOL.md#transport)。[CaSiNo](https://www.convokit.cornell.edu/documentation/casino-corpus.html)按 CC BY 4.0 使用，仅发布自行定义的行为预测程序和汇总。[Peskov 等（2020）](https://github.com/DenisPeskoff/2020_acl_diplomacy/tree/c28c0870a639f6f388c87d4f8eaf685e64bfb1a6)按 CC BY 4.0 发布的收发角色改用于联系人预测，外部检验采用 [SNAP 整理的匿名收发时序](https://snap.stanford.edu/data/CollegeMsg.html)。两项模拟冲突检验的材料与出处见[第 7.4 节](PROTOCOL.md#updates)。仓库的代码许可不涵盖外部数据。其他论文仅作引用或据原表复算。

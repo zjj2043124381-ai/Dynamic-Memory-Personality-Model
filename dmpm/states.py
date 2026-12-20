@@ -1,7 +1,7 @@
 """Prospective prediction of five repeated self-ratings, not personality labels.
 
-This reader targets the openESM 2.0.0 release of Gundogdu et al. (2017).
-It accepts the unmodified, CC0 TSV. No identifiers or trajectories are reported.
+Input: the openESM 2.0.0 Gundogdu et al. (2017) TSV and/or the Rüegger
+et al. (2020) six-day CSV for extraversion. No individual records are reported.
 """
 
 import csv
@@ -9,7 +9,7 @@ import hashlib
 import io
 from collections import defaultdict
 from datetime import datetime
-from math import fsum, sqrt
+from math import cos, exp, fsum, pi, sqrt
 from statistics import fmean, stdev
 
 SOURCE = "https://doi.org/10.5281/zenodo.23333993"
@@ -221,5 +221,240 @@ def study(groups):
     )
 
 
-def public_study(file):
-    return dict(source=SOURCE, sha256=DIGEST, **study(load_public(file)))
+WEEK_SHA = "3f9defd05abbdfa336cf132c62c319a7f0274ea24d0cb303f35316244cee817a"
+WEEK_URL = "https://osf.io/download/yhcmx/"
+_WEEK_VISITS = tuple(4*s if s is not None else None for s in SCALES)
+
+
+def _week_rows(data):
+    """Keep only raw extraversion and study time. Drop dates and participant IDs."""
+    groups = defaultdict(list)
+    for row in csv.DictReader(io.StringIO(data.decode("utf-8-sig"))):
+        t = datetime.strptime(row["datestamp"], "%Y-%m-%dT%H:%M:%SZ")
+        groups[row["id"]].append((t, int(row["day"]), float(row["raw_value"])))
+    for records in groups.values():
+        records.sort()
+        t0 = records[0][0]
+        yield [(day, (t-t0).total_seconds(), value) for t, day, value in records]
+
+
+def _week_predictions(seq, *, frozen=False):
+    """Use study-day labels for boundaries and elapsed seconds for real ages."""
+    past = []
+    for day, elapsed, value in seq:
+        t = elapsed/_DAY
+        if day >= 4 and past:
+            p = tuple(_average(past, t, s) for s in SCALES)
+            v = tuple(_average(past, t, s, visits=True) for s in _WEEK_VISITS)
+            yield day, value, p, v, past[-1][1]
+        if not frozen or day <= 4:
+            past.append((t, value))
+
+
+def _week_select(seq):
+    if sum(d <= 3 for d, _, _ in seq) < 3:
+        return None
+    subset = [r for r in seq if r[0] <= 4]
+    valid = list(_week_predictions(subset))
+    if not valid:
+        return None
+    return tuple([fmean((r[1]-r[col][i])**2 for r in valid) for i in range(len(SCALES))]
+                 for col in (2, 3))
+
+
+def _week_subject(seq, chosen, frozen):
+    scale, steps, shared = chosen
+    squared = defaultdict(list)
+    products, absolute, labels = [], [], []
+    for day, y, p, v, last in _week_predictions(seq, frozen=frozen):
+        if day < 5:
+            continue
+        shift = p[scale]-p[0]
+        forecast = dict(mean=p[0], personal=p[scale], shared=p[shared],
+                        quarter=p[0]+shift/4, visits=v[steps], last=last)
+        for name, prediction in forecast.items():
+            squared[name].append((prediction-y)**2)
+        products.append((y-p[0], shift))
+        absolute.append(abs(y-p[0])-abs(y-p[scale]))
+        labels.append(day)
+    err = {k: fmean(v) for k, v in squared.items()}
+    return err, _products(products), fmean(absolute), len(labels)
+
+
+def _week_scores(series):
+    tuned = {i: t for i, seq in enumerate(series) if (t := _week_select(seq)) is not None}
+    usable = [i for i in tuned if series[i][-1][0] >= 5]
+    if len(usable) < 2:
+        raise ValueError("not enough eligible six-day records")
+    choice = {}
+    for i in usable:
+        others = [score[0] for k, score in tuned.items() if k != i]
+        common = _pick([fmean(a) for a in zip(*others)])
+        choice[i] = _pick(tuned[i][0]), _pick(tuned[i][1]), common
+    result = dict(people=len(usable), calibration=len(tuned), sample=len(series),
+                  rows=sum(map(len, series)))
+    for j, clock in enumerate(("calendar", "count", "shared")):
+        result[clock+"_counts"] = [sum(t[j] == k for t in choice.values()) for k in range(len(SCALES))]
+    for mode in ("rolling", "frozen"):
+        errors, products, absolute, counts = zip(*(
+            _week_subject(series[i], choice[i], mode == "frozen") for i in usable))
+        mse = {k: fmean(e[k] for e in errors) for k in errors[0]}
+        gain = {k: _summary([e["mean"]-e[k] for e in errors]) for k in mse if k != "mean"}
+        cross, energy = (fmean(col) for col in zip(*products))
+        result[mode] = dict(records=sum(counts), mse=mse, gain=gain,
+                            absolute_gain=_summary(absolute), alignment=cross, movement=energy)
+    return result
+
+
+def week_study(groups):
+    """Primary results depend only on early eligibility. The full-week screen is secondary."""
+    for seq in groups:
+        if not seq or any(not 1 <= day <= 6 or not 0 <= x <= 100 for day, _, x in seq):
+            raise ValueError("invalid day or state")
+        if any(a[0] > b[0] or not a[1] < b[1] for a, b in zip(seq, seq[1:])):
+            raise ValueError("expected ordered days and strictly increasing timestamps")
+    secondary = [seq for seq in groups if len(seq) >= 10]
+    enough = sum(s[-1][0] >= 5 and _week_select(s) is not None for s in secondary) >= 2
+    return dict(primary="extraversion", calendar_days=SCALES,
+                visits=_WEEK_VISITS, validation_day=4, test_day=5,
+                early_rule=_week_scores(groups),
+                ten_or_more=_week_scores(secondary) if enough else None)
+
+
+
+_ARMS = {"last": (0,), "recent": (0, 1), "decay": (0, 1, 2),
+         "phase": (0, 1, 3), "both": (0, 1, 2, 3),
+         "period20": (0, 1, 2, 4), "period28": (0, 1, 2, 5), "cosine": (0, 1, 2, 6)}
+
+
+def _features(past, now):
+    """Per-person level, last deviation, gated last and centered older events."""
+    if len(past) < 3 or now <= past[-1][0]:
+        raise ValueError("need three earlier observations")
+    older = past[:-1]
+    level = fmean(x for _, x in past)
+    deviation = past[-1][1]-level
+    center = fmean(x for _, x in older)
+
+    def read(weight):
+        terms = [(weight(now-t), x-center) for t, x in older]
+        return fsum(w*v for w, v in terms)/(1+fsum(w for w, _ in terms))
+
+    trace = read(lambda d: 2**(-4*d))
+    phase = [read(lambda d: exp(2*(cos(2*pi*24*d/hours)-1))) for hours in (24, 20, 28)]
+    # Diagnostic: only the first harmonic of time of day, excluding the last rating.
+    harmonic = fsum((x-center)*cos(2*pi*(now-t)) for t, x in older)/(1+len(older)/2)
+    return level, (deviation, deviation*2**(-4*(now-past[-1][0])), trace, *phase, harmonic)
+
+
+def _design(series):
+    """Prepare statistics for each donor and sequential forecasts for each target."""
+    import numpy as np
+
+    donors, test = [], []
+    for seq in series:
+        past, early, late = [], [], []
+        for t, y, held in seq:
+            if len(past) >= 3:
+                m, x = _features(past, t)
+                if held:
+                    late.append((*x, m, y))
+                else:
+                    early.append((*x, y-m))
+            past.append((t, y))
+        if early:
+            a = np.array(early)
+            donors.append(a[:, :-1].T@a/len(a))
+        if late:
+            test.append(np.array(late))
+    if not donors or len(test) < 2:
+        raise ValueError("need early observations and two eligible test participants")
+    return np.stack(donors), test
+
+
+def _coefs(stats, columns):
+    """Solve in raw units. Diagonal scaling equals train-only RMS standardization."""
+    import numpy as np
+
+    gram = stats[np.ix_(columns, columns)]
+    rhs = stats[list(columns), -1]
+    scale = np.diag(gram)
+    return np.linalg.solve(gram+.05*np.diag(np.where(scale == 0, 1., scale)), rhs)
+
+
+def _transfer(train, targets, bounds, seed, draws):
+    import numpy as np
+
+    n = len(targets)
+    rows = np.concatenate(targets)
+    index = np.repeat(np.arange(n), list(map(len, targets)))
+    sizes = np.bincount(index)
+    x, level, y = rows[:, :-2], rows[:, -2], rows[:, -1]
+
+    def grouped(p):
+        return np.bincount(index, (y-p)**2)/sizes
+
+    def predict(stats, name):
+        columns = _ARMS[name]
+        b = _coefs(stats, columns)
+        p = level+x[:, columns]@b
+        return b, p, grouped(np.clip(p, *bounds))
+
+    errors = {"mean": grouped(level)}
+    params, clipped = {}, {}
+    for name in _ARMS:
+        b, p, errors[name] = predict(train.mean(axis=0), name)
+        params[name] = b.tolist()
+        clipped[name] = int(((p < bounds[0]) | (p > bounds[1])).sum())
+    gains = {base+"-"+arm: _summary((errors[base]-errors[arm]).tolist())
+             for base, arm in (("recent", "both"), ("mean", "both"), ("mean", "recent"),
+                               ("decay", "both"), ("phase", "both"),
+                               ("period20", "both"), ("period28", "both"), ("cosine", "both"))}
+    output = dict(donors=len(train), people=n, predictions=len(y),
+                  mse={k: float(v.mean()) for k, v in errors.items()},
+                  gains=gains, parameters=params, clipped=clipped)
+    if draws:
+        rng = np.random.default_rng(seed)
+        values = []
+        for _ in range(draws):
+            stats = train[rng.integers(len(train), size=len(train))].mean(axis=0)
+            people = rng.integers(n, size=n)
+            d = predict(stats, "recent")[2]-predict(stats, "both")[2]
+            values.append(float(d[people].mean()))
+        output["refit"] = dict(seed=seed, draws=draws, positive=sum(v > 0 for v in values),
+                               interval=np.quantile(values, [.025, .975]).tolist())
+    return output
+
+
+def transfer(long, week, draws=1999):
+    """Learn on one cohort before its cutoff, evaluate without refitting in the other."""
+    if isinstance(draws, bool) or not isinstance(draws, int) or draws < 0 or draws == 1:
+        raise ValueError("use zero or at least two refits")
+    start = min(person[0][0] for person in long)//_DAY*_DAY
+    original = [[((t-start)/_DAY, values[0]) for t, values in person] for person in long]
+    earlier = [[(t, x, t >= _LOCK) for t, x in seq] for seq in original if _tune(seq) is not None]
+    shorter = [[(sec/_DAY, x, day >= 5) for day, sec, x in seq]
+               for seq in week if _week_select(seq) is not None]
+    l_train, l_test = _design(earlier)
+    w_train, w_test = _design(shorter)
+    return dict(long_to_week=_transfer(l_train, w_test, (0., 100.), 39101, draws),
+                week_to_long=_transfer(w_train, l_test, (1., 7.), 39102, draws))
+
+
+def _week_file(data):
+    if hashlib.sha256(data).hexdigest() != WEEK_SHA:
+        raise ValueError("expected the published REVISION2.state/set_E.csv")
+    return list(_week_rows(data))
+
+
+def public_study(file, second=None):
+    """An individual release, or the ordered pair (six-week TSV, six-day CSV)."""
+    if second is not None:
+        long = load_public(file)
+        week = _week_file(second.read(2211115))
+        return dict(sources=[SOURCE, WEEK_URL], fingerprints=[DIGEST, WEEK_SHA],
+                    **transfer(long, week))
+    data = file.read(2211115)
+    if hashlib.sha256(data).hexdigest() == WEEK_SHA:
+        return dict(source=WEEK_URL, sha256=WEEK_SHA, **week_study(_week_file(data)))
+    return dict(source=SOURCE, sha256=DIGEST, **study(load_public(io.BytesIO(data))))

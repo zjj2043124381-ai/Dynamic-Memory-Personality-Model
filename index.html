@@ -294,14 +294,16 @@ html { scroll-padding-top:12px }
   <section class="human" id="ratings" aria-labelledby="statesTitle">
     <div class="kicker">REPEATED SELF-RATINGS · 人格状态</div>
     <h2 id="statesTitle">近期自评的变化，值得跟进多少？</h2>
-    <p class="copy">51 人通过前期观察和校准要求，在后段共留下 975 次可评分记录。每次先预测下一份 1–7 分自评。滑动权重，让预测从本人的历史均值移向按个人衰减时长计算的加权均值。</p>
-    <div class="actions" id="stateTraits" role="group" aria-label="选择人格状态维度">
-      <button type="button" data-state="0">外向性 · 主指标</button>
+    <p class="copy">两份独立资料都包含重复的外向性自评。每次先预测，再看到实际评分。滑动权重，让预测从本人的历史均值移向按个人衰减时长计算的加权均值。</p>
+    <div class="actions" id="stateTraits" role="group" aria-label="选择自评样本与人格维度">
+      <button type="button" data-state="0">六周 · 外向性</button>
       <button type="button" data-state="1">宜人性</button>
       <button type="button" data-state="2">尽责性</button>
       <button type="button" data-state="3">情绪稳定性</button>
       <button type="button" data-state="4">开放性</button>
+      <button type="button" data-state="5">六天 · 外向性</button>
     </div>
+    <p id="stateSample" aria-live="polite"></p>
     <div class="results" id="statePanel">
       <div>
         <div class="row"><label for="stateWeight">个人衰减预测的占比</label><output id="statePct" for="stateWeight"></output></div>
@@ -310,7 +312,7 @@ html { scroll-padding-top:12px }
         <div class="actions" id="stateStops" role="group" aria-label="常用权重">
           <button type="button">0%</button><button type="button">25%</button><button type="button">100%</button>
         </div>
-        <label for="stateFreeze"><input type="checkbox" id="stateFreeze">第 28 天起冻结历史</label>
+        <label for="stateFreeze"><input type="checkbox" id="stateFreeze">测试期冻结历史</label>
         <p class="copy">默认在作答后加入这次自评。冻结后整段只用测试前的记录。两种情况都提前锁定时长。</p>
       </div>
       <div aria-live="polite">
@@ -321,7 +323,7 @@ html { scroll-padding-top:12px }
       </div>
     </div>
     <p id="stateVerdict"></p>
-    <p class="copy">曲线纵轴是相对累计均值减少的均方误差。负值表示变差。滑动是在已观察的测试结果上做演示，不能用来选择确认性实验的最优权重。其余四维为探索性结果。资料来自 <a href="https://doi.org/10.1098/rsos.170194">Gundogdu 等（2017）</a> 的 <a href="https://doi.org/10.5281/zenodo.23333993">openESM 2.0.0 数据</a>，只使用汇总值。自评变化与实际行动应分别检验。</p>
+    <p class="copy">曲线纵轴是相对累计均值减少的均方误差。负值表示变差。滑动是在已观察的测试结果上做演示，不能用来选择确认性实验的最优权重。两个样本的评分范围不同，只能在同一量表内比较误差。外向性为主指标，其他维度只在六周样本中展示。资料来自 <a href="https://doi.org/10.1098/rsos.170194">Gundogdu 等（2017）</a> 的 <a href="https://doi.org/10.5281/zenodo.23333993">openESM 2.0.0 数据</a>，以及 <a href="https://doi.org/10.1002/per.2309">Rüegger 等（2020）的六天自评</a>，只使用汇总值。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#state-transfer">查看跨人群预测和周期对照 ↗</a></p>
   </section>
 </main>
 <footer><span>交互计算在本页完成 · 无外部依赖，不上传输入</span><a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model">GitHub 源码与复现命令 ↗</a></footer>
@@ -511,7 +513,7 @@ function comparePublic(key) {
 }
 for (const b of conditionButtons) b.addEventListener("click",()=>comparePublic(b.dataset.fit))
 comparePublic("rms_50")
-const stateData = [["外向性",[1.1284557150430432,0.022351082748050043,0.1226542700569403,1.1315475610729877,1.1317575341919688,7,28,16],[1.1564955857429857,-0.03472573779837489,0.11471639405215842,1.21772418282482,1.212695461812773,9,28,14]],["宜人性",[0.6061932812627102,0.052196789926765894,0.08268475398740839,0.5765147579332671,0.5567203037298195,13,24,14],[0.6513015350648086,0.026831516129141544,0.10881033225083435,0.6495501762533812,0.6275665165706078,12,24,15]],["尽责性",[0.5880424747970073,0.03146966806264327,0.10261049907458225,0.5788460398924334,0.5698821581878571,11,17,23],[0.6105863972337486,0.04281701533335426,0.10982231993621662,0.593415160057811,0.602939271758426,14,17,20]],["情绪稳定性",[0.6646725948008173,0.07214195224249301,0.11685022550399639,0.6201179201809216,0.6223946571523299,19,18,14],[0.7097044896631606,0.035421439085297116,0.16105877476336827,0.7277810283183928,0.7109804705985298,19,18,14]],["开放性",[0.774937396468817,0.00660827483404882,0.073507087362026,0.7748637978556778,0.7674338971785601,8,21,22],[0.7947835705740938,0.020636571708041892,0.106231745104297,0.7941591279105615,0.809972025956716,14,21,16]]]
+const stateData = [["外向性",[1.1284557150430432,0.022351082748050043,0.1226542700569403,1.1315475610729877,1.1317575341919688,7,28,16],[1.1564955857429857,-0.03472573779837489,0.11471639405215842,1.21772418282482,1.212695461812773,9,28,14]],["宜人性",[0.6061932812627102,0.052196789926765894,0.08268475398740839,0.5765147579332671,0.5567203037298195,13,24,14],[0.6513015350648086,0.026831516129141544,0.10881033225083435,0.6495501762533812,0.6275665165706078,12,24,15]],["尽责性",[0.5880424747970073,0.03146966806264327,0.10261049907458225,0.5788460398924334,0.5698821581878571,11,17,23],[0.6105863972337486,0.04281701533335426,0.10982231993621662,0.593415160057811,0.602939271758426,14,17,20]],["情绪稳定性",[0.6646725948008173,0.07214195224249301,0.11685022550399639,0.6201179201809216,0.6223946571523299,19,18,14],[0.7097044896631606,0.035421439085297116,0.16105877476336827,0.7277810283183928,0.7109804705985298,19,18,14]],["开放性",[0.774937396468817,0.00660827483404882,0.073507087362026,0.7748637978556778,0.7674338971785601,8,21,22],[0.7947835705740938,0.020636571708041892,0.106231745104297,0.7941591279105615,0.809972025956716,14,21,16]],["六天样本的外向性",[446.49538472720883,6.112915460119064,56.257203637016005,null,442.91279537668476,51,154,109],[459.419270428346,0.4538843967586794,70.32024053859837,null,459.0791835820721,59,154,101]]]
 const stateButtons = [...document.querySelectorAll("#stateTraits button")]
 let activeState = 0
 function drawState() {
@@ -525,7 +527,11 @@ function drawState() {
   set("statePct",Math.round(100*t)+"%")
   set("stateLoss","均方误差  "+(base-delta).toFixed(6))
   set("stateDelta","相对均值的改善  "+signed(delta))
-  set("stateCompare","累计均值 "+base.toFixed(6)+" · 统一时长 "+shared.toFixed(6)+" · 用早期样本学习混合比例 "+blend.toFixed(6))
+  set("stateSample",activeState===5?
+      "六天样本 · 314 人，1,756 次评分，0–100 分。第 4 天选档，第 5–6 天评分。":
+      "六周样本 · 51 人，975 次评分，1–7 分。按共同日历计，第 21–27 天选档，从第 28 天开始评分。")
+  set("stateCompare","累计均值 "+base.toFixed(6)+" · 统一时长 "+shared.toFixed(6)+
+      (blend===null?"":" · 用早期样本学习混合比例 "+blend.toFixed(6)))
   set("stateVerdict","在"+stateData[activeState][0]+"上，完全采用个人衰减预测时，"+better+" 人改善、"+same+" 人持平、"+worse+" 人变差。")
   const values=Array.from({length:101},(_,j)=>gain(j/100))
   const low=Math.min(0,...values),high=Math.max(0,...values),range=Math.max(.001,high-low)
@@ -536,7 +542,7 @@ function drawState() {
     '<line x1="61" x2="323" y1="'+py(0)+'" y2="'+py(0)+'" stroke="#7d928e" stroke-dasharray="4 3"/>'+
     '<path stroke="#00766c" stroke-width="2.4" fill="none" d="'+path+'"/>'+
     '<circle cx="'+px(t)+'" cy="'+py(delta)+'" r="4.5" stroke="white" fill="'+(delta<0?"#bc502b":"#00766c")+'"/>'+
-    label(53,18,high.toFixed(4))+label(53,113,low.toFixed(4))+
+    label(53,18,high.toFixed(activeState===5?2:4))+label(53,113,low.toFixed(activeState===5?2:4))+
     [0,.5,1].map(w=>label(px(w),130,(w*100)+"%","middle")).join("")
 }
 stateButtons.forEach((el,i)=>el.addEventListener("click",()=>{activeState=i;drawState()}))
