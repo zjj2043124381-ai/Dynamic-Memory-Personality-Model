@@ -147,6 +147,22 @@ class OlderRewardTests(unittest.TestCase):
         with self.assertRaises(ArithmeticError):
             older._endpoint_search(Fraction(1, 200))
 
+    def test_shortest_balanced_probe_and_exact_bounds(self):
+        from fractions import Fraction as F
+        cases = [(10, F(63992019, 25600000000), 3780, 2),
+                 (14, F(16359, 3200000), 660, 1),
+                 (16, F(8189, 1600000), 29601, 9)]
+        for length, target, count, ties in cases:
+            row = older._MIRRORS["balanced_" + str(length)]
+            self.assertEqual(row[0].count("2"), length//2)
+            proof = older._proof(older._polynomials(*row), length)
+            self.assertEqual(F(proof["minimum"]), target)
+            self.assertEqual(proof["upper_search"]["schedules"], count)
+            self.assertEqual(proof["upper_search"]["endpoint_ties"], ties)
+        self.assertEqual(older._endpoint_search(0, 8)["schedules"], 420)
+        with self.assertRaises(ValueError):
+            older._endpoint_search(F(1, 20), 32)
+
     def test_probe_is_frozen_before_block_two(self):
         scores = older.study(self.a, self.r, seed=9, grid=self.grid)["mirrors"]
         self.a[:, 1] = 3-self.a[:, 1]

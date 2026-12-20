@@ -140,6 +140,9 @@ def _apply(x, lock):
 _MIRRORS = {
     "short_range": ("22211111111222", "-+++++---00-00"),
     "wide_range": ("12222222222111", "-0-0--+++00+00"),
+    "balanced_10": ("1222221111", "--0+00+000"),
+    "balanced_14": ("11112222222111", "0+----0++00+00"),
+    "balanced_16": ("1222222111122111", "----++++00-00+00"),
 }
 
 
@@ -160,24 +163,31 @@ def _polynomials(actions, rewards):
     return arm, trial
 
 
-def _endpoint_search(minimum):
-    """Upper bound over ternary reward mirrors of at most 14 forced actions.
+def _endpoint_search(minimum, balanced_length=None):
+    """Upper bound over mirrors of length <=14 or one fixed balanced length.
 
     Each arm has two neutral latest rewards and zero sum. At x=1/20
     a missing degree-one global term permits at most x^2/(1-x).
-    To meet the target, the last three actions must therefore be on
+    Above this bound the last three actions must therefore be on
     the same arm, with its third-latest signed outcome -1. The other
     arm needs +1 at this age to avoid a negative leading visit term.
+    For the shorter designs, enumerate without this shortcut.
     """
     from fractions import Fraction as F
     from itertools import combinations, product, zip_longest
 
-    if minimum <= F(1, 380):
+    if balanced_length not in (None, 8, 10, 14, 16):
+        raise ValueError("unsupported design")
+    length = balanced_length or 14
+    reduced = minimum > F(1, 380)
+    if not reduced and balanced_length not in (8, 10):
         raise ValueError("target too low for the leading-term reduction")
 
     def streams(n, lead):
         # Newest first, in signed outcome units. Each arm needs at
         # least one more nonzero outcome to balance its first one.
+        if not reduced:
+            return [(0, 0, *v) for v in product((-1, 0, 1), repeat=n-2) if not sum(v)]
         return [(0, 0, lead, *v) for v in product((-1, 0, 1), repeat=n-3)
                 if sum(v) == -lead]
 
@@ -190,18 +200,19 @@ def _endpoint_search(minimum):
         return min(score(1, 20), score(99, 100))
 
     pairs = kept = schedules = tied = 0
-    for size in range(4, 11):
-        for a, b in product(streams(size, -1), streams(14-size, 1)):
+    start = 3 if reduced else 0
+    for size in ([length//2] if balanced_length else range(4, 11)):
+        for a, b in product(streams(size, -1), streams(length-size, 1)):
             pairs += 1
             visit = lower([u+v for u, v in zip_longest(a, b, fillvalue=0)], 1)
             if visit < minimum:
                 continue
             kept += 1
-            for other_positions in combinations(range(3, 14), size-3):
+            for other_positions in combinations(range(start, length), size-start):
                 schedules += 1
-                left, right = iter(a[3:]), iter(b)
-                history = [*a[:3], *(next(left) if j in other_positions else next(right)
-                                     for j in range(3, 14))]
+                left, right = iter(a[start:]), iter(b)
+                history = [*a[:start], *(next(left) if j in other_positions else next(right)
+                                     for j in range(start, length))]
                 score = min(visit, lower(history, -1))
                 if score > minimum:
                     raise ArithmeticError("an interleaving beats the proposed endpoint bound")
@@ -211,7 +222,7 @@ def _endpoint_search(minimum):
     return dict(stream_pairs=pairs, kept=kept, schedules=schedules, endpoint_ties=tied)
 
 
-def _proof(rows):
+def _proof(rows, balanced_length=None):
     """Evidentiary contrasts for the fixed wide-range mirror design."""
     from fractions import Fraction as F
     from .windows import _certificate
@@ -228,10 +239,12 @@ def _proof(rows):
             raise ArithmeticError("open-interval sign not certified")
         bounded = _certificate(coeff, F(1, 20), F(99, 100))
         lower.append(min(bounded))
-    if min(lower) <= 0 or min(lower) != sum(F(v, 20**i) for i, v in enumerate(rows[0])):
+    end = min(sum(v*x**i for i, v in enumerate(poly))
+              for poly in rows for x in (F(1, 20), F(99, 100)))
+    if min(lower) <= 0 or min(lower) != end:
         raise ArithmeticError("wide-grid minimum not attained")
     return dict(positive_on_open_interval=True, minimum=str(min(lower)),
-                upper_search=_endpoint_search(min(lower)),
+                upper_search=_endpoint_search(min(lower), balanced_length),
                 bounds=list(map(str, lower)), range=["1/20", "99/100"])
 
 
@@ -259,6 +272,13 @@ def _probe(locks, rates):
         design.update(arm=rows[0], negative_trial=rows[1])
         if name == "wide_range":
             design["proof"] = _proof(rows)
+        if name.startswith("balanced_"):
+            length = len(row[0])
+            if row[0].count("1")*2 != length:
+                raise ValueError("requires equal visits to the two arms")
+            design["proof"] = _proof(rows, length)
+            if length == 10:
+                design["eight_step_upper"] = _endpoint_search(0, 8)
         for amplitude in (49, 30):
             f = _probe_features(*row, amplitude, rates)
             delta = {}
