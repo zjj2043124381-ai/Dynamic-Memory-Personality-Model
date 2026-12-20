@@ -58,8 +58,8 @@ def _prob(z):
     return .5 + .5 * np.tanh(.5 * z)
 
 
-def _solve(x, y):
-    """Damped Newton for unit ridge on every coefficient, including intercepts."""
+def _solve(x, y, *, intercepts=True):
+    """Unit ridge on fitted coefficients. Optionally fix all intercepts at zero."""
     n, _, k = x.shape
     b, beta = np.zeros(n), np.zeros(k)
     signs = 1 - 2 * y
@@ -73,6 +73,8 @@ def _solve(x, y):
         p = _prob(logits)
         error, weight = y - p, p * (1 - p)
         g = error.sum(axis=1) - b
+        if not intercepts:
+            g.fill(0.)
         r = np.einsum("nt,ntk->k", error, x) - beta
         norm = float(max(abs(g).max(), abs(r).max(initial=0.)))
         if norm <= 1e-8:
@@ -81,6 +83,8 @@ def _solve(x, y):
         # Eliminate the diagonal person block, solving for shared slopes.
         diag = 1 + weight.sum(axis=1)
         cross = np.einsum("nt,ntk->nk", weight, x)
+        if not intercepts:
+            cross.fill(0.)
         hess = np.eye(k) + np.einsum("nt,nti,ntj->ij", weight, x, x)
         reduced = hess - cross.T @ (cross / diag[:, None])
         dw = np.linalg.solve(reduced, r - cross.T @ (g / diag)) if k else beta
