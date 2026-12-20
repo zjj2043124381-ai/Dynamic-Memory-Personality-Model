@@ -256,6 +256,62 @@ class StateTransferTests(unittest.TestCase):
                                fit["mse"]["shared"])
         self.assertAlmostEqual(fit["limits"]["full"]["mean"], fit["gains"]["shared"]["mean"])
 
+    def test_peer_identity_and_variance_use_the_same_predictions(self):
+        # Only column 3 is active. Both substitute donors lack late labels.
+        stats = np.zeros((6, 11, 12))
+        stats[:, 3, 3] = 1.
+        stats[:3, 3, -1] = [.4, .2, -.3]
+        counts = np.full(6, 32)
+        held = np.zeros((1, 13))
+        held[0, [3, -2, -1]] = [1., .9, .6]
+        fold = np.array([0]*3+[1]*3)
+        weights = np.array([[1., 1., 3., 1., 1., 1.],
+                            [1e30, 1., 3., 3., 1., 4.]])
+        loss = states._peer_losses(stats, [held], np.array([0]), counts, fold, weights)
+        # Other-fold regression is zero. Frozen shifts are .2, .1, -.15.
+        peer = (1+3*.75)/4
+        random = (.4**2+3*.15**2)/4
+        var = ((1-peer)**2+3*(.75-peer)**2)/4
+        for values in loss[:, 0]:
+            np.testing.assert_allclose(values, [.4**2, .3**2, (peer-.6)**2, .1**2, random, var])
+            self.assertAlmostEqual(values[4]-values[2], values[5])
+        stats[0, 3, -1] = -.1
+        new = states._peer_losses(stats, [held], np.array([0]), counts, fold, weights)
+        self.assertFalse(np.allclose(new[:, :, 0], loss[:, :, 0]))
+        np.testing.assert_equal(new[:, :, [1, 2, 4, 5]], loss[:, :, [1, 2, 4, 5]])
+
+    def test_identity_comparison_excludes_evaluation_labels(self):
+        rng = np.random.default_rng(512)
+        series = [[(i/5, float(rng.random()), i//5, i >= 15)
+                   for i in range(15+j)] for j in range(11)]
+        a = states._slot_design(series, 5, "recorded", False, with_counts=True)
+        b = states._exchange(*a, 432, 17)
+        self.assertEqual((b["people"], b["donors"], b["folds"]), (10, 11, 5))
+        self.assertAlmostEqual(b["gains"]["random"]["mean"]-b["gains"]["pooled"]["mean"],
+                               b["peer_variance"])
+        self.assertEqual(b["gains"]["pooled"]["refit"]["draws"], 17)
+        self.assertEqual(b["gains"]["shared"]["splits"]["total"], 20)
+        self.assertEqual(b, states._exchange(*a, 432, 17))
+        fold = np.arange(11) % 5
+        weights = np.ones((1, 11))
+        first = states._peer_losses(*a, fold, weights)
+        a[1][-1][:, -1] = 0.
+        second = states._peer_losses(*a, fold, weights)
+        np.testing.assert_equal(first[:, :-1], second[:, :-1])
+        self.assertNotEqual(first[0, -1, 0], second[0, -1, 0])
+        self.assertEqual(first[0, -1, 5], second[0, -1, 5])
+
+    def test_exchange_requires_other_people_in_both_sets(self):
+        seq = [(i, .25, i, i >= 5) for i in range(8)]
+        a = states._slot_design([seq]*3, 2, "recorded", False, with_counts=True)
+        self.assertEqual(states._exchange(*a, 500, 0), {"available": False})
+        a = states._slot_design([seq]*4, 2, "recorded", False, with_counts=True)
+        same = states._exchange(*a, 500, 0)
+        self.assertEqual(same["folds"], 2)
+        self.assertEqual(same["peer_variance"], 0.)
+        self.assertEqual(same["gains"]["pooled"]["ties"], 4)
+        self.assertNotIn("refit", same["gains"]["pooled"])
+
     def test_no_phase_signal_produces_no_changes(self):
         seq = [(i, .5, i, i >= 5) for i in range(10)]
         data = states._slot_design([seq]*4, 4, "recorded", False, with_counts=True)

@@ -630,6 +630,103 @@ def _adjustment(memory, beta, prior, ids, strength):
     return np.divide(numer, denom, out=np.zeros_like(numer), where=denom > 1e-24)
 
 
+def _peer_losses(train, test, owners, counts, fold, weights):
+    """Cross-fit on other folds. Never exchange a level, an input or a test response."""
+    import numpy as np
+
+    cols = _CALENDAR["plus_clock"]
+    stats = train[:, cols, :][:, :, [*cols, -1]]
+    q = cols.index(3)
+    loss = np.empty((len(weights), len(test), 6))
+    for group in np.unique(fold):
+        use = np.flatnonzero(fold[owners] == group)
+        if not len(use):
+            continue
+        donors = np.flatnonzero(fold == group)
+        others = fold != group
+        w = weights[:, others]
+        gram = (w/w.sum(axis=1, keepdims=True)) @ stats[others].reshape(w.shape[1], -1)
+        gram = gram.reshape(len(w), len(cols), -1)
+        beta = _rms_ridge(gram[:, :, :-1], gram[:, :, -1])
+        early = stats[donors, q, :]*counts[donors, None]
+        rhs = early[:, -1]-beta@early[:, :-1].T
+        denom = 32*gram[:, q, q, None]+early[:, q]
+        delta = np.divide(rhs, denom, out=np.zeros_like(rhs), where=denom > 1e-24)
+
+        sizes = [len(test[i]) for i in use]
+        rows = np.concatenate([test[i] for i in use])
+        owner = np.searchsorted(donors, owners[use])
+        row_id = np.repeat(np.arange(len(use)), sizes)
+        y = rows[:, -1]
+        base = rows[:, -2]+beta@rows[:, cols].T
+        change = delta[:, owner[row_id]]*rows[:, 3]
+        own = np.clip(base+change, 0., 1.)
+        peers = weights[:, None, donors]*(np.arange(len(donors)) != owner[:, None])
+        peers /= peers.sum(axis=2, keepdims=True)
+        # Average the bounded predictions. Averaging their losses pays an extra variance term.
+        p = np.clip(base[:, :, None]+rows[:, 3, None]*delta[:, None, :], 0., 1.)
+        w = peers[:, row_id]
+        pooled = np.einsum("brj,brj->br", w, p)
+        variance = np.einsum("brj,brj->br", w, (p-pooled[:, :, None])**2)
+        by_row = [(u-y)**2 for u in (own, np.clip(base, 0., 1.), pooled,
+                                      np.clip(base-change, 0., 1.))]
+        by_row.extend((np.einsum("brj,brj->br", w, (p-y[:, None])**2), variance))
+        first = np.cumsum([0, *sizes[:-1]])
+        block = np.add.reduceat(np.stack(by_row, axis=-1), first, axis=1)
+        loss[:, use, :] = block/np.asarray(sizes)[:, None]
+    return loss
+
+
+def _exchange(train, test, owners, counts, seed, draws):
+    """Freeze the personal correction at the early cutoff and check its owner."""
+    import numpy as np
+
+    n = len(train)
+    k = min(n//2, 5)
+    if k < 2:
+        return dict(available=False)
+    names = ("own", "shared", "pooled", "reversed", "random", "variance")
+
+    def partition(state):
+        return np.random.default_rng(state).permutation(n) % k
+
+    def score(groups, w):
+        return _peer_losses(train, test, owners, counts, groups, w)
+
+    groups = partition(seed)
+    unit = np.ones((1, n))
+    rows = score(groups, unit)[0]
+    out = dict(available=True, folds=k, seed=seed, donors=n, people=len(test),
+               mse={name: float(x) for name, x in zip(names[:-1], rows[:, :-1].mean(axis=0))},
+               peer_variance=float(rows[:, -1].mean()))
+    check = []
+    for extra in range(1, 21):
+        alt = score(partition(seed+extra), unit)[0].mean(axis=0)
+        check.append(alt-alt[0])
+    rng = np.random.default_rng(seed+10000)
+    trials = []
+    for start in range(0, draws, 16):
+        w = rng.exponential(size=(min(16, draws-start), n))
+        loss = score(groups, w)
+        people = w[:, owners]
+        mean = np.einsum("ij,ijk->ik", people, loss)/people.sum(axis=1, keepdims=True)
+        trials.append(mean-mean[:, :1])
+    out["gains"] = {}
+    for j, name in enumerate(names[1:-1], 1):
+        z = rows[:, j]-rows[:, 0]
+        alt = np.asarray(check)[:, j]
+        result = dict(mean=float(z.mean()), median=float(np.median(z)),
+                      improved=int((z > 1e-12).sum()), ties=int((abs(z) <= 1e-12).sum()),
+                      splits=dict(min=float(alt.min()), max=float(alt.max()),
+                                  positive=int((alt > 0).sum()), total=len(alt)))
+        if trials:
+            v = np.concatenate(trials)[:, j]
+            result["refit"] = dict(seed=seed+10000, draws=len(v), positive=int((v > 0).sum()),
+                                   interval=np.quantile(v, [.025, .975]).tolist())
+        out["gains"][name] = result
+    return out
+
+
 def _adapt(train, test, owners, counts, seed, draws):
     """Only the target's strictly earlier observations can adjust their coefficients."""
     import numpy as np
@@ -706,7 +803,8 @@ def _adapt(train, test, owners, counts, seed, draws):
         v = np.asarray(values)[:, -1]
         limits["0.01"]["refit"] = dict(draws=len(v), seed=seed, positive=int((v > 0).sum()),
                                          interval=np.quantile(v, [.025, .975]).tolist())
-    return dict(mse={k: float(np.mean(u)) for k, u in losses.items()}, gains=gains, limits=limits)
+    return dict(mse={k: float(np.mean(u)) for k, u in losses.items()}, gains=gains, limits=limits,
+                exchange=_exchange(train, test, owners, counts, seed+10000, draws))
 
 
 def _within_study(train, test, owners, seed, draws):
