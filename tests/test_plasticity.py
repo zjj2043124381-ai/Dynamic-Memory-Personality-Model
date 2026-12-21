@@ -1,0 +1,122 @@
+from dataclasses import replace
+from itertools import permutations
+from math import nan
+from unittest import TestCase
+
+from dmpm.plasticity import Episode, Rule, State, Trace, demonstration, replay
+
+
+class TestPlasticity(TestCase):
+    def setUp(self):
+        self.anchor = Episode("p", "a", 0, 0, ("old",), 1, .9)
+        self.link = Episode("p", "b", 0, 0, ("old", "new"), 0, .2)
+        self.cue = Episode("p", "c", 1, 1, ("new",), -1)
+        self.init = State("p").observe([self.anchor, self.link])
+
+    def test_matched_incoming_event(self):
+        rows = demonstration()["cases"]
+        self.assertEqual([c["before"] for c in rows], [.9] * 3)
+        for actual, expected in zip(rows, (.90, .46, .9114583333333334)):
+            self.assertAlmostEqual(actual["after"], expected)
+        self.assertEqual(rows[0]["difference"], 0)
+        self.assertLess(rows[1]["difference"], 0)
+        self.assertGreater(rows[2]["difference"], 0)
+
+    def test_not_an_attention_multiplier(self):
+        before = self.init.read(("old",), 8)
+        boosted = self.init.read(("old",), 8, cue="a", multiplier=5)
+        self.assertGreater(boosted.probability, before.probability)
+        self.assertEqual(before, self.init.read(("old",), 8))
+        updated = self.init.observe([self.cue])
+        self.assertLess(updated.read(("old",), 8).probability, before.probability)
+        self.assertEqual(self.init.traces[0].strength, .9)
+        self.assertEqual(updated.traces[0].event, self.anchor)
+
+    def test_separate_target_and_history(self):
+        self.assertEqual(self.init.changes(self.cue, Rule(mode="direct"))[0].after, .9)
+        self.assertGreater(self.init.changes(self.cue, Rule(mode="monotone"))[0].after, .9)
+        self.assertEqual(self.init.changes(self.cue, Rule(mode="append"))[0].after, .9)
+        stronger = State("p").observe([self.anchor, replace(self.link, initial=.95)])
+        self.assertEqual(self.init.changes(self.cue, Rule(mode="fixed"))[0],
+                         stronger.changes(self.cue, Rule(mode="fixed"))[0])
+        other = State("p").observe([replace(self.anchor, initial=.4), self.link])
+        self.assertNotEqual(self.init.changes(self.cue)[0].activation,
+                            other.changes(self.cue)[0].activation)
+
+    def test_synchronous_and_unrelated(self):
+        extra = replace(self.cue, key="d", cues=("else",))
+        self.assertEqual(self.init.observe([extra]).traces[:2], self.init.traces)
+        another = replace(self.cue, key="e", cues=("old",), value=1)
+        snapshots = {self.init.observe(order) for order in permutations((self.cue, another, extra))}
+        self.assertEqual(len(snapshots), 1)
+        self.assertEqual(next(iter(snapshots)).traces[:2],
+                         self.init.observe([self.cue, another]).traces[:2])
+        for trace in next(iter(snapshots)).traces:
+            self.assertTrue(0 <= trace.strength <= 1)
+
+    def test_person_and_availability_boundaries(self):
+        delayed = replace(self.cue, available=9)
+        foreign = replace(self.cue, owner="q")
+        log = [delayed, foreign, self.link, self.anchor]
+        self.assertEqual(replay("p", log, 8), self.init)
+        self.assertEqual(replay("p", log, 9), self.init.observe([delayed]))
+        self.assertEqual(replay("q", log, 9), State("q").observe([foreign]))
+        with self.assertRaises(ValueError):
+            self.init.observe([foreign])
+        with self.assertRaises(ValueError):
+            self.init.observe([delayed]).read(("old",), 8)
+
+    def test_withdrawal_recomputes_other_traces(self):
+        log = [self.anchor, self.link, self.cue]
+        original = replay("p", log, 3)
+        excluded = replay("p", log, 3, excluded=["b"])
+        self.assertEqual(excluded, replay("p", [self.anchor, self.cue], 3))
+        self.assertNotEqual(original.traces[0], excluded.traces[0])
+
+    def test_input_contract(self):
+        for changes in [dict(value=nan), dict(initial=True), dict(owner=" "),
+                        dict(day=3, available=1), dict(cues=("x", "x")), dict(cues="raw")]:
+            with self.assertRaises(ValueError):
+                replace(self.cue, **changes)
+        for kwargs in [dict(onset=.5),dict(bridge_scale=0),dict(mode="x"),dict(rate=1.1)]:
+            with self.assertRaises(ValueError):
+                Rule(**kwargs)
+        for batch in [[], [self.cue] * 2, [self.cue, replace(self.cue, key="d", available=2)],
+                      [self.anchor], [replace(self.anchor, available=5)]]:
+            with self.assertRaises(ValueError):
+                self.init.observe(batch)
+
+    def test_knots_and_saturation(self):
+        r = Rule()
+        for x, y in [(0,0),(.2,0),(.45,-1),(.7,0),(.95,1),(1,1)]:
+            self.assertAlmostEqual(r.response(x),y)
+        for initial in (0, .5, 1):
+            origin = State("p", (Trace(self.anchor, initial),))
+            for mode in ("full", "append", "direct", "fixed", "monotone"):
+                r = Rule(mode=mode, rate=1.0)
+                after = origin.observe([replace(self.cue, cues=("old",))], r)
+                self.assertEqual(after.traces[0].strength,
+                                 origin.changes(replace(self.cue, cues=("old",)), r)[0].after)
+
+    def test_only_selected_state_moves(self):
+        full = self.init.observe([self.cue])
+        frozen = self.init.observe([self.cue], Rule(mode="append"))
+        restored = full.transplant(frozen, ["a"])
+        self.assertEqual(restored.traces[0], frozen.traces[0])
+        self.assertEqual(restored.traces[1:], full.traces[1:])
+        self.assertEqual(full.transplant(frozen, ["a", "b"]), frozen)
+        self.assertEqual(restored.transplant(full, ["a"]), full)
+        other = self.init.observe([replace(self.cue, value=0)])
+        for src, keys in [(other, ["a"]), (self.init, ["a"]), (frozen, ["x"]),
+                          (frozen, []), (frozen, "a")]:
+            with self.assertRaises(ValueError):
+                full.transplant(src, keys)
+        with self.assertRaises(ValueError):
+            replay("p", [self.anchor], 9, excluded="a")
+
+    def test_isolate_behavioral_contribution(self):
+        a, b, c = demonstration()["cases"]
+        self.assertEqual(a["target_effect"], 0)
+        self.assertLess(b["target_effect"], 0)
+        self.assertGreater(c["target_effect"], 0)
+        self.assertNotEqual(b["target_effect"], b["difference"])

@@ -1,0 +1,257 @@
+"""History-dependent, local changes to event influence.
+
+A trace's immutable content, its signed support for an action, its persistent
+strength and its instantaneous retrieval score are different quantities.
+The hinge network is a testable model, not an estimate of synaptic weights.
+No external services, training data or wall clock are used.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass
+from math import fsum, sqrt
+
+from .memory import Memory, Prediction, _finite, _unit, predict
+
+
+def _name(s: str) -> str:
+    if not isinstance(s, str) or not s.strip() or s != s.strip():
+        raise ValueError("use a nonempty identifier without surrounding spaces")
+    return s
+
+
+def _cues(items: Iterable[str]) -> tuple[str, ...]:
+    if isinstance(items, (str, bytes)):
+        raise ValueError("supply a collection of distinct cues")
+    labels = tuple(sorted(_name(x) for x in items))
+    if not labels or len(set(labels)) != len(labels):
+        raise ValueError("expected nonempty, distinct cues")
+    return labels
+
+
+def _cos(a: tuple[str, ...], b: tuple[str, ...]) -> float:
+    """Cosine of binary indicator vectors, without fitting any vocabulary."""
+    return len(set(a).intersection(b)) / sqrt(len(a) * len(b))
+
+
+@dataclass(frozen=True)
+class Episode:
+    owner: str
+    key: str
+    day: float
+    available: float
+    cues: tuple[str, ...]
+    value: float
+    initial: float = 0.6
+
+    def __post_init__(self):
+        _name(self.owner)
+        _name(self.key)
+        object.__setattr__(self, "cues", _cues(self.cues))
+        if _finite(self.day, "day") > _finite(self.available, "available"):
+            raise ValueError("an event cannot be available before it happens")
+        if abs(_finite(self.value, "value")) > 1:
+            raise ValueError("support must be signed and bounded")
+        _unit(self.initial, "initial")
+
+
+@dataclass(frozen=True)
+class Rule:
+    """Two slopes of a capped piecewise-linear response with a true dead zone."""
+    rate: float = 0.55
+    bridge_scale: float = 0.125
+    onset: float = 0.20
+    trough: float = 0.45
+    peak: float = 0.95
+    surprise_share: float = 0.30
+    mode: str = "full"
+
+    def __post_init__(self):
+        for k in ("rate", "onset", "trough", "peak", "surprise_share"):
+            _unit(getattr(self, k), k)
+        if not 0 < self.onset < self.trough < self.peak <= 1:
+            raise ValueError("require 0 < onset < trough < peak <= 1")
+        if _finite(self.bridge_scale, "bridge_scale") <= 0:
+            raise ValueError("bridge scale must be positive")
+        if self.mode not in ("full", "append", "direct", "fixed", "monotone"):
+            raise ValueError("unknown update rule")
+
+    def response(self, activation: float) -> float:
+        """ReLU hinge interpolation through 0, -1 and +1, then saturation."""
+        a = _unit(activation, "activation")
+        if self.mode == "append" or a <= self.onset:
+            return 0.0
+        if a >= self.peak:
+            return 1.0
+        if self.mode == "monotone":
+            return min(1.0, (a - self.onset) / (self.peak - self.onset))
+        if a <= self.trough:
+            return -(a - self.onset) / (self.trough - self.onset)
+        return min(1.0, (2 * a - (self.trough + self.peak)) / (self.peak - self.trough))
+
+
+@dataclass(frozen=True)
+class Change:
+    key: str
+    before: float
+    relevance: float
+    activation: float
+    drive: float
+    after: float
+
+
+@dataclass(frozen=True)
+class Trace:
+    event: Episode
+    strength: float
+
+    def __post_init__(self):
+        _unit(self.strength, "strength")
+
+
+@dataclass(frozen=True)
+class State:
+    owner: str
+    traces: tuple[Trace, ...] = ()
+
+    def __post_init__(self):
+        _name(self.owner)
+        items = tuple(self.traces)
+        if any(t.event.owner != self.owner for t in items):
+            raise ValueError("mixed histories")
+        if len({t.event.key for t in items}) != len(items):
+            raise ValueError("repeated source")
+        object.__setattr__(self, "traces", tuple(sorted(items, key=lambda t: t.event.key)))
+
+    @property
+    def clock(self) -> float:
+        return max((t.event.available for t in self.traces), default=-float("inf"))
+
+    def read(self, cues: Iterable[str], day: float, *, cue: str | None = None,
+             multiplier: float = 1.0, gain: float = 3.6) -> Prediction:
+        """An ordinary read never mutates a trace or initiates a write."""
+        if _finite(day, "day") < self.clock:
+            raise ValueError("replay an earlier prefix for a historical prediction")
+        x = _cues(cues)
+        snapshot = [Memory(t.event.key, t.event.day, t.event.value, 0.8, t.strength)
+                    for t in self.traces]
+        matches = {t.event.key: _cos(t.event.cues, x) for t in self.traces}
+        return predict(snapshot, day, matches=matches, cue=cue, multiplier=multiplier, gain=gain)
+
+    def transplant(self, source: State, keys: Iterable[str]) -> State:
+        """Clamped-state counterfactual on identical histories, for audits only.
+
+        Swap selected persistent strengths. Keep every other trace, event,
+        retrieval setting and clock fixed. No causal claim about a person.
+        """
+        if (self.owner != source.owner or
+                tuple(t.event for t in self.traces) != tuple(t.event for t in source.traces)):
+            raise ValueError("transplant requires the same exact event log")
+        chosen = set(_cues(keys))
+        if not chosen <= {t.event.key for t in self.traces}:
+            raise ValueError("unknown target for transplant")
+        return State(self.owner, tuple(b if a.event.key in chosen else a
+                                      for a, b in zip(self.traces, source.traces, strict=True)))
+
+    def changes(self, event: Episode, rule: Rule = Rule()) -> tuple[Change, ...]:
+        """Each potential update reads the *same* pre-event memory."""
+        if event.owner != self.owner or event.available <= self.clock:
+            raise ValueError("use a later availability time and the same owner")
+        if any(t.event.key == event.key for t in self.traces):
+            raise ValueError("duplicate event")
+        sim = [_cos(t.event.cues, event.cues) for t in self.traces]
+        out = []
+        for i, trace in enumerate(self.traces):
+            prior = trace.strength
+            link = fsum(
+                (0.5 if rule.mode == "fixed" else other.strength)
+                * sim[j] * _cos(trace.event.cues, other.event.cues)
+                for j, other in enumerate(self.traces)
+                if j != i and sim[j] > 0
+            )
+            indirect = 0 if rule.mode == "direct" else link / (link + rule.bridge_scale)
+            match = min(1.0, sim[i] + (1 - sim[i]) * indirect)
+            gate_strength = 0.5 if rule.mode == "fixed" else prior
+            a = match * (0.5 + gate_strength / 2)
+            # Surprise modulates the size, not the sign. It is calculated only
+            # after the new outcome is available. No current label at read time.
+            surprise = abs(event.value - trace.event.value) / 2
+            gain = rule.rate * (1 - rule.surprise_share * (1 - surprise))
+            drive = rule.response(a) * gain
+            after = prior + drive * (1 - prior if drive > 0 else prior)
+            out.append(Change(trace.event.key, prior, match, a, drive, after))
+        return tuple(out)
+
+    def observe(self, batch: Iterable[Episode], rule: Rule = Rule()) -> State:
+        """One simultaneous batch. An unrelated event cannot dilute an update.
+
+        Coincident exposures contribute a mean over nonzero drives. Opposing
+        drives can cancel. Peers in the batch never train on one another.
+        """
+        incoming = sorted(batch, key=lambda e: e.key)
+        if not incoming or len({e.available for e in incoming}) != 1:
+            raise ValueError("provide one nonempty batch per availability time")
+        if len(incoming) != len({e.key for e in incoming}):
+            raise ValueError("duplicate event within batch")
+        proposals = [self.changes(e, rule) for e in incoming]
+        updated = []
+        for trace, col in zip(self.traces, zip(*proposals), strict=True):
+            drives = [c.drive for c in col if c.drive]
+            if not drives:
+                updated.append(trace)
+                continue
+            net = fsum(drives) / len(drives)
+            w = trace.strength
+            updated.append(Trace(trace.event, w + net * (1 - w if net > 0 else w)))
+        return State(self.owner, tuple(updated) + tuple(Trace(e, e.initial) for e in incoming))
+
+
+def replay(owner: str, log: Iterable[Episode], until: float, rule: Rule = Rule(),
+           *, excluded: Iterable[str] = ()) -> State:
+    """Rebuild from eligible source events after deletion, including downstream effects."""
+    from itertools import groupby
+
+    _finite(until, "until")
+    if isinstance(excluded, (str, bytes)):
+        raise ValueError("exclude a collection of keys")
+    excluded = {_name(k) for k in excluded}
+    events = [e for e in log if e.owner == owner and e.available <= until and e.key not in excluded]
+    events.sort(key=lambda e: e.available)
+    state = State(owner)
+    for _, batch in groupby(events, key=lambda e: e.available):
+        state = state.observe(batch, rule)
+    return state
+
+
+def demonstration() -> dict:
+    """Matched, synthetic histories. The current cue never names the target."""
+    rows = []
+    for w in (0.0, 0.2, 0.95):
+        anchor = Episode("demo", "target", 0, 0, ("review",), 1, 0.90)
+        link = Episode("demo", "link", 0, 0, ("review", "edit"), 0, w)
+        new = Episode("demo", "input", 1, 1, ("edit",), -1)
+        state = State("demo").observe([anchor, link])
+        change = next(c for c in state.changes(new) if c.key == "target")
+        full = state.observe([new])
+        frozen = state.observe([new], Rule(mode="append"))
+        clamped = full.transplant(frozen, ["target"])
+
+        def probe(s):
+            return s.read(("review",), 8).probability
+
+        rows.append(dict(bridge=w, **asdict(change), delayed=probe(full),
+                         target_restored=probe(clamped), target_effect=probe(full) - probe(clamped),
+                         append_only=probe(frozen), difference=probe(full) - probe(frozen)))
+    return {"source": "synthetic", "days_after_event": 7, "cases": rows}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.parse_args()
+    print(json.dumps(demonstration(), allow_nan=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
