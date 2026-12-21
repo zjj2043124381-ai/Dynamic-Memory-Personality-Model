@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections import Counter
+from math import fsum, log, sqrt
+from numbers import Real
 from pathlib import Path
 
 import numpy as np
@@ -113,11 +116,64 @@ def report(series, lock, *, freeze=False, draws=4999, seed=9051):
                 mse={k:float(v.mean()) for k,v in scores.items()}, versus_full=comparisons)
 
 
+def planned_gain(rows, *, claims):
+    """Bound one person's average gain over predeclared opportunities.
+
+    Supply (block, baseline, alternative, enabled, observed_or_None).
+    Block sizes and the family of claims must be fixed in advance.
+    The confidence statement requires independent blocks. Do not assume
+    that adjacent days of a longitudinal panel meet this condition.
+    """
+    if type(claims) is not int or claims < 1:
+        raise ValueError("positive number of planned claims required")
+    blocks = Counter()
+    lo, hi = [], []
+    missing = active = 0
+    for block, b, d, enabled, y in rows:
+        if type(block) is not int or block < 0 or type(enabled) is not bool:
+            raise ValueError("need integer block and Boolean decision")
+        for x in (b, d) if y is None else (b, d, y):
+            if not isinstance(x, Real) or isinstance(x, bool) or not 0 <= x <= 1:
+                raise ValueError("scores must be real values in [0,1]")
+        blocks[block] += 1
+        active += enabled
+        missing += enabled and y is None
+        outcomes = (0., 1.) if y is None else (float(y),)
+        gains = [(float(b)-v)**2 - (float(d)-v)**2 for v in outcomes] if enabled else [0.]
+        lo.append(min(gains))
+        hi.append(max(gains))
+    n = len(lo)
+    if not n:
+        raise ValueError("empty plan")
+    weight_square = fsum((k/n)**2 for k in blocks.values())
+    radius = sqrt(2*(log(claims)-log(.05))*weight_square)
+    return dict(planned=n, active=active, missing_active=missing, blocks=len(blocks),
+                claims=claims, gain_min=fsum(lo)/n, gain_max=fsum(hi)/n,
+                radius=radius, lower_if_independent=fsum(lo)/n-radius)
+
+
+def benefit_demo():
+    """One favorable path, two assumptions about replication."""
+    def run(length, tied):
+        return planned_gain(((0 if tied else day, 0., 1., True, 1.)
+                             for day in range(length)), claims=24)
+    return dict(source="synthetic", eight=run(8, False),
+                separate=run(64, False), shared=run(64, True))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("gundogdu", type=Path)
-    p.add_argument("beck", type=Path)
+    p.add_argument("gundogdu", type=Path, nargs="?")
+    p.add_argument("beck", type=Path, nargs="?")
+    p.add_argument("--benefit-demo", action="store_true", help="synthetic dependence example")
     args = p.parse_args()
+    if args.benefit_demo:
+        if args.gundogdu is not None or args.beck is not None:
+            p.error("--benefit-demo does not use panel files")
+        print(json.dumps(benefit_demo(), allow_nan=False, indent=2))
+        return
+    if args.gundogdu is None or args.beck is None:
+        p.error("supply both panels or --benefit-demo")
     out = {name:{k:report(rows, lock, freeze=flag)
                  for k,flag in [("rolling", False), ("frozen", True)]}
            for name, rows, lock in panels(args.gundogdu, args.beck)}

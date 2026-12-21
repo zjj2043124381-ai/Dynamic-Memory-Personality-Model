@@ -12,6 +12,36 @@ else:
 
 @skipIf(np is None, "requires numpy")
 class ReportTests(TestCase):
+    def test_plan_keeps_fallbacks_and_unanswered_prompts(self):
+        rows = [(0, .2, .8, True, None), (0, 0., 1., False, None),
+                (1, .25, .75, True, 1.)]
+        plan = s.planned_gain(rows, claims=3)
+        self.assertEqual((plan["planned"], plan["active"], plan["missing_active"]), (3, 2, 1))
+        self.assertAlmostEqual(plan["gain_min"], (-.6+.5)/3)
+        self.assertAlmostEqual(plan["gain_max"], (.6+.5)/3)
+        self.assertAlmostEqual(plan["radius"]**2, 2*np.log(60)*5/9)
+        for y in np.linspace(0., 1., 101):
+            actual = s.planned_gain([(0, .2, .8, True, y), *rows[1:]], claims=3)
+            self.assertLessEqual(plan["gain_min"], actual["gain_min"])
+            self.assertGreaterEqual(plan["gain_max"], actual["gain_max"])
+
+    def test_shared_shock_does_not_create_independent_evidence(self):
+        demo = s.benefit_demo()
+        self.assertAlmostEqual(demo["eight"]["radius"], 1.242355, places=5)
+        self.assertAlmostEqual(demo["separate"]["lower_if_independent"], .560761, places=5)
+        self.assertLess(demo["shared"]["lower_if_independent"], 0)
+        self.assertEqual(demo["shared"]["gain_min"], demo["separate"]["gain_min"])
+        self.assertAlmostEqual(demo["shared"]["radius"], 8*demo["separate"]["radius"])
+
+    def test_reject_invalid_claims_and_slots(self):
+        for claims, rows in [(1, []), (0, [(0, 0., 1., True, 1.)]),
+                             (True, [(0, 0., 1., True, 1.)]),
+                             (1, [(1, 0., 1., 0, .5)]),
+                             (1, [(0, 1.1, 0., False, None)]),
+                             (1, [(0, 0., 1., True, float("nan"))])]:
+            with self.assertRaises(ValueError):
+                s.planned_gain(rows, claims=claims)
+
     rows = [(0.,0.),(.1,1.),(.5,.25),(2.,.75),(7.,.8),(7.5,.5),(8.,.4)]
 
     def test_independent_replay_for_each_intervention(self):
