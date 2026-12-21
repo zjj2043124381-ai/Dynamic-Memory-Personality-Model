@@ -338,6 +338,41 @@ def _loss(block, b):
     return float(mass @ (np.logaddexp(0, t) - y*t))
 
 
+def shift_diagnostic(blocks, history, full):
+    """Evaluate a *fixed* path in log-odds, never fit on held-out choices.
+
+    The last column is new. All preceding columns, including the intercept,
+    have the same definition in both models. At scale 0 the derivative of
+    log-score gain equals residual alignment. Curvature can only cost score.
+    """
+    if len(full) != len(history) + 1 or not blocks:
+        raise ValueError("need nested fits and held-out blocks")
+    rows = []
+    for x, y, mass in blocks:
+        base = x[:, :-1] @ history
+        refit = x[:, :-1] @ (full[:-1] - history)
+        added = x[:, -1] * full[-1]
+        move = refit + added
+        p = expit(base)
+        residual = mass * (y - p)
+        slope = residual @ move
+
+        def cost(scale):
+            # KL(p || sigmoid(base + scale * move)), stable in both tails.
+            d = scale * move
+            return mass @ (np.logaddexp(0., base + d) - np.logaddexp(0., base) - p*d)
+
+        rows.append((slope, residual @ added, residual @ refit, cost(1.),
+                     .25*slope - cost(.25), .5*slope - cost(.5)))
+    data = np.asarray(rows)
+    slope, gate, refit, kl, quarter, half = map(float, data.mean(axis=0))
+    return dict(alignment=slope, added_alignment=gate, refit_alignment=refit,
+                kl_cost=kl, gain=slope-kl, quarter_gain=quarter, half_gain=half,
+                nonpositive_slope=int(np.count_nonzero(data[:, 0] <= 0)),
+                positive_slope_but_worse=int(np.count_nonzero(
+                    (data[:, 0] > 0) & (data[:, 0] < data[:, 3]))))
+
+
 def _resample(people, blocks, train, held, params, penalty, draws, seed):
     """Pair both models in every draw; preserve training study composition.
 
@@ -399,6 +434,12 @@ def transfer(people, *, penalty=.001, n=4999, seed=2403, first_only=False, refit
                             worse=int((diff < 0).sum()), lower_decile=float(np.quantile(diff,.1)),
                             gate_coefficient=float(params["full"][-1]),
                             loss={k:float(v.mean()) for k,v in scores.items()})
+        check = shift_diagnostic(
+            [_block(people[j], inputs[j]["full"], first_only) for j in held],
+            params["history"], params["full"])
+        if abs(check["gain"] - report[test]["gain"]) > 1e-10:
+            raise ArithmeticError("held-out score decomposition failed")
+        report[test]["logit_shift"] = check
         if refits:
             pair = {name:params[name] for name in ("history", "full")}
             blocks = {name:[_block(p, f[name], first_only and p.experiment == test)
@@ -417,6 +458,8 @@ def main():
     p.add_argument("--seed", type=int, default=2403)
     p.add_argument("--refits", type=int, default=0, help="Resample and refit both models per split.")
     p.add_argument("--first-only", action="store_true", help="Score only the first valid conditioned probe")
+    p.add_argument("--screened", action="store_true",
+                   help="Apply the paper inclusion filter to transfer training and testing only.")
     args = p.parse_args()
     people = load(args.folder)
     if args.post:
@@ -428,8 +471,10 @@ def main():
     print(json.dumps(dict(revision=REVISION, counts=sizes, screen=paper_check(people),
                           all_people=paper_check(people, False), seed=args.seed,
                           bootstrap=args.bootstrap, penalty=args.penalty,
-                          first_only=args.first_only, transfer=transfer(
-                              people, penalty=args.penalty, n=args.bootstrap, seed=args.seed,
+                          first_only=args.first_only, transfer_screened=args.screened,
+                          transfer=transfer(
+                              [p for p in people if eligible(p)] if args.screened else people,
+                              penalty=args.penalty, n=args.bootstrap, seed=args.seed,
                               first_only=args.first_only, refits=args.refits)), indent=2, allow_nan=False))
 
 

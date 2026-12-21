@@ -166,6 +166,37 @@ class ChoiceTests(TestCase):
         with self.assertRaises(ValueError):
             v._valid(x)
 
+    def test_fixed_logit_shift_identity_and_opposite_residuals(self):
+        # Refit opposes the added column. Net shift is +2 from a neutral logit.
+        b, c = np.array([0.]), np.array([-1., 3.])
+        block = (np.ones((1, 2)), np.array([.6]), np.array([1.]))
+        stats = v.shift_diagnostic([block], b, c)
+        self.assertAlmostEqual(stats["added_alignment"], .3)
+        self.assertAlmostEqual(stats["refit_alignment"], -.1)
+        self.assertAlmostEqual(stats["gain"], v._loss((block[0][:, :-1], *block[1:]), b)
+                               - v._loss(block, c))
+        self.assertLess(stats["gain"], 0)
+        self.assertGreater(stats["quarter_gain"], 0)
+        self.assertEqual(stats["positive_slope_but_worse"], 1)
+        flipped = v.shift_diagnostic([(block[0], 1-block[1], block[2])], b, c)
+        self.assertEqual(flipped["nonpositive_slope"], 1)
+        for key in ("gain", "quarter_gain", "half_gain"):
+            self.assertLess(flipped[key], 0)
+        neutral = v.shift_diagnostic([block], b, np.array([0., 0.]))
+        self.assertEqual(neutral["gain"], 0.)
+        self.assertEqual(neutral["kl_cost"], 0.)
+
+    def test_transfer_shift_equals_observed_loss_difference(self):
+        for first in (True, False):
+            report = v.transfer([synthetic_choice(e) for e in range(1, 6)],
+                                n=9, first_only=first)
+            for item in report.values():
+                stats = item["logit_shift"]
+                self.assertAlmostEqual(stats["gain"], item["gain"], places=12)
+                self.assertAlmostEqual(stats["alignment"], stats["added_alignment"] +
+                                       stats["refit_alignment"], places=12)
+                self.assertGreaterEqual(stats["kl_cost"], -1e-14)
+
     def test_post_is_transfer_only(self):
         source = [synthetic_choice(e) for e in range(1, 5)]
         post = replace(synthetic_choice(5), included=False)
