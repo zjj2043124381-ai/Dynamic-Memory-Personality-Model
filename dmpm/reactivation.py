@@ -53,11 +53,50 @@ def _binary(v):
     return int(v)
 
 
-def discriminability(hits: int, old: int, false_alarms: int, new: int) -> float:
+def _corrected_z(hits: int, old: int, false_alarms: int, new: int) -> tuple[float, float]:
     if old < 1 or new < 1 or not (0 <= hits <= old and 0 <= false_alarms <= new):
         raise ValueError("invalid recognition counts")
-    return (NORMAL.inv_cdf((hits + 0.5) / (old + 1))
-            - NORMAL.inv_cdf((false_alarms + 0.5) / (new + 1)))
+    return (NORMAL.inv_cdf((hits + 0.5) / (old + 1)),
+            NORMAL.inv_cdf((false_alarms + 0.5) / (new + 1)))
+
+
+def discriminability(hits: int, old: int, false_alarms: int, new: int) -> float:
+    hit, false = _corrected_z(hits, old, false_alarms, new)
+    return hit - false
+
+
+def rate_components(rates: dict[str, list[float]], *, transform=True):
+    """Signed RI minus RC decomposition. Raw endpoint rates have no finite z."""
+    if any(group not in rates for group in GROUPS):
+        return None
+    z = NORMAL.inv_cdf if transform else float
+    if transform and any(not 0 < p < 1 for g in GROUPS for p in rates[g]):
+        return None
+    (h1, f1), (h0, f0) = ([z(p) for p in rates[g]] for g in GROUPS)
+    return dict(hit=h1-h0, false_alarm=f0-f1, total=(h1-h0)+(f0-f1))
+
+
+def label_stress(vectors):
+    """Sharp observed-score bounds after k disjoint RI/RC label exchanges.
+
+    Keep the two original arm sizes. This does not represent a global reversal
+    of file labels when sizes differ, nor does it estimate a miscoding rate.
+    """
+    left, right = (sorted(v) for v in vectors)
+    if not left or not right:
+        raise ValueError("both arms required")
+    delta = fmean(left) - fmean(right)
+    scale = 1 / len(left) + 1 / len(right)
+    first = one_pair = None
+    for k in range(1, min(len(left), len(right)) + 1):
+        low = delta + scale * (sum(right[:k]) - sum(left[-k:]))
+        high = delta + scale * (sum(right[-k:]) - sum(left[:k]))
+        if k == 1:
+            one_pair = [low, high]
+        if delta == 0 or (low <= 0 if delta > 0 else high >= 0):
+            first = 0 if delta == 0 else k
+            break
+    return dict(one_pair=one_pair, min_pairs_to_erase_direction=first)
 
 
 def summarize(rows, *, objects: bool, trim=True, low_ms=250) -> Sample:
@@ -87,14 +126,16 @@ def summarize(rows, *, objects: bool, trim=True, low_ms=250) -> Sample:
                 readings[person].append((old, response))
         else:
             readings[person].append(_binary(r["Recall"]))
-    scores, auxiliary = {}, {}
+    scores, auxiliary, corrected = {}, {}, {}
     for person, items in readings.items():
         if objects:
             old = [v for condition, v in items if condition]
             new = [v for condition, v in items if not condition]
             if not old or not new:
                 continue
-            scores[person] = discriminability(sum(old), len(old), sum(new), len(new))
+            hit, false = _corrected_z(sum(old), len(old), sum(new), len(new))
+            scores[person] = hit - false
+            corrected[person] = (hit, false)
             auxiliary[person] = (fmean(old), fmean(new))
         else:
             scores[person] = fmean(items)
@@ -107,6 +148,22 @@ def summarize(rows, *, objects: bool, trim=True, low_ms=250) -> Sample:
             g: [fmean(v[j] for k, v in auxiliary.items() if labels[k] == g) for j in (0, 1)]
             for g in GROUPS if any(labels[k] == g for k in auxiliary)
         }
+        mean_z = {
+            g: [fmean(v[j] for k, v in corrected.items() if labels[k] == g) for j in (0, 1)]
+            for g in audit["mean_hit_false_alarm_by_file_group"]
+        }
+        audit["components_mean_corrected_dprime"] = rate_components(mean_z, transform=False)
+        audit["components_z_of_mean_raw_rates"] = rate_components(
+            audit["mean_hit_false_alarm_by_file_group"])
+        # Unlike participant means, this counts every retained trial once,
+        # including a person's single scorable condition if the other is absent.
+        grouped = defaultdict(list)
+        for person, items in readings.items():
+            for old, response in items:
+                grouped[labels[person], old].append(response)
+        pooled = {g: [fmean(grouped[g, t]) for t in (1, 0)]
+                  for g in GROUPS if all(grouped[g, t] for t in (1, 0))}
+        audit["components_z_of_pooled_raw_rates"] = rate_components(pooled)
     return Sample(labels, scores, repeated, audit)
 
 
@@ -162,6 +219,7 @@ def audit(folder: Path, *, n: int = 4999, seed: int = 718, trim=True, low_ms=250
                                 face_only=len(face.labels) - len(common),
                                 object_only=len(obj.labels) - len(common))
         block["objects"], estimates[j] = _details(obj, n, rng)
+        block["objects"]["fixed_size_label_stress"] = label_stress(obj.vectors())
         if conflict:
             block["objects"]["status"] = "group identity disputed; both codings shown"
             if conflict == len(common) == len(obj.labels):

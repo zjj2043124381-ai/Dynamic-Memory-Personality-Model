@@ -25,6 +25,54 @@ class PeripheralTests(TestCase):
         with self.assertRaises(ValueError):
             a.discriminability(1, 0, 2, 2)
 
+    def test_hit_and_false_alarm_are_different_estimands(self):
+        rows = []
+        for i, (group, hits, false) in enumerate((("RI", 4, 0), ("RI", 1, 2),
+                                                  ("RC", 2, 1), ("RC", 1, 3))):
+            for j in range(8):
+                old = int(j < 4)
+                yes = int(j % 4 < (hits if old else false))
+                rows.append(dict(Phase="Testing", ID=str(i), Group=group, Trial=str(j),
+                                 Response=str(yes), Accuracy=str(int(yes == old)),
+                                 Condition=str(old), RT="600"))
+        result = a.summarize(rows, objects=True)
+        individual = result.audit["components_mean_corrected_dprime"]
+        aggregate = result.audit["components_z_of_mean_raw_rates"]
+        self.assertAlmostEqual(individual["total"], sum(result.vectors()[0])/2 -
+                               sum(result.vectors()[1])/2)
+        self.assertGreater(individual["false_alarm"], 0)
+        self.assertNotAlmostEqual(individual["total"], aggregate["total"])
+        self.assertIsNone(a.rate_components({"RI": [.5, .5], "RC": [.5, 1.]}))
+        self.assertIsNone(a.rate_components({"RI": [.4, .3]}))
+
+    def test_pooled_rates_count_trials_instead_of_people(self):
+        rows = []
+        for i, (arm, n, hits) in enumerate((("RI", 4, 3), ("RI", 8, 2), ("RC", 4, 2))):
+            for j in range(2*n):
+                old, yes = int(j < n), int(j % n < (hits if j < n else n//2))
+                rows.append(dict(Phase="Testing", ID=str(i), Group=arm, Trial=str(j),
+                                 Response=str(yes), Accuracy=str(int(yes == old)),
+                                 Condition=str(old), RT="600"))
+        scores = a.summarize(rows, objects=True).audit
+        self.assertEqual(scores["components_z_of_mean_raw_rates"]["total"], 0.)
+        trial = scores["components_z_of_pooled_raw_rates"]
+        self.assertEqual(trial["false_alarm"], 0.)
+        self.assertAlmostEqual(trial["total"], a.NORMAL.inv_cdf(5/12))
+
+    def test_one_exchange_bounds_match_enumeration(self):
+        for x, y in (([3, 5, 6], [0, 1]), ([1, 2], [7, 3, 2]), ([0], [0])):
+            swapped = [((sum(x)-u+v)/len(x) - (sum(y)-v+u)/len(y))
+                       for u in x for v in y]
+            result = a.label_stress((x, y))
+            for observed, expected in zip(result["one_pair"], (min(swapped), max(swapped))):
+                self.assertAlmostEqual(observed, expected)
+        for count in range(1, 10):
+            val = a.label_stress(([1]*count, [0]*count))
+            self.assertEqual(val["min_pairs_to_erase_direction"], (count+1)//2)
+        self.assertEqual(a.label_stress(([1], [1]))["min_pairs_to_erase_direction"], 0)
+        with self.assertRaises(ValueError):
+            a.label_stress(([], [1]))
+
     def test_different_rt_rules_and_ambiguous_trials(self):
         rows = [dict(Phase="Testing", ID="one", Group="RI", Trial=str(j),
                      Response=str(y), Condition=str(x), Accuracy=str(int(x == y)), RT=str(t))
