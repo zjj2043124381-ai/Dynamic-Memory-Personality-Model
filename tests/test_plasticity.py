@@ -170,3 +170,14 @@ class TestPlasticity(TestCase):
                                     0., -0.000114039, 0.000001470), strict=True):
             self.assertAlmostEqual(got, want, delta=6e-10)
         self.assertLess(max(map(abs, gaps)), 0.00012)
+
+    def test_necessary_information_is_not_a_power_guarantee(self):
+        from dmpm.plasticity import factorial
+        results = factorial()["studies"]
+        info = results["full"]["probe_budget"]
+        self.assertEqual((info["power"], info["alpha"]), (.8, .05))
+        self.assertAlmostEqual(info["max_kl_written"], 2.972545342e-8, delta=1e-16)
+        self.assertAlmostEqual(info["max_kl_restored"], 2.972728003e-8, delta=1e-16)
+        self.assertEqual(info["necessary_responses"], 64135004)
+        for mode in ("direct", "fixed", "append"):
+            self.assertIsNone(results[mode]["probe_budget"]["necessary_responses"])

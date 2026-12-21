@@ -11,7 +11,8 @@ import argparse
 import json
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
-from math import fsum, sqrt
+from decimal import Context, Decimal, localcontext
+from math import ceil, fsum, sqrt
 
 from .memory import Memory, Prediction, _finite, _unit, predict
 
@@ -306,6 +307,33 @@ def _next_event(written: State, restored: State, rule: Rule, ratio: float) -> di
                 controls=controls)
 
 
+def _probe_budget(cells) -> dict:
+    """Necessary information for one B response per independent reset.
+
+    A decision declares 'written' with probability >= .80 under the
+    written model and <= .05 under the restored model. Even an oracle
+    cannot get more information per response than the best cell in
+    each direction. This is not a sufficient sample size.
+    """
+    def kl(p, q):
+        return p * (p/q).ln() + (1-p) * ((1-p)/(1-q)).ln()
+
+    # The log terms almost cancel for the near-identical predictions.
+    with localcontext(Context(prec=64)):
+        pairs = [(Decimal(c["second"]["written"]), Decimal(c["second"]["restored"]))
+                 for c in cells]
+        forward = max(kl(p, q) for p, q in pairs)
+        reverse = max(kl(q, p) for p, q in pairs)
+        hit, false_alarm = Decimal("0.80"), Decimal("0.05")
+        bound = None
+        if forward and reverse:
+            bound = ceil(max(kl(hit, false_alarm) / forward,
+                             kl(false_alarm, hit) / reverse))
+        return dict(power=float(hit), alpha=float(false_alarm),
+                    max_kl_written=float(forward), max_kl_restored=float(reverse),
+                    necessary_responses=bound)
+
+
 def factorial():
     """A 2 x 2 intervention plus disconnected controls and an exact read twin."""
     studies = {}
@@ -338,6 +366,7 @@ def factorial():
         def contrast(w):
             return effects[w, "strong"] - effects[w, "weak"]
         studies[mode] = dict(cells=cells, interaction=contrast(.9)-contrast(.4),
+                             probe_budget=_probe_budget(cells),
                              matched_queries=len(errors), max_read_twin_error=max(errors))
     return {"source":"synthetic", "studies":studies}
 
