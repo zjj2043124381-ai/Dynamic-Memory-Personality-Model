@@ -267,6 +267,45 @@ def balanced_history(prior: float, condition: str) -> State:
     return State("demo").observe(log)
 
 
+def _next_event(written: State, restored: State, rule: Rule, ratio: float) -> dict:
+    """Test a target-only read adjustment on a cue orthogonal to the target.
+
+    Both states use the same rule from now on. A read multiplier is never
+    applied during learning. Only the AB trace can transmit A's changed
+    strength to the B probe in the two connected histories.
+    """
+    second = Episode("demo", "second", 2, 2, ("A",), -1)
+
+    def probe(state, key="target", gain=1.0):
+        return state.read(("B",), 8, cue=key, multiplier=gain).probability
+
+    def pair(update):
+        return written.observe([second], update), restored.observe([second], update)
+
+    left, right = pair(rule)
+    p, q = probe(left), probe(right, gain=ratio)
+    # Two distinct ways to remove the effect: equalize the mediator or
+    # relax the read model by giving it an oracle gain on AB as well.
+    bridge = "AB" if any(t.event.key == "AB" for t in left.traces) else None
+    if bridge:
+        equalized = probe(left.transplant(right, [bridge]))
+
+        def strength(state):
+            return next(t.strength for t in state.traces if t.event.key == bridge)
+
+        flexible = probe(right, bridge, strength(left) / strength(right))
+    else:
+        equalized, flexible = p, q
+    controls = {}
+    for mode in ("direct", "fixed", "append"):
+        u, v = pair(Rule(mode=mode))
+        controls[mode] = probe(u) - probe(v, gain=ratio)
+    return dict(written=p, restored=q, gap=p-q,
+                before_gap=probe(written)-probe(restored, gain=ratio),
+                bridge_reset_gap=equalized-q, extra_gain_gap=p-flexible,
+                controls=controls)
+
+
 def factorial():
     """A 2 x 2 intervention plus disconnected controls and an exact read twin."""
     studies = {}
@@ -292,6 +331,7 @@ def factorial():
                 change = step.after - prior
                 effects[prior, condition] = change
                 cells.append(dict(prior=prior, condition=condition, delta=change,
+                                  second=_next_event(final, restored, rule, step.after/prior),
                                   activation=step.activation, after=step.after,
                                   isolated=final.read(("A",), 8).probability -
                                   restored.read(("A",), 8).probability))

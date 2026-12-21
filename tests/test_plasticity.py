@@ -150,3 +150,23 @@ class TestPlasticity(TestCase):
         for result in table.values():
             self.assertEqual(result["matched_queries"], 72)
             self.assertLess(result["max_read_twin_error"], 1e-14)
+
+    def test_second_event_separates_only_a_restricted_read_model(self):
+        from dmpm.plasticity import factorial
+        table = factorial()["studies"]
+        for mode, result in table.items():
+            for cell in result["cells"]:
+                d = cell["second"]
+                with self.subTest(mode=mode, w=cell["prior"], path=cell["condition"]):
+                    self.assertAlmostEqual(d["written"] - d["restored"], d["gap"])
+                    self.assertEqual(d["before_gap"], 0.)
+                    self.assertEqual(d["bridge_reset_gap"], 0.)
+                    self.assertLess(abs(d["extra_gain_gap"]), 1e-14)
+                    self.assertEqual(d["controls"], dict(direct=0., fixed=0., append=0.))
+                    if cell["condition"] == "disconnected" or mode in ("append", "direct", "fixed"):
+                        self.assertEqual(d["gap"], 0.)
+        gaps = [c["second"]["gap"] for c in table["full"]["cells"]]
+        for got, want in zip(gaps, (0., -0.000046767, -0.000067016,
+                                    0., -0.000114039, 0.000001470), strict=True):
+            self.assertAlmostEqual(got, want, delta=6e-10)
+        self.assertLess(max(map(abs, gaps)), 0.00012)
