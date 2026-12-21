@@ -229,6 +229,26 @@ html { scroll-padding-top:12px }
 #stabilityBars .stableRef strong { color:var(--warm) }
 #stabilityBars .stableOne .track i { background:#79918d }
 @media(max-width:440px) { #traitGrid { border-spacing:2px } #traitGrid th,#traitGrid td { font-size:12px } #traitGrid th { padding:0 } }
+
+#updates { background:var(--card); border:1px solid var(--line); border-radius:20px; overflow:hidden; margin: 0 0 35px }
+.traces12 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:30px; padding:30px }
+.traces12 p,.finding12 { color:var(--sub); font-size:14px; margin-top:12px }
+.pick12 { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 }
+.pick12 button { font-size:14px; padding:6px 14px; border:1px solid var(--line); border-radius:20px }
+.pick12 [aria-pressed="true"] { color:white; background:var(--cool) }
+.knob12,.toggle12 { display:block; margin:12px 0; font-size:14px }
+.knob12 input { display:block; width:100%; margin:6px 0 0 }
+.knob12 output { float:right; font-weight:700 }
+.read12 { background:var(--paper); border-radius:12px; padding:22px }
+.read12 strong { font-size:clamp(23px,3vw,39px); line-height:1.25 }
+.read12 .kicker:not(:first-child) { margin-top:22px }
+.meter12 { position:relative; height:12px; border-radius:4px; background:var(--line); margin:12px 0 }
+.meter12 i { display:block; height:100%; border-radius:4px }
+.meter12 b { position:absolute; top:-4px; height:20px; width:2px; background:var(--ink) }
+.scores12 { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; font-size:13px }
+.scores12 b { display:block; font-size:20px }
+.finding12 { margin:0; padding:16px 30px; background:var(--tint) }
+@media(max-width:800px){.traces12{grid-template-columns:minmax(0,1fr);gap:12px;padding:18px}.finding12,.read12{padding:14px}}
 </style>
 </head>
 <body>
@@ -249,8 +269,40 @@ html { scroll-padding-top:12px }
     <div class="kicker">DYNAMIC MEMORY · 记忆与预测</div>
     <h1>记忆会怎样改变下一次选择？</h1>
     <p>调整时间、提醒和记忆结构，观察同一段经历如何给出不同预测。下方可切换公开实验的计分条件，检验这些预测有多少依据。</p>
-    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#feedback">指定与自主 ↓</a><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a><a href="#validity">人格测量 ↓</a></div>
+    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#updates">新事与旧迹 ↓</a><a href="#feedback">指定与自主 ↓</a><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a><a href="#validity">人格测量 ↓</a></div>
   </div>
+  <section id="updates" aria-labelledby="updateTitle">
+    <div class="traces12">
+      <div>
+        <div class="kicker">可操作的假设 · 合成记录</div>
+        <h2 id="updateTitle">新事件没提到 A，为什么 A 也会变？</h2>
+        <p>第一天，一次经历只有线索 A，支持行动。另一段中性经历同时含 A 和 B。次日只出现 B，结果与第一段相反。试着调节中间那段经历的强度。</p>
+        <div class="pick12" role="group" aria-label="重设三组历史">
+          <button type="button" data-link12="0">无桥接</button>
+          <button type="button" data-link12=".2">弱桥接</button>
+          <button type="button" data-link12=".95">强桥接</button>
+        </div>
+        <label class="knob12">A 原权重 <output id="anchorVal12" for="anchor12">0.90</output>
+          <input id="anchor12" type="range" min="0" max="1" step=".01" value=".90">
+        </label>
+        <label class="knob12">A、B 桥接权重 <output id="linkVal12" for="link12">0.20</output>
+          <input id="link12" type="range" min="0" max="1" step=".01" value=".20">
+        </label>
+        <label class="toggle12"><input id="off12" type="checkbox"> 只允许直接线索触发写入</label>
+      </div>
+      <div class="read12" aria-live="polite" aria-atomic="true">
+        <div class="kicker">先看写入 · 目标 A</div>
+        <strong id="result12">0.900 → 0.460</strong>
+        <div class="meter12"><i id="newMass12"></i><b id="oldMass12"></b></div>
+        <p id="gate12">关联 0.444，激活 0.422。色条表示写入后权重，竖线是原值。</p>
+        <div class="kicker">再看读出 · 七天后只问 A</div>
+        <div class="scores12"><span>仅追加新事件<b id="append12"></b></span><span>更新全部旧迹<b id="all12"></b></span><span>只还原 A<b id="clamp12"></b></span></div>
+        <p id="effect12"></p>
+        <p>中性桥接经历也参与归一化，所以整组差和只改变 A 的差可能不同。这里的百分比是模型预报。</p>
+      </div>
+    </div>
+    <div class="finding12"><strong>实际检验</strong>　五项选择实验中，固定写回规则未显示稳定优势。第 5 项 56 人里有 37 人预测变差。在 1,016 场协商中，学习更新曲线也未稳定胜过时间模型。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#plasticity">复核方法和反例</a></div>
+  </section>
   <section class="lab" aria-label="交互实验">
     <div class="switcher" role="group" aria-label="切换实验">
       <button type="button" aria-pressed="true"><span>01</span>权重衰减</button>
@@ -1208,6 +1260,47 @@ drawState()
   traits.forEach((b,i)=>b.addEventListener("click",()=>{dimension=i;drawValidity()}))
   groups.forEach((b,i)=>b.addEventListener("click",()=>{sample=i;drawValidity()}))
   drawValidity()
+}
+function traceExperiment12(old, link, direct) {
+  const f = a => a<=.20 ? 0 : a<=.45 ? -((a-.2)/.25) : Math.min(1, (2*a-1.4)/.5)
+  const write = (w,g) => w+g*(g>0 ? 1-w : w)
+  const r = direct ? 0 : (link/2)/(link/2+.125)
+  const a = r*(.5+old/2)
+  const after = write(old,.55*f(a))
+  const bridge = write(link,.55*.85*f(Math.SQRT1_2*(.5+link/2)))
+  const d = .2*2**(-8/2)+.8*2**(-8/45)
+  const probe = (w,b) => 1/(1+Math.exp(-3.6*w*d/(1+d*(w+b*Math.SQRT1_2))))
+  return {r,a,after,full:probe(after,bridge),baseline:probe(old,link),clamp:probe(old,bridge)}
+}
+{
+  const at = id => document.getElementById(id+"12")
+  const options = document.querySelectorAll("[data-link12]")
+  const pct = n => (n*100).toFixed(2)+"%"
+  const diff = x => (x>0 ? "+" : "")+(x*100).toFixed(2)
+  function drawTrace(){
+    const x = Number(at("anchor").value), b=Number(at("link").value), off=at("off").checked
+    const m = traceExperiment12(x,b,off)
+    at("anchorVal").textContent = x.toFixed(2)
+    at("linkVal").textContent = b.toFixed(2)
+    at("result").textContent = x.toFixed(3)+" → "+m.after.toFixed(3)
+    at("oldMass").style.left = pct(x)
+    at("newMass").style.width = pct(m.after)
+    at("newMass").style.background = m.after<x ? "var(--warm)" : "var(--cool)"
+    at("gate").textContent = "关联 "+m.r.toFixed(3)+"，激活 "+m.a.toFixed(3)+"。色条表示写入后权重，竖线是原值。"
+    at("append").textContent = pct(m.baseline)
+    at("all").textContent = pct(m.full)
+    at("clamp").textContent = pct(m.clamp)
+    at("effect").textContent = "整组差 "+diff(m.full-m.baseline)+" 个百分点。只改变 A 带来的差为 "+diff(m.full-m.clamp)+" 个百分点。"
+    options.forEach(el=>el.setAttribute("aria-pressed",String(!off && x===.90 && Number(el.dataset.link12)===b)))
+  }
+  options.forEach(el=>el.addEventListener("click",()=>{
+    at("link").value=el.dataset.link12
+    at("anchor").value=.9
+    at("off").checked=false
+    drawTrace()
+  }))
+  for (const id of ["anchor","link","off"]) at(id).addEventListener("input",drawTrace)
+  drawTrace()
 }
 </script>
 </body>
