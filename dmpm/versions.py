@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import minimize
 from scipy.special import logsumexp
-from scipy.stats import f, studentized_range, t
+from scipy.stats import beta, f, studentized_range, t
 
 DIGEST = "0d456fee5b64fb6bbd4ea0bb4cc30b988cf3e0e540c4d24aafabf0881409a663"
 MODS = ("GL", "GH", "SL", "SH")
@@ -227,6 +227,68 @@ def predict_joint(rows, folds=5, penalty=.001, seed=1234, draws=4999):
             "person":report(grouped("id")), "dialogue":report(grouped("dia_name"))}
 
 
+def source_bound(n, both, correct, anchors, per_cell, *, equal_order, drift=.03):
+    """Lower bound for passing both content checks AND knowing both sources.
+
+    Synthetic or independently calibrated counts only. The two anchor rows
+    correspond to question orders. Columns: both known, old only, new only,
+    neither known. All anchors condition on passing the content checks.
+    Equal order requires randomization after these checks independent of
+    latent source state. The transfer margin is imposed, never estimated.
+    """
+    if (any(type(x) is not int for x in (n, both, correct, per_cell))
+            or not 0 <= correct <= both <= n or min(n, per_cell) < 1):
+        raise ValueError("invalid joint counts or denominator")
+    if (type(equal_order) is not bool or type(drift) not in (int, float)
+            or not 0 <= drift <= 1):
+        raise ValueError("specify order assignment and a probability margin")
+    if (len(anchors) != 2 or any(len(row) != 4 for row in anchors)
+            or any(type(x) is not int or not 0 <= x <= per_cell
+                   for row in anchors for x in row)):
+        raise ValueError("require two orders of four source states")
+
+    def lower(k, total, tail):
+        return 0. if k == 0 else float(beta.ppf(tail, k, total-k+1))
+
+    def cap(k, tail):
+        return 1. if k == per_cell else float(beta.isf(tail, k+1, per_cell-k))
+
+    limits = []
+    for j, counts in enumerate(zip(*anchors, strict=True)):
+        by_order = [cap(k, .005/2 if j == 0 else .02/6) for k in counts]
+        pooled = sum(by_order)/2 if equal_order else max(by_order)
+        limits.append(min(1., pooled + drift))
+    s, g = limits[0], max(limits[1:])
+    d = lower(both, n, .01)
+    q = lower(correct, both, .015)
+    compatible = q <= max(s, g)
+    bound = None
+    if compatible:
+        bound = 0. if q <= g else d * (q-g)/(s-g)
+
+    # First strictly positive numerator at fixed number of content passes.
+    left, right = 0, both+1
+    while left < right:
+        mid = (left+right)//2
+        if lower(mid, both, .015) > g:
+            right = mid
+        else:
+            left = mid+1
+    first = left if left <= both and lower(left, both, .015) <= s else None
+    return dict(equal_order=equal_order, drift=drift, d_lower=d, q_lower=q,
+                guess_cap=g, knowledge_cap=s, compatible=compatible,
+                joint_lower=bound, first_positive_count=first)
+
+
+def source_demo():
+    """A fixed synthetic calibration example, unrelated to the OSF workbook."""
+    anchors = ((318, 105, 118, 44), (316, 105, 104, 54))
+    return {"source": "synthetic counts", "cases": [
+        source_bound(2400, 1476, 689, anchors, 400, equal_order=order, drift=margin)
+        for order, margin in ((True, .03), (False, .03), (True, .10))
+    ]}
+
+
 def analyze(raw, **kwargs):
     summary, complete = summarize(read_source(raw))
     summary["prediction"] = predict_joint(complete, **kwargs)
@@ -235,12 +297,22 @@ def analyze(raw, **kwargs):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("data", type=Path)
-    p.add_argument("--penalty", type=float, default=.001)
-    p.add_argument("--folds", type=int, default=5)
+    p.add_argument("data", type=Path, nargs="?")
+    p.add_argument("--source-demo", action="store_true", help="synthetic counts only")
+    p.add_argument("--penalty", type=float)
+    p.add_argument("--folds", type=int)
     args = p.parse_args()
-    print(json.dumps(analyze(args.data.read_bytes(), penalty=args.penalty, folds=args.folds),
-                     indent=2, allow_nan=False))
+    if args.source_demo:
+        if args.data is not None or args.penalty is not None or args.folds is not None:
+            p.error("--source-demo is separate from workbook analysis")
+        result = source_demo()
+    else:
+        if args.data is None:
+            p.error("supply the local workbook path or --source-demo")
+        result = analyze(args.data.read_bytes(),
+                         penalty=.001 if args.penalty is None else args.penalty,
+                         folds=5 if args.folds is None else args.folds)
+    print(json.dumps(result, indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

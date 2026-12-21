@@ -241,6 +241,42 @@ def synthetic_versions(n=10):
 
 @skipIf(np is None, "requires numpy and scipy")
 class VersionsTests(TestCase):
+    def test_source_calibration_and_order_are_separate_from_recognition(self):
+        a, b, c = u.source_demo()["cases"]
+        self.assertAlmostEqual(a["joint_lower"], .0777613884)
+        self.assertAlmostEqual(b["joint_lower"], .0579999208)
+        self.assertEqual(c["joint_lower"], 0.)
+        self.assertEqual([x["first_positive_count"] for x in (a, b, c)], [591, 618, 695])
+        counts = ((318, 105, 118, 44), (316, 105, 104, 54))
+        for case in (a, b):
+            k = case["first_positive_count"]
+            for j in (k-1, k):
+                check = u.source_bound(2400, 1476, j, counts[::-1], 400,
+                                       equal_order=case["equal_order"])
+                self.assertEqual(check["joint_lower"] > 0, j == k)
+
+    def test_source_bounds_do_not_manufacture_a_positive_claim(self):
+        anchors = ((0, 0, 0, 0),)*2
+        none = u.source_bound(100, 0, 0, anchors, 100, equal_order=False)
+        self.assertEqual(none["joint_lower"], 0.)
+        self.assertIsNone(none["first_positive_count"])
+        impossible = u.source_bound(100, 100, 100, anchors, 100, equal_order=True)
+        self.assertFalse(impossible["compatible"])
+        self.assertIsNone(impossible["joint_lower"])
+        saturated = u.source_bound(100, 100, 100, ((100,)*4,)*2, 100,
+                                   equal_order=False)
+        self.assertTrue(saturated["compatible"])
+        self.assertEqual(saturated["joint_lower"], 0.)
+        self.assertIsNone(saturated["first_positive_count"])
+        for n, both, correct, rows, margin in [(1, 2, 1, anchors, 0),
+                                                (10, 1, 2, anchors, 0),
+                                                (10, 1, True, anchors, 0),
+                                                (10, 2, 1, anchors[:1], 0),
+                                                (10, 2, 1, ((0, 0, 0, 101),)*2, .1),
+                                                (10, 2, 1, anchors, float("nan"))]:
+            with self.assertRaises(ValueError):
+                u.source_bound(n, both, correct, rows, 100, equal_order=False, drift=margin)
+
     def test_checked_targets(self):
         self.assertEqual(u._score(dict(conf_O=4, weighted_O=1, corr_O=1), "O"), 1)
         self.assertEqual(u._score(dict(conf_M=3, weighted_M=0, corr_M=0), "M"), 0)
