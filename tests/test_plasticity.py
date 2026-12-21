@@ -120,3 +120,33 @@ class TestPlasticity(TestCase):
         self.assertLess(b["target_effect"], 0)
         self.assertGreater(c["target_effect"], 0)
         self.assertNotEqual(b["target_effect"], b["difference"])
+
+    def test_strength_weighted_marginals_and_pair_counts(self):
+        from dmpm.plasticity import balanced_history
+        from collections import Counter
+        for w in (.4, .9):
+            states = [balanced_history(w, k) for k in ("weak","strong","disconnected")]
+            def summary(s):
+                cues = [c for t in s.traces for c in t.event.cues]
+                totals = [sum(t.strength for t in s.traces if c in t.event.cues)
+                          for c in "ABCD"]
+                return Counter(cues), sorted(t.strength for t in s.traces), totals
+            for s in states[1:]:
+                self.assertEqual(summary(states[0]), summary(s))
+            self.assertEqual([t.event for t in states[0].traces if t.event.key=="target"],
+                             [t.event for t in states[1].traces if t.event.key=="target"])
+            self.assertEqual([t.event.cues for t in states[0].traces],
+                             [t.event.cues for t in states[1].traces])
+
+    def test_history_by_prior_and_matched_read_alternative(self):
+        from dmpm.plasticity import factorial
+        table = factorial()["studies"]
+        cells = table["full"]["cells"]
+        self.assertEqual([int(c["delta"]>0)-int(c["delta"]<0) for c in cells],
+                         [0,-1,-1,0,-1,1])
+        self.assertGreater(table["full"]["interaction"], 0)
+        for mode in ("fixed","direct","append"):
+            self.assertAlmostEqual(table[mode]["interaction"], 0)
+        for result in table.values():
+            self.assertEqual(result["matched_queries"], 72)
+            self.assertLess(result["max_read_twin_error"], 1e-14)

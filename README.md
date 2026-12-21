@@ -86,6 +86,7 @@
 python -B -m unittest discover -s tests -v
 python -B -m dmpm
 python -B -m dmpm.plasticity
+python -B -m dmpm.plasticity --factorial
 python -B -m dmpm.lineage
 python -B -m dmpm.history
 python -B -m dmpm --panel

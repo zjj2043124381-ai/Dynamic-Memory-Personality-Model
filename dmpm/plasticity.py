@@ -247,10 +247,66 @@ def demonstration() -> dict:
     return {"source": "synthetic", "days_after_event": 7, "cases": rows}
 
 
+def balanced_history(prior: float, condition: str) -> State:
+    """Equal timed exposures, strength histogram and weighted cue marginals.
+
+    The two connected conditions also have the same unweighted pair counts.
+    Only the allocation of strength to pairs differs. The disconnected arm
+    additionally changes pair identity, so use it as a negative control.
+    """
+    pairs = {
+        "disconnected": ("AD", "BC", "AC", "BD"),
+        "weak": ("AB", "CD", "AC", "BD"),
+        "strong": ("AC", "BD", "AB", "CD"),
+    }
+    if condition not in pairs:
+        raise ValueError("unknown history")
+    log = [Episode("demo", "target", 0, 0, ("A",), 1, prior)]
+    for key, weight in zip(pairs[condition], (.20, .20, .95, .95), strict=True):
+        log.append(Episode("demo", key, 0, 0, tuple(key), 0., weight))
+    return State("demo").observe(log)
+
+
+def factorial():
+    """A 2 x 2 intervention plus disconnected controls and an exact read twin."""
+    studies = {}
+    reminder = Episode("demo", "input", 1, 1, ("B",), -1)
+    for mode in ("full", "direct", "fixed", "monotone", "append"):
+        rule = Rule(mode=mode)
+        cells, effects, errors = [], {}, []
+        for prior in (.4, .9):
+            for condition in ("disconnected", "weak", "strong"):
+                state = balanced_history(prior, condition)
+                step = next(c for c in state.changes(reminder, rule) if c.key == "target")
+                final = state.observe([reminder], rule)
+                restored = final.transplant(state.observe([reminder], Rule(mode="append")),
+                                            ["target"])
+                # Give only the restored target a query-time multiplier. All
+                # other traces have identical strengths on the two sides.
+                for day in (1, 8, 46, 181):
+                    for cues in (("A",), ("B",), ("A", "C")):
+                        p = final.read(cues, day).probability
+                        q = restored.read(cues, day, cue="target",
+                                          multiplier=step.after/prior).probability
+                        errors.append(abs(p-q))
+                change = step.after - prior
+                effects[prior, condition] = change
+                cells.append(dict(prior=prior, condition=condition, delta=change,
+                                  activation=step.activation, after=step.after,
+                                  isolated=final.read(("A",), 8).probability -
+                                  restored.read(("A",), 8).probability))
+        def contrast(w):
+            return effects[w, "strong"] - effects[w, "weak"]
+        studies[mode] = dict(cells=cells, interaction=contrast(.9)-contrast(.4),
+                             matched_queries=len(errors), max_read_twin_error=max(errors))
+    return {"source":"synthetic", "studies":studies}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
-    print(json.dumps(demonstration(), allow_nan=False, indent=2))
+    parser.add_argument("--factorial", action="store_true")
+    args = parser.parse_args()
+    print(json.dumps(factorial() if args.factorial else demonstration(), allow_nan=False, indent=2))
 
 
 if __name__ == "__main__":
