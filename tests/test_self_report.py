@@ -13,6 +13,24 @@ else:
 
 @skipIf(np is None, "requires numpy")
 class ReportTests(TestCase):
+    def test_same_recorded_second_cannot_cross_the_holdout(self):
+        eps = .24 / 86400
+        for a, b in ((7-eps, 7+eps), (1-eps, 1+eps), (8-eps, 8+eps)):
+            with self.assertRaisesRegex(ValueError, "same recorded second"):
+                s.trajectory([(0., .5), (a, 0.), (b, .9), (9., .4)], 7.)
+        with self.assertRaisesRegex(ValueError, "split"):
+            s.trajectory([(0., .5), (7-eps, 0.), (8., .9)], 7.)
+
+    def test_second_precision_calendar_agrees_across_midnight(self):
+        eps = .24 / 86400
+        base = [(0., 1.), (1., 0.)]
+        a = s.trajectory(base+[(7-eps, .3)], 6.)[0][0][1]
+        b = s.trajectory(base+[(7., .3)], 6.)[0][0][1]
+        self.assertEqual(a, b)
+        # An actual full second before the boundary is still usable.
+        c = s.trajectory(base+[(7-1/86400, 0.), (7., .3)], 7.)[0]
+        self.assertEqual([i for i, _ in c], [3])
+
     def test_intercept_only_update(self):
         rows = [(0., 1.), (7., 0.), (14., .25)]
         for freeze in (True, False):

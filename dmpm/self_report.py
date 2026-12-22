@@ -83,9 +83,17 @@ def trajectory(rows, lock, freeze=False):
     if (not np.isfinite(ticks).all() or not np.all(np.diff(ticks) > 0)
             or not np.all((y >= 0) & (y <= 1)) or not ticks[0] < lock <= ticks[-1]):
         raise ValueError("need ordered timestamps, bounded scores and a valid split")
-    days = np.floor(ticks).astype(int) % 7
-    # Round to the recorded second to avoid floating-point bin-edge errors.
-    slots = np.rint(ticks*86400).astype(np.int64) % 86400 // 14400
+    # Both source panels have at most one-second resolution. Do not use a
+    # subsecond ordering that the recorded data cannot establish.
+    if np.any(np.abs(ticks) >= 2**52/86400):
+        raise ValueError("timestamps outside one-second precision")
+    seconds = np.rint(ticks*86400).astype(np.int64)
+    if np.any(seconds[1:] <= seconds[:-1]):
+        raise ValueError("two answers in the same recorded second")
+    if np.any((seconds/86400 < lock) != (ticks < lock)):
+        raise ValueError("second rounding changes the history/test split")
+    days = seconds // 86400 % 7
+    slots = seconds % 86400 // 14400
     sim = .5*np.equal.outer(days, days) + .5*np.equal.outer(slots, slots)
     np.fill_diagonal(sim, 0.)
     n = len(y)
