@@ -26,6 +26,15 @@ class TestPlasticity(TestCase):
         self.assertEqual(full["failures"], [12, 14, 18, 23, 30, 35, 36])
         self.assertAlmostEqual(full["mean_gap"], .1673580881441732)
         self.assertNotEqual(full["failures"], out["append"]["failures"])
+        for mode, hits, remote in (("append", 43, 0), ("direct", 41, 3), ("fixed", 43, 3)):
+            same = out[mode]["on_full_actions"]
+            self.assertEqual((same["actor"], same["mode"]), ("full", mode))
+            for key in ("pairs", "draws", "changed_actions", "affected_pairs", "issued_brier"):
+                self.assertEqual(same[key], full[key])
+            self.assertEqual((same["above_threshold"], same["remote_above_threshold"]),
+                             (hits, remote))
+            self.assertEqual((same["control_violations"], same["isolated_max"]), (0, 0.))
+        self.assertEqual(out["append"]["on_full_actions"]["failures"], [12, 18, 30, 35, 36])
         # Equal clean states after correction do not erase past scoring losses.
         self.assertAlmostEqual(full["issued_brier"][0], .3097323720475623)
         self.assertAlmostEqual(full["issued_brier"][2], .32290036569897174)

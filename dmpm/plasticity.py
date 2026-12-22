@@ -614,12 +614,12 @@ def _feedback_input(index):
     return initial, error, plan, suffix, draws
 
 
-def _feedback_pair(index, rule):
+def _feedback_log(index, actor):
     initial, error, plan, suffix, draws = _feedback_input(index)
     # Clean history, mistaken attribution with live feedback, and the same
     # mistake with the clean arm's actions imposed as a negative control.
     logs = [initial.copy(), initial+[error], initial+[error]]
-    paths = [replay("p", log, 1, rule) for log in logs]
+    paths = [replay("p", log, 1, actor) for log in logs]
     loss = [0., 0., 0.]
     changed = 0
     for day, (u, cues, w, flip, label) in enumerate(plan, 2):
@@ -631,9 +631,14 @@ def _feedback_pair(index, rule):
             loss[a] += (p[a] - (label+1)/2)**2
             event = Episode("p", f"m{day}", day, day, cues, -action if flip else action, w)
             logs[a].append(event)
-            paths[a] = paths[a].observe([event], rule)
+            paths[a] = paths[a].observe([event], actor)
 
-    # Correct the source, retaining the actions that actually occurred.
+    return logs, suffix, dict(index=index, draws=draws, changed=changed, loss=loss)
+
+
+def _feedback_pair(record, rule):
+    """Replay observed events with a specified learner, keeping actions fixed."""
+    logs, suffix, accounting = record
     paths = [replay("p", log, 7, rule, excluded=("X",)) for log in logs]
     def clean_control(day):
         return paths[0] == paths[2] and all(
@@ -650,17 +655,17 @@ def _feedback_pair(index, rule):
         p = [s.read((cue,), 16).probability for s in paths]
         gaps[cue] = abs(p[1]-p[0])
         control = control and p[0] == p[2]
-    return dict(index=index, draws=draws, changed=changed, loss=loss, control=control,
+    return dict(**accounting, control=control,
                 peak=max(gaps[k] for k in "BCDEF"), remote=max(gaps["E"], gaps["F"]),
                 isolated=gaps["Z"])
 
 
-def _feedback_summary(mode):
+def _feedback_summary(records, mode, actor):
     """Can a prediction change later evidence that survives an exact correction?"""
     rule = Rule(mode=mode)
-    rows = [_feedback_pair(i, rule) for i in range(48)]
+    rows = [_feedback_pair(record, rule) for record in records]
     failures = [row["index"] for row in rows if row["peak"] <= .01]
-    return dict(source="synthetic", mode=mode, pairs=len(rows), failures=failures,
+    return dict(source="synthetic", mode=mode, actor=actor, pairs=len(rows), failures=failures,
                 above_threshold=len(rows)-len(failures),
                 changed_actions=sum(r["changed"] for r in rows),
                 affected_pairs=sum(r["changed"] > 0 for r in rows),
@@ -674,7 +679,14 @@ def _feedback_summary(mode):
 
 
 def feedback_demo():
-    return {mode: _feedback_summary(mode) for mode in ("full", "append", "direct", "fixed")}
+    full_logs = [_feedback_log(i, Rule()) for i in range(48)]
+    out = {"full": _feedback_summary(full_logs, "full", "full")}
+    for mode in ("append", "direct", "fixed"):
+        own = [_feedback_log(i, Rule(mode=mode)) for i in range(48)]
+        out[mode] = _feedback_summary(own, mode, mode)
+        # Past actions and issued scores belong to the actor, not the learner.
+        out[mode]["on_full_actions"] = _feedback_summary(full_logs, mode, "full")
+    return out
 
 
 def main():

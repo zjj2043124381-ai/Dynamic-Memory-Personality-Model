@@ -2,7 +2,7 @@
 
 **研究问题**　给两种模型相同的既往信息、开发样本和未来题目。在同一个人未来的选择上，保留事件、年龄及情境的模型能否稳定胜过固定偏好、近期频率和单一衰减规则？如果能，提前改变某段经历的可提取性，能否产生模型预报的效应？
 
-[概览与快速运行](README.md) · [旧迹写回](#plasticity) · [本人资料](#personal-materials) · [PTSD 研究边界](#trauma) · [关联选择](#revaluation) · [对话改写](#versions) · [间接提醒](#reactivation) · [协商写回](#conversation) · [本人后续自评](#personal-write) · [时间读出](#model) · [纠正与撤回](#history) · [个人历史](#individual) · [时间外验证](#dates) · [提醒](#cue) · [固定面板](#panel) · [摘要的代价](#shared-summary) · [记忆实验](#savings) · [诱词误认](#recognition) · [练习间隔](#retention) · [公开二选数据](#bandit) · [概率校准](#calibration) · [个人强度](#response) · [逐题调权](#online) · [选择历史](#choice-traces) · [镜像奖励](#clock-mirror) · [延迟反馈](#delayed) · [人格状态](#states) · [外向性迁移](#state-transfer) · [日内节次](#schedule) · [第三组单题](#beck) · [个人更新](#adaptive) · [交换系数](#exchange) · [人格测量](#validity) · [五维预测](#profiles) · [判别与恢复](#distinguish) · [重复作答](#repeated) · [指定动作](#feedback) · [下一轮研究](#future) · [数据与许可](#sources)
+[概览与快速运行](README.md) · [旧迹写回](#plasticity) · [纠正后重放](#correction-feedback) · [本人资料](#personal-materials) · [PTSD 研究边界](#trauma) · [关联选择](#revaluation) · [对话改写](#versions) · [间接提醒](#reactivation) · [协商写回](#conversation) · [本人后续自评](#personal-write) · [时间读出](#model) · [纠正与撤回](#history) · [个人历史](#individual) · [时间外验证](#dates) · [提醒](#cue) · [固定面板](#panel) · [摘要的代价](#shared-summary) · [记忆实验](#savings) · [诱词误认](#recognition) · [练习间隔](#retention) · [公开二选数据](#bandit) · [概率校准](#calibration) · [个人强度](#response) · [逐题调权](#online) · [选择历史](#choice-traces) · [镜像奖励](#clock-mirror) · [延迟反馈](#delayed) · [人格状态](#states) · [外向性迁移](#state-transfer) · [日内节次](#schedule) · [第三组单题](#beck) · [个人更新](#adaptive) · [交换系数](#exchange) · [人格测量](#validity) · [五维预测](#profiles) · [判别与恢复](#distinguish) · [重复作答](#repeated) · [指定动作](#feedback) · [下一轮研究](#future) · [数据与许可](#sources)
 
 [模拟偏好检索](#dialogue) · [换样本](#transport) · [调权与次序](#online-external) · [更新捷径](#updates) · [评分边界](#rubrics) · [真人协商](#human-dialogue) · [逐句训练](#turns) · [恢复与判别](#turn-recovery) · [简化对照](#simple-turns) · [四组输入](#turn-probe) · [换搭档](#partners) · [联系时序](#contacts) · [外部网络](#college) · [首动作求助](#hints) · [跨日情境](#reminders) · [商品议价](#market) · [权重迁移](#transfer-text)
 
@@ -54,7 +54,7 @@
 
 对调后差值不相等，原因之一是零支持经历也进入归一化分母。另一控制保留相同内容，只禁止间接关联，此例的目标变化就消失。即使反复测得这些概率，读取时从不可变历史逐条回放也能精确复现它们。要在代码内验证存储位置，检查读取前的状态和单迹移植。要在人身上检验，只能比较事先受约束、给出不同预测的备选机制。
 
-<a id="feedback"></a>
+<a id="correction-feedback"></a>
 
 ### 纠正一条错误记忆，能把后来行为一并恢复吗？
 
@@ -75,7 +75,18 @@
 
 负控四个版本各 48 对均恢复一致，Z 的差异也均为零。正确臂和切断反馈臂即便修复后状态相同，先前已发出的预测仍有不同的平均 Brier 损失，完整模型下为 0.309732 和 0.322900。评分标签独立随机，这里只用于说明历史损失不能抹去。
 
-最重要的反例是只追加也有 41 对超过阈值。仅凭纠正后仍有分歧，不能推断旧权重被重写，更不能判定修复算法有误。四种规则各自生成了不同的行动，直接比较各行也不能估计某个门的独立作用。要区分路径，需要额外固定合法经历、操纵写回或读取，保留没有产生分歧的对照。
+最重要的反例是只追加也有 41 对超过阈值。四个模型各自生成了不同的经历，直接比较各行无法分离先前的行动差异和后来的记忆更新。
+
+**固定同一批经历再比较。** 用完整模型生成一次三臂的行动记录，保留同样的支持值、时序与后缀，再从空态分别用不同规则重放。替代学习器没有参与生成任何行动。输出各自的 `on_full_actions`，其中行动、已发出的预测误差归属于 `actor`。主检验与重放共用 48 对输入，这一步是事后诊断。
+
+| 同一批完整模型记录的重放规则 | 主探针过阈值 / 48 | 仅看 E、F 过阈值 / 48 | 五探针最大绝对差的均值 |
+| --- | ---: | ---: | ---: |
+| 完整 | 41 | 13 | 0.167358 |
+| 只追加 | 43 | 0 | 0.230879 |
+| 禁间接关联 | 41 | 3 | 0.166629 |
+| 固定门权重 | 43 | 3 | 0.136256 |
+
+只追加在编号 14 和 23 也过了阈值，完整模型没有。所有重放下，切断反馈的负控与孤立线索 Z 仍无差异。因此，纠正后仍有分歧不能单独证明旧权重被改写，也不能据此认定修复失败。E、F 的分离提示可另行设计远端探针检验，须在新输入上与固定旧迹、允许关联检索的模型比较。
 
 <a id="availability-order"></a>
 
