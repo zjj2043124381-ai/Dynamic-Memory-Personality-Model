@@ -231,6 +231,21 @@ class TestPlasticity(TestCase):
                 self.assertGreater(kl, 0)
                 self.assertLessEqual(kl, cap)
 
+    def test_calibration_rules_and_pseudoreplication(self):
+        from dmpm.plasticity import transfer_demo
+
+        rows = transfer_demo()["calibration_examples"]
+        # Independent binomial PMF/CDF sums evaluated at the integer cutoffs.
+        checks = {"matched": (.0499776824588, .8000516464714),
+                  "unequal_randomized": (.0499998429189, .8000056361448),
+                  "triplicated": (.1720520309415, .6878039910006)}
+        for name, (alpha, power) in checks.items():
+            self.assertAlmostEqual(rows[name]["false_positive"], alpha, places=11)
+            self.assertAlmostEqual(rows[name]["power"], power, places=11)
+        for name in ("matched", "triplicated"):
+            row = rows[name]
+            self.assertEqual(row["independent_per_arm"]*row["copies"], 2919)
+
     def test_two_absolute_cutoffs_need_a_between_arm_check(self):
         from dmpm.plasticity import transfer_demo
         rows = transfer_demo()["fixed_parameter_decisions"]

@@ -449,6 +449,53 @@ def _read_calibration_bound():
                 necessary_n=ceil(needed/cap), budget=budget, power_upper=high)
 
 
+def _read_calibration_examples():
+    """Fixed, directional drift checks. Each row specifies a different design."""
+    from itertools import accumulate
+    from math import exp
+
+    def binomial(n, p):
+        # Work outwards from the mode. At n=2919, starting at k=0
+        # underflows, while converting the central binomial to float overflows.
+        mode = int((n+1)*p)
+        weight = [0.] * (n+1)
+        weight[mode] = 1.
+        odds = p / (1-p)
+        for k in range(mode, n):
+            weight[k+1] = weight[k] * (n-k) * odds / (k+1)
+        for k in range(mode, 0, -1):
+            weight[k-1] = weight[k] * k / ((n-k+1)*odds)
+        total = fsum(weight)
+        return [w/total for w in weight]
+
+    def arm(n, mass, shift):
+        marker = Memory("only", 0., 1., .8, mass)
+        p = predict([marker], 0., cue="only", multiplier=exp(shift)).probability
+        return binomial(n, p)
+
+    def rates(n, a, b, *, copies=1, randomize=False):
+        def reject(shift):
+            left, right = arm(n, a, shift), arm(n, b, -shift)
+            cdf = list(accumulate(right))
+
+            def tail(x):
+                if randomize:
+                    # X-Y > 9, plus random rejection at equality.
+                    return ((cdf[x-10] if x >= 10 else 0.) +
+                            (.6299*right[x-9] if x >= 9 else 0.))
+                # 51 X - 50 Y >= 4887 on the recorded counts.
+                limit = (51*copies*x-4887)//(50*copies)
+                return cdf[min(limit, n)] if limit >= 0 else 0.
+
+            return fsum(px*tail(x) for x, px in enumerate(left))
+
+        return dict(independent_per_arm=n, copies=copies, masses=[a, b],
+                    false_positive=reject(0.), power=reject(.0955))
+
+    return dict(matched=rates(2919, .6, .6), triplicated=rates(973, .6, .6, copies=3),
+                unequal_randomized=rates(2914, .57112308, .63388608, randomize=True))
+
+
 def transfer_demo():
     """Exact decision probabilities for two independent binomial arms."""
     from .dissociation import _cutoffs, _mass
@@ -476,7 +523,8 @@ def transfer_demo():
     decisions["constant"] = decision(.60, .60)
     return dict(source="synthetic", probe_day=25, example=example,
                 fixed_parameter_decisions=decisions,
-                read_calibration=_read_calibration_bound())
+                read_calibration=_read_calibration_bound(),
+                calibration_examples=_read_calibration_examples())
 
 
 def main():
