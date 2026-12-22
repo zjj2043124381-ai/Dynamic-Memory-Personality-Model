@@ -5,6 +5,7 @@ This code neither detects copies nor authenticates rights or authorship.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from itertools import combinations
 import json
@@ -209,5 +210,83 @@ def demo():
             "after_withdrawal":partition(records, 5, revoked=("one", "four"))}
 
 
+def root_bounds(parents: Iterable[tuple[int, ...]], *, missing_edges: int = 0) -> tuple[int, int]:
+    """Bound the number of declared roots, not statistical independence.
+
+    Rows must be in a known topological order and reference earlier indices.
+    The only allowed error is omission of up to missing_edges backward links.
+    Any earlier index is then a possible parent. Supply only what was known
+    by the decision time, never evaluation clusters, text or participant IDs.
+    """
+    if not isinstance(parents, Iterable) or isinstance(parents, (str, bytes)):
+        raise ValueError("supply ordered parent lists")
+    if type(missing_edges) is not int or missing_edges < 0:
+        raise ValueError("nonnegative omission budget required")
+    roots = 0
+    for i, row in enumerate(parents):
+        if (not isinstance(row, tuple) or any(type(k) is not int or not 0 <= k < i for k in row)
+                or len(row) != len(set(row))):
+            raise ValueError("need a tuple of distinct earlier indices")
+        roots += int(not row)
+    # The first row cannot acquire a parent. A link to row zero can make
+    # any one of the remaining roots a derivative, so both bounds are sharp.
+    return (max(1, roots-missing_edges), roots) if roots else (0, 0)
+
+
+def corroboration_demo():
+    """Compare counting sources for a toy gate with grouping to avoid leakage."""
+    from collections import Counter
+    from itertools import product
+    from math import sqrt
+    from .plasticity import Episode, Rule, State
+
+    links = list(combinations(range(4), 2))
+    counts = Counter()
+    for bits in product((False, True), repeat=len(links)):
+        edges = [edge for edge, on in zip(links, bits, strict=True) if on]
+        rows = [tuple(a for a,b in edges if b == i) for i in range(4)]
+        lo, hi = root_bounds(rows, missing_edges=1)
+        records = [Record(str(i), str(i), "synthetic", i, i, True, tuple(map(str, row)))
+                   for i,row in enumerate(rows)]
+        components = len(partition(records, -1)["prospective"])
+        counts["graphs"] += 1
+        counts["two_or_more"] += int(hi >= 2)
+        counts["missed_by_components"] += int(hi >= 2 and components < 2)
+        counts["robust_two"] += int(lo >= 2)
+        counts["undecided"] += int(lo < 2 <= hi)
+        for a, b in edges:
+            masked = rows.copy()
+            masked[b] = tuple(z for z in rows[b] if z != a)
+            lower, upper = root_bounds(masked, missing_edges=1)
+            counts["deletions"] += 1
+            counts["false_two"] += int(hi < 2 <= upper)
+            counts["robust_false_two"] += int(hi < 2 <= lower)
+
+    # A single target update. Both apparent bridges have the same mass.
+    # A repeated document remains an exposure in both arms of the contrast.
+    old = Episode("p", "target", 0, 0, tuple("ABCZ"), 1, .25)
+    bridges = [Episode("p", name, 0, 0, tuple("ABC"), 1) for name in ("u","v")]
+    state = State("p").observe([old, *bridges])
+    later = Episode("p", "later", 0, 1, tuple("ABC"), 1)
+    standard = state.observe([later])
+    recovered = state.observe([later], Rule(mode="recovery"))
+
+    def arm(parents, missing):
+        low, high = root_bounds(parents, missing_edges=missing)
+        # Only the original trace is under intervention. Other effects of
+        # later exposure, and all query settings, must remain fixed.
+        outcome = standard.transplant(recovered, ["target"]) if low >= 2 else standard
+        weight = next(t.strength for t in outcome.traces if t.event.key == "target")
+        return dict(roots=[low, high], strength=weight, query_z=outcome.read(("Z",), 8).probability)
+
+    return dict(source="synthetic", audit=dict(counts), bridge_mass=2*.6*sqrt(.75),
+                distinct=arm([(), ()], 0), derivative=arm([(), (0,)], 0),
+                uncertain=arm([(), ()], 1))
+
+
 if __name__ == "__main__":
-    print(json.dumps(demo(), indent=2))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--corroboration", action="store_true", help="synthetic source-count audit")
+    result = corroboration_demo() if parser.parse_args().corroboration else demo()
+    print(json.dumps(result, allow_nan=False, indent=2))

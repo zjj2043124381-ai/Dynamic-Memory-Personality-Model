@@ -1,8 +1,57 @@
 from dataclasses import replace
-from itertools import permutations
+from itertools import combinations, permutations, product
 from unittest import TestCase
 
-from dmpm.lineage import Record, Revision, demo, history_at, overlaps, partition
+from dmpm.lineage import (
+    Record, Revision, corroboration_demo, demo, history_at, overlaps, partition, root_bounds,
+)
+
+
+class SourceBoundTests(TestCase):
+    def test_parent_rows_have_to_describe_the_known_prefix(self):
+        self.assertEqual(root_bounds([]), (0, 0))
+        self.assertEqual(root_bounds([(), (), (0,1)], missing_edges=1), (1, 2))
+        self.assertEqual(root_bounds([(), (), (0,1), ()], missing_edges=1), (2, 3))
+        self.assertEqual(root_bounds([(), (0,)], missing_edges=10), (1, 1))
+        for rows in ("", None, [(0,)], [(1,), ()], [(), (-1,)], [(), (0,0)],
+                     [(), (False,)], [(), None], [[], ()]):
+            with self.assertRaises(ValueError):
+                root_bounds(rows)
+        for k in (-1, True, .5):
+            with self.assertRaises(ValueError):
+                root_bounds([()], missing_edges=k)
+
+    def test_bounds_are_sharp_across_all_four_record_completions(self):
+        # 0 absent, 1 reported, 2 present but not reported.
+        edges = list(combinations(range(4), 2))
+        for budget in (0, 1, 2, 3):
+            feasible = {}
+            for flags in product((0,1,2), repeat=len(edges)):
+                if flags.count(2) > budget:
+                    continue
+                obs = [edge for edge, label in zip(edges, flags) if label == 1]
+                rows = tuple(tuple(i for i,j in obs if j == k) for k in range(4))
+                roots = 4-len({j for (i,j), label in zip(edges, flags) if label != 0})
+                feasible.setdefault(rows, set()).add(roots)
+            self.assertEqual(len(feasible), 64)
+            for rows, can in feasible.items():
+                low, high = root_bounds(rows, missing_edges=budget)
+                self.assertEqual(can, set(range(low, high+1)))
+
+    def test_components_are_for_leakage_control_not_vote_counting(self):
+        result = corroboration_demo()
+        self.assertEqual(result["audit"], {
+            "graphs":64, "two_or_more":43, "missed_by_components":17,
+            "robust_two":12, "undecided":31, "deletions":192, "false_two":44,
+            "robust_false_two":0,
+        })
+        self.assertAlmostEqual(result["bridge_mass"], 1.03923048454)
+        x, y = result["distinct"], result["derivative"]
+        self.assertAlmostEqual(x["strength"], .33436444033)
+        self.assertAlmostEqual(y["strength"], .21766373979)
+        self.assertAlmostEqual(x["query_z"]-y["query_z"], .03047089733)
+        self.assertEqual(y["strength"], result["uncertain"]["strength"])
+        self.assertNotEqual(y["roots"], result["uncertain"]["roots"])
 
 
 class LineageTests(TestCase):
