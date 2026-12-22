@@ -24,6 +24,8 @@
 
 [纠正后的重放实验](PROTOCOL.md#correction-feedback)固定同一批实际发生的合成经历后，完整模型有 41/48 对在纠错后仍有超过 0.01 的概率差，只追加也有 43/48 对。若只看从未进入行动线索的 E、F，则分别是 13 对和 0 对。后者值得另设新样本检验。
 
+**最重要的反例。** [把旧记忆固定在原值](PROTOCOL.md#fixed-readout)，只让人根据过去学到的关系解释新事件，在同一情境下也能产生 +7.63、0、−8.57 个百分点的行为变化。要检验变化是否真的写回了旧记忆，需要交叉改变测试情境和延迟，给各组平衡响应按键，并留出从未提前询问的对照。
+
 “结构决定意识”是研究动机。已训练[逐句读出模型](PROTOCOL.md#turns)并检验了旧迹写回。还没有从一个人的生平材料验证完整人格模型，也未测量意识、验证脑机接口或实施临床干预。
 
 [检验方案与原始文献](PROTOCOL.md) · [真人研究计划](PROTOCOL.md#future) · [本人文字与音视频](PROTOCOL.md#personal-materials) · [PTSD 与机制区分](PROTOCOL.md#trauma) · [离线图表](index.html) · [代码许可](LICENSE)
@@ -102,6 +104,7 @@ python -B -m dmpm.lineage
 python -B -m dmpm.lineage --corroboration
 python -B -m dmpm.lineage --source-holdout
 python -B -m dmpm.probes
+python -B -m dmpm.probes --readout
 python -B -m dmpm.coupling
 python -B -m dmpm.history
 python -B -m dmpm --panel
@@ -176,6 +179,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 **个人材料的留出检查。** [合成来源审计](PROTOCOL.md#source-holdout)固定 16 条新情境测试记录。历史取前三个来源时，每人最多有 24 条。若扩大到全部 48 条，就有 16 条来自测试来源。事件编号即使完全不重合，也只能评估熟悉来源的新情境。下一次在同一来源集合内比较 6、12、24 条等比例历史，单独检验多看历史能否改善预测。
 
 **反馈实验的外推边界。** [配对敏感性检验](PROTOCOL.md#coupling)固定 48 份合成脚本，只改变两路行动的随机配对方式。纠错后预计有 34.32 至 46.40 对仍会分开。两路都没有错误事件、但各自随机行动时，也有 42.85 对。下一步让同一开局对应两种未揭示的后续情境，并对照同样随机条件下从未发生错误的两条路径。
+
+**当前交接，2026-12-22。** 先复现[固定旧迹反例](PROTOCOL.md#fixed-readout)、[提问顺序](PROTOCOL.md#prior-probe)、[来源留出](PROTOCOL.md#source-holdout)与[反馈配对](PROTOCOL.md#coupling)。下一步优先冻结历史、来源和预测截止点，按人及材料双重留出。行为变化在固定旧迹模型中也出现时，先比较新的未提问目标，保留区分失败的条件。还需验证多模态本人材料在新来源上能否胜过强基线，以及同一开局下无法事先辨别的后续环境。未完成独立复算的结果不纳入证据表。
 
 **复核范围。** 完整环境运行全部测试。标准库环境单独检查核心模型，依赖 NumPy、SciPy 等库的用例明确跳过。合成反例和公开观测的复算分开报告。重点核对动态更新、读取对照、未来数据隔离、标签歧义、参与者与材料留出、重抽时重拟合、个人损失、撤回重放以及网页与代码的数值一致性。数据来源、运行命令、未通过的假设和接续问题见[实验方案](PROTOCOL.md)。
 

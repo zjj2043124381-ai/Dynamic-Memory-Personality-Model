@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from collections import Counter
 from itertools import product
+from math import exp, fsum, log
 
 
 def _count(value: int, name: str) -> int:
@@ -161,5 +162,51 @@ def study() -> dict:
     )
 
 
+def readout_demo() -> dict:
+    """Hold the old target's (4, 2) counts fixed. Vary only reading conditions."""
+    base = log(4/2)
+    layouts = tuple(product((-1, 1), repeat=3))
+    histories = (6, 4, 2)
+    times = (.1, 1.1, 4.1)
+    distances = {"B": 0., "C": 1., "A": 4.}
+
+    def probability(z):
+        return 1 / (1 + exp(-z))
+
+    def arm(relation, gain, probes=()):
+        # All probe choices are integrated out, including the unfavorable ones.
+        def path(bias, offset, remaining):
+            if not remaining:
+                return probability(base + bias + 2*relation*gain + offset)
+            when, *rest = remaining
+            p = probability(base + bias + 2*relation*2**(-when) + offset)
+            return p*path(bias, offset + 1, rest) + (1-p)*path(bias, offset - 1, rest)
+        return fsum(path(.15*s + .10*l + .25*k, 0., probes)
+                    for s, l, k in layouts) / len(layouts)
+
+    def effect(gain, probes=()):
+        control = arm(0., gain, probes)
+        return [arm((2*k - 8)/10, gain, probes) - control for k in histories]
+
+    def key_artifact(slope):
+        # Event/control arms put the favorable key on 75%/25% of trials.
+        shift = fsum(probability(base + .15*s + .10*l + slope)
+                     - probability(base + .15*s + .10*l - slope)
+                     for s, l in product((-1, 1), repeat=2)) / 8
+        return [shift, 0., -shift]
+
+    context = {name: effect(2**(-.1 - distance)) for name, distance in distances.items()}
+    delay = [effect(2**(-time)) for time in times]
+    return dict(synthetic=True, same_category_pairs=histories, old_counts=(4, 2),
+                control=arm(0., 0.), context_only=context, time_only=delay,
+                times=times, fixed_preference=effect(0.),
+                late_after_probes=[effect(2**(-4.1), p) for p in ((), (.08,), (.04, .08))],
+                unbalanced_keys=key_artifact(.25), stronger_key_bias=key_artifact(.65))
+
+
 if __name__ == "__main__":
-    print(json.dumps(study(), allow_nan=False, indent=2))
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--readout", action="store_true", help="fixed-memory counterexample")
+    result = readout_demo() if parser.parse_args().readout else study()
+    print(json.dumps(result, allow_nan=False, indent=2))

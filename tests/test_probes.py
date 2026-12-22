@@ -1,8 +1,9 @@
 from collections import Counter
 from itertools import product
+from math import exp
 from unittest import TestCase
 
-from dmpm.probes import count_bounds, order_census, shared_bounds, shared_census, study
+from dmpm.probes import count_bounds, order_census, readout_demo, shared_bounds, shared_census, study
 
 
 def compatible(n, seen, successes, errors, changed, monotone):
@@ -21,6 +22,44 @@ def compatible(n, seen, successes, errors, changed, monotone):
 
 
 class ProbeTests(TestCase):
+    def test_matching_context_and_delay_can_hide_a_difference(self):
+        data = readout_demo()
+        self.assertEqual(data["old_counts"], (4, 2))
+        self.assertAlmostEqual(data["control"], .663238747945, places=11)
+        for context, timed in zip(("B", "C", "A"), data["time_only"]):
+            self.assertEqual(data["context_only"][context], timed)
+        self.assertGreater(data["context_only"]["C"][0] - data["time_only"][-1][0], .06)
+        self.assertEqual(data["fixed_preference"], [0., 0., 0.])
+        self.assertAlmostEqual(data["unbalanced_keys"][0], .055065862816, places=11)
+        self.assertAlmostEqual(data["stronger_key_bias"][2], -.140376538564, places=11)
+
+    def test_earlier_choices_are_weighted_before_averaging_over_layouts(self):
+        # Independent forward mass calculation on odds, with a new branch
+        # created for each possible sequence of the two responses.
+        def predict(r):
+            mean = 0.
+            for s, l, k in product((-1, 1), repeat=3):
+                base = 2*exp(.15*s + .10*l + .25*k)
+                for answers in product((-1, 1), repeat=2):
+                    weight = 1/8
+                    odds = base
+                    for t, choice in zip((.04, .08), answers):
+                        u = odds*exp(2*r/2**t)
+                        weight *= (u if choice > 0 else 1)/(1 + u)
+                        odds *= exp(choice)
+                    final = odds*exp(2*r/2**4.1)
+                    mean += weight*final/(1 + final)
+            return mean
+
+        rows = readout_demo()["late_after_probes"]
+        self.assertAlmostEqual(rows[2][0], predict(.4) - predict(0))
+        self.assertAlmostEqual(rows[2][2], predict(-.4) - predict(0))
+        for row in rows:
+            self.assertEqual(row[1], 0.)
+        self.assertLess(abs(rows[0][0]), .03)
+        self.assertGreater(rows[1][0], .03)
+        self.assertLess(rows[1][2], -.03)
+
     def test_every_integer_is_attainable_even_with_missingness_and_errors(self):
         for n in range(1, 5):
             for m in range(n + 1):
