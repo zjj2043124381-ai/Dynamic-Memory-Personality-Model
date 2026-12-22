@@ -1,4 +1,5 @@
 """Cross-check panel recursion against the independent immutable event engine."""
+from itertools import product
 from unittest import TestCase, skipIf
 
 try:
@@ -55,6 +56,45 @@ class ReportTests(TestCase):
                     _, w = s.trajectory(self.rows[:i+1], day)
                     np.testing.assert_allclose(w[k], [t.strength for t in model.traces],
                                                rtol=0, atol=1e-12)
+
+    def test_rating_scale_can_reverse_the_update_comparison(self):
+        def evaluate(scores):
+            # Freeze before the third score so the weights are those at prediction.
+            row = list(zip((0, 1, 9), scores))
+            forecasts, weights = s.trajectory(row, 7, freeze=True)
+            [(index, predictions)] = forecasts
+            loss = {name: (value - scores[index])**2 for name, value in predictions.items()}
+            return (weights[0, 0], loss["full"] - loss["read"],
+                    loss["constant_gain"] - loss["read"])
+
+        y = (.10, .90, .548)
+        raw = evaluate(y)
+        narrow = evaluate([.25 + .5*v for v in y])
+        np.testing.assert_allclose(raw[:2], [.35184, .000864162731], atol=1e-12, rtol=0)
+        np.testing.assert_allclose(narrow[:2], [.38352, -.000175140583], atol=1e-12, rtol=0)
+        self.assertGreater(raw[2], 0)
+        self.assertAlmostEqual(narrow[2], raw[2]/4)
+        np.testing.assert_allclose(evaluate([1-v for v in y]), raw, atol=1e-14, rtol=0)
+
+    def test_rolling_and_frozen_scores_can_rank_both_ways(self):
+        # All ternary histories for two small calendars, including a 04:00 boundary.
+        calendars = ((0, 1, 2, 3, 7, 7.1, 7.2),
+                     (0, 1, 2, 3+1/6, 7, 8+14399/86400, 9+14400/86400))
+        worse_then_better = better_then_worse = 0
+        eps = 1e-12
+        for ticks in calendars:
+            for scores in product((0., .5, 1.), repeat=7):
+                rows = list(zip(ticks, scores))
+                gaps = []
+                for freeze in (False, True):
+                    forecasts, _ = s.trajectory(rows, 7, freeze=freeze)
+                    self.assertEqual([i for i, _ in forecasts], [4, 5, 6])
+                    gaps.append(sum((p["full"]-scores[i])**2 - (p["read"]-scores[i])**2
+                                    for i, p in forecasts) / len(forecasts))
+                rolling, frozen = gaps
+                worse_then_better += int(rolling > eps and frozen < -eps)
+                better_then_worse += int(rolling < -eps and frozen > eps)
+        self.assertEqual((worse_then_better, better_then_worse), (608, 150))
 
     def test_frozen_never_writes_post_lock(self):
         r = self.rows[:4] + [(t,1-y) for t,y in self.rows[4:]]
