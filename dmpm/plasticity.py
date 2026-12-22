@@ -12,7 +12,7 @@ import json
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from decimal import Context, Decimal, localcontext
-from math import ceil, fsum, sqrt
+from math import ceil, fsum, nextafter, sqrt
 
 from .memory import Memory, Prediction, _finite, _unit, predict
 
@@ -68,6 +68,7 @@ class Rule:
     peak: float = 0.95
     surprise_share: float = 0.30
     mode: str = "full"
+    batch_pool: str = "magnitude"
 
     def __post_init__(self):
         for k in ("rate", "onset", "trough", "peak", "surprise_share"):
@@ -78,6 +79,19 @@ class Rule:
             raise ValueError("bridge scale must be positive")
         if self.mode not in ("full", "append", "direct", "fixed", "monotone"):
             raise ValueError("unknown update rule")
+        if self.batch_pool not in ("magnitude", "active"):
+            raise ValueError("unknown batch pooling rule")
+
+    def _pool(self, drives: list[float]) -> float:
+        """Combine simultaneous proposals without counting zero crossings."""
+        if self.batch_pool == "active":
+            active = [d for d in drives if d]
+            return fsum(active)/len(active) if active else 0.
+        scale = max(map(abs, drives), default=0.)
+        if not scale:
+            return 0.
+        # Scaling the weights first keeps even a tiny isolated drive intact.
+        return fsum(d*(abs(d)/scale) for d in drives) / fsum(abs(d)/scale for d in drives)
 
     def response(self, activation: float) -> float:
         """ReLU hinge interpolation through 0, -1 and +1, then saturation."""
@@ -188,8 +202,8 @@ class State:
     def observe(self, batch: Iterable[Episode], rule: Rule = Rule()) -> State:
         """One simultaneous batch. An unrelated event cannot dilute an update.
 
-        Coincident exposures contribute a mean over nonzero drives. Opposing
-        drives can cancel. Peers in the batch never train on one another.
+        By default each proposal has weight proportional to its absolute drive.
+        Opposing drives can cancel. Peers never train on one another.
         """
         incoming = sorted(batch, key=lambda e: e.key)
         if not incoming or len({e.available for e in incoming}) != 1:
@@ -199,11 +213,10 @@ class State:
         proposals = [self.changes(e, rule) for e in incoming]
         updated = []
         for trace, col in zip(self.traces, zip(*proposals), strict=True):
-            drives = [c.drive for c in col if c.drive]
-            if not drives:
+            net = rule._pool([c.drive for c in col])
+            if not net:
                 updated.append(trace)
                 continue
-            net = fsum(drives) / len(drives)
             w = trace.strength
             updated.append(Trace(trace.event, w + net * (1 - w if net > 0 else w)))
         return State(self.owner, tuple(updated) + tuple(Trace(e, e.initial) for e in incoming))
@@ -689,12 +702,39 @@ def feedback_demo():
     return out
 
 
+def boundary_demo():
+    """Separate evidence for a cue from the strength of the original source."""
+    target = Episode("p", "h", 0, 0, ("A", "Z"), 1, .25)
+    history = [target] + [Episode("p", f"r{day}", day, day, ("A",), 1)
+                          for day in range(1, 7)]
+    paths = {}
+    for mode in ("full", "append", "fixed", "monotone"):
+        rows = []
+        state = State("p")
+        for event in history:
+            state = state.observe([event], Rule(mode=mode))
+            rows.append(dict(day=event.day, original=state.traces[0].strength,
+                             common=state.read(("A",), event.day).probability,
+                             unique=state.read(("Z",), event.day).probability))
+        paths[mode] = rows
+    pair = [Episode("p", "s", 1, 1, ("A", "B"), 1),
+            Episode("p", "t", 1, 1, ("A", "C"), 1)]
+    batch = []
+    for w in (.4, nextafter(.4, 1.)):
+        origin = State("p").observe([Episode("p", "h", 0, 0, ("A", "B"), 1, w)])
+        batch.append(dict(before=w, drives=[origin.changes(e)[0].drive for e in pair],
+                          magnitude=origin.observe(pair).traces[0].strength,
+                          active=origin.observe(pair, Rule(batch_pool="active")).traces[0].strength))
+    return dict(source="synthetic", histories=paths, simultaneous=batch)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     tests = parser.add_mutually_exclusive_group()
     parser.set_defaults(experiment=demonstration)
     for option, experiment in (("--factorial", factorial), ("--transfer", transfer_demo),
-                               ("--order", order_demo), ("--feedback", feedback_demo)):
+                               ("--order", order_demo), ("--feedback", feedback_demo),
+                               ("--boundary", boundary_demo)):
         tests.add_argument(option, action="store_const", dest="experiment", const=experiment)
     result = parser.parse_args().experiment()
     print(json.dumps(result, allow_nan=False, indent=2))

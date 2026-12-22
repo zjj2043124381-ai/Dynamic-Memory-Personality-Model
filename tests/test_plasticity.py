@@ -4,7 +4,7 @@ from math import nan
 from unittest import TestCase
 
 from dmpm.plasticity import (
-    Episode, Rule, State, Trace, demonstration, feedback_demo, order_demo, replay,
+    Episode, Rule, State, Trace, boundary_demo, demonstration, feedback_demo, order_demo, replay,
 )
 
 
@@ -70,6 +70,51 @@ class TestPlasticity(TestCase):
         self.link = Episode("p", "b", 0, 0, ("old", "new"), 0, .2)
         self.cue = Episode("p", "c", 1, 1, ("new",), -1)
         self.init = State("p").observe([self.anchor, self.link])
+
+    def test_weak_trace_cannot_recover_even_when_the_common_cue_improves(self):
+        result = boundary_demo()
+        full = result["histories"]["full"]
+        self.assertTrue(all(b["original"] < a["original"] for a, b in zip(full, full[1:])))
+        self.assertGreater(full[-1]["common"], .94)
+        self.assertAlmostEqual(full[-1]["original"], .034407, places=6)
+        self.assertLess(full[-1]["unique"], result["histories"]["append"][-1]["unique"])
+        self.assertGreater(result["histories"]["fixed"][-1]["original"], .25)
+        self.assertGreater(result["histories"]["monotone"][-1]["original"], .25)
+
+    def test_all_simultaneous_proposals_nonpositive_in_weak_region(self):
+        for start in (0., .25, .3999999, .4):
+            anchor = replace(self.anchor, initial=start)
+            for mode in ("full", "direct"):
+                rule = Rule(mode=mode)
+                state = State("p").observe([anchor, self.link], rule)
+                for day in range(1, 7):
+                    events = [Episode("p", f"r{day}{k}", day, day, cue, sign)
+                              for k, (cue, sign) in enumerate(((("old",), -1),
+                                                                (("new",), 1),
+                                                                (("Z",), 0)))]
+                    before = state.traces[0].strength
+                    for e in events:
+                        self.assertLessEqual(state.changes(e, rule)[0].drive, 0.)
+                    state = state.observe(events, rule)
+                    self.assertLessEqual(state.traces[0].strength, before)
+
+    def test_batch_pooling_is_continuous_at_zero_drive(self):
+        low, high = boundary_demo()["simultaneous"]
+        self.assertEqual(low["drives"][0], 0.)
+        self.assertGreater(high["drives"][0], 0.)
+        self.assertAlmostEqual(high["active"]-low["active"], .0462)
+        self.assertAlmostEqual(low["magnitude"], .3076)
+        self.assertLess(abs(high["magnitude"]-low["magnitude"]), 1e-15)
+        combine = Rule()._pool
+        self.assertEqual(combine([0., 0.]), 0.)
+        self.assertEqual(combine([1e-290, 0.]), 1e-290)
+        self.assertEqual(combine([.25, -.25, 0.]), 0.)
+        for drives in permutations((.5, -.25, 0.)):
+            self.assertEqual(combine(drives), .25)
+        for d in (.1, 1e-4, 1e-9, 1e-12):
+            self.assertLessEqual(abs(combine([.5, -d])-.5), d + 1e-15)
+        with self.assertRaises(ValueError):
+            Rule(batch_pool="unknown")
 
     def test_matched_incoming_event(self):
         rows = demonstration()["cases"]
