@@ -220,6 +220,48 @@ class ReportTests(TestCase):
             limited, _ = s.trajectory(self.rows[:i+1], 7)
             self.assertEqual(point, limited[-1][1])
 
+    def test_shrinkage_formula_uses_each_participant_once(self):
+        series = [[(0., 0.), (7., 1.)], [(0., 1.), (7., 1.), (8., 1.), (9., 0.)]]
+        for freeze in (False, True):
+            r = s.report(series, 7., freeze=freeze, draws=19)
+            stats = r["shrinkage"]
+            def direct(lam):
+                values = []
+                for rows in series:
+                    errors = []
+                    for k in range(1, len(rows)):
+                        past = [y for _, y in rows[:1 if freeze else k]]
+                        pred = .5 + lam*(sum(past)/len(past)-.5)
+                        errors.append((pred-rows[k][1])**2)
+                    values.append(sum(errors)/len(errors))
+                return sum(values)/len(values)
+            mse = r["mse"]
+            self.assertAlmostEqual(stats["mean_answer"], 5/6)
+            self.assertAlmostEqual(mse["shrink_third"], direct(1/3))
+            for lam in (0., .123, .5, .75, 1., stats["hindsight_fraction"]):
+                risk = ((1-lam)*mse["neutral"] + lam*mse["mean"]
+                        - lam*(1-lam)*stats["mean_offset_sq"])
+                self.assertAlmostEqual(risk, direct(lam))
+                self.assertLessEqual(stats["hindsight_mse"], risk + 1e-14)
+        # Constant pre-lock means make every slope equivalent.
+        flat = s.report([[(0., .5), (7., y)] for y in (1., .5)], 7., draws=19)
+        self.assertEqual(flat["shrinkage"]["mean_offset_sq"], 0.)
+        self.assertEqual(flat["shrinkage"]["hindsight_mse"], flat["mse"]["neutral"])
+
+    def test_shrinkage_hindsight_is_not_a_future_input(self):
+        rows = [[(0., 1.), (7., y)] for y in (.6, .8)]
+        result = s.report(rows, 7., draws=19)
+        self.assertAlmostEqual(result["shrinkage"]["hindsight_fraction"], .4)
+        self.assertAlmostEqual(result["shrinkage"]["hindsight_mse"], .01)
+        for row in rows:
+            self.assertAlmostEqual(s.trajectory(row, 7.)[0][0][1]["shrink_third"], 2/3)
+
+    def test_machine_precision_ties_do_not_count_as_losses(self):
+        history = [(0., .1), (7., 0.), (14., .276)]
+        comp = s.report([history, history], 14., draws=19)["delta_minus_both"]
+        self.assertAlmostEqual(comp["gain"], 0.)
+        self.assertEqual((comp["worse"], comp["tied"]), (0, 2))
+
     def test_missing_and_invalid(self):
         for seq in [[], list(reversed(self.rows)), self.rows + [(8.,.5)],
                     self.rows + [(9.,float("nan"))]]:

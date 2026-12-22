@@ -113,13 +113,15 @@ def trajectory(rows, lock, freeze=False):
             clock = np.exp2((ticks[:end]-ticks[end-1])/7)
             mass = w[:,:end] * access
             fitted = mass @ prior / mass.sum(axis=1)
-            forecast = {"mean":prior.mean(), "last":prior[-1],
+            mean = prior.mean()
+            forecast = {"mean":mean, "last":prior[-1],
+                        "shrink_third":.5+(mean-.5)/3,
                         "neutral":.5, "delta_flat":flat,
                         "decay":np.average(prior, weights=clock),
                         "read":np.average(prior, weights=access),
                         "read_decay":np.average(prior, weights=access*clock),
                         "write_only":np.average(prior, weights=w[0,:end]),
-                        "blend":.5*(prior.mean()+np.average(prior, weights=access)),
+                        "blend":.5*(mean+np.average(prior, weights=access)),
                         **dict(zip(ASSOCIATIVE, online[k])),
                         **dict(zip(RULES, fitted))}
             result.append((k, forecast))
@@ -149,33 +151,50 @@ def trajectory(rows, lock, freeze=False):
 def report(series, lock, *, freeze=False, draws=4999, seed=9051):
     if type(draws) is not int or draws <= 0:
         raise ValueError("positive bootstrap draws required")
-    loss, counts = [], []
+    loss, counts, displacements, answers = [], [], [], []
     for rows in series:
         if not rows or rows[-1][0] < lock:
             continue
         out, _ = trajectory(rows, lock, freeze)
         counts.append(len(out))
+        displacements.append(np.mean([(p["mean"]-.5)**2 for _,p in out]))
+        answers.append(np.mean([rows[i][1] for i,_ in out]))
         loss.append({name:np.mean([(p[name] - rows[i][1])**2 for i,p in out])
                      for name in out[0][1]})
     if len(loss) < 2:
         raise ValueError("too few test participants")
     scores = {name:np.array([x[name] for x in loss]) for name in loss[0]}
     idx = np.random.default_rng(seed).integers(len(loss), size=(draws, len(loss)))
+
+    def paired(delta, *, simultaneous=False):
+        # Preserve unrounded losses. Only discrete win/tie counts need tolerance.
+        out = dict(gain=float(delta.mean()), worse=int((delta < -1e-12).sum()),
+                   tied=int((np.abs(delta) <= 1e-12).sum()))
+        key, level = ("interval_975", .0125) if simultaneous else ("interval", .025)
+        out[key] = np.quantile(delta[idx].mean(axis=1), [level, 1-level]).tolist()
+        return out
+
     comparisons = {}
     for name, values in scores.items():
         if name == "full":
             continue
         delta = values - scores["full"]
-        comparisons[name] = dict(gain=float(delta.mean()), worse=int((delta<0).sum()),
-                                 interval=np.quantile(delta[idx].mean(axis=1), [.025,.975]).tolist())
+        comparisons[name] = paired(delta)
     # Two-panel contrast, positive when adding both terms helps plain delta.
     diff = scores["delta"] - scores["delta_both"]
-    comparison = dict(gain=float(diff.mean()), worse=int((diff < 0).sum()),
-                      interval_975=np.quantile(diff[idx].mean(axis=1),
-                                               [.0125, .9875]).tolist())
+    comparison = paired(diff, simultaneous=True)
+    mse = {k:float(v.mean()) for k,v in scores.items()}
+    # The family minimum uses evaluation outcomes. Never feed it into forecasts.
+    b0 = float(np.mean(displacements))
+    slope = (mse["neutral"] + b0 - mse["mean"])/(2*b0) if b0 else 0.
+    slope = min(1., max(0., slope))
+    best = ((1-slope)*mse["neutral"] + slope*mse["mean"] - slope*(1-slope)*b0)
+    shrinkage = dict(mean_answer=float(np.mean(answers)), mean_offset_sq=b0,
+                     hindsight_fraction=slope, hindsight_mse=best,
+                     third_minus_forget=paired(scores["shrink_third"]-scores["delta_forget"]))
     return dict(people=len(loss), reports=sum(counts), seed=seed, draws=draws,
-                delta_minus_both=comparison,
-                mse={k:float(v.mean()) for k,v in scores.items()}, versus_full=comparisons)
+                delta_minus_both=comparison, shrinkage=shrinkage,
+                mse=mse, versus_full=comparisons)
 
 
 def planned_gain(rows, *, claims):
