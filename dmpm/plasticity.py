@@ -570,12 +570,119 @@ def order_demo():
                 largest_indirect=witness)
 
 
+def _feedback_input(index):
+    """One fixed block of 1,024 draws. No model output affects sampling."""
+    state = 90707031
+    draws = 0
+
+    def advance():
+        nonlocal state
+        state = (1664525*state + 1013904223) % (2**32)
+        return state
+
+    for _ in range(1024*index):
+        advance()
+
+    def pick(n):
+        nonlocal draws
+        draws += 1
+        return (advance()*n) // (2**32)
+
+    def strength():
+        return (.25, .6, .9)[pick(3)]
+
+    def sign():
+        return 2*pick(2)-1
+
+    initial = []
+    for i, cues in enumerate(("AB", "BE", "CF", "CD")):
+        weight = strength()
+        initial.append(Episode("p", f"h{i}", 0, 0, tuple(cues), sign(), weight))
+    initial.append(Episode("p", "z", 0, 0, ("Z",), 1, .5))
+    error = Episode("p", "X", 1, 1, ("A",), sign(), .9)
+    plan = []
+    for _ in range(6):
+        u = (pick(2**32)+.5) / (2**32)
+        cues = ("AB", "AC", "B", "C", "D", "BD", "CD")[pick(7)]
+        plan.append((u, tuple(cues), strength(), pick(5) == 0, sign()))
+    suffix = []
+    for day in range(8, 16):
+        pool = list("ABCDEF")
+        cues = [pool.pop(pick(len(pool))) for _ in range(1+pick(2))]
+        weight = strength()
+        suffix.append(Episode("p", f"s{day}", day, day, tuple(sorted(cues)), sign(), weight))
+    return initial, error, plan, suffix, draws
+
+
+def _feedback_pair(index, rule):
+    initial, error, plan, suffix, draws = _feedback_input(index)
+    # Clean history, mistaken attribution with live feedback, and the same
+    # mistake with the clean arm's actions imposed as a negative control.
+    logs = [initial.copy(), initial+[error], initial+[error]]
+    paths = [replay("p", log, 1, rule) for log in logs]
+    loss = [0., 0., 0.]
+    changed = 0
+    for day, (u, cues, w, flip, label) in enumerate(plan, 2):
+        p = [s.read(("A",), day).probability for s in paths]
+        actions = [1 if score >= u else -1 for score in p]
+        actions[2] = actions[0]
+        changed += actions[0] != actions[1]
+        for a, action in enumerate(actions):
+            loss[a] += (p[a] - (label+1)/2)**2
+            event = Episode("p", f"m{day}", day, day, cues, -action if flip else action, w)
+            logs[a].append(event)
+            paths[a] = paths[a].observe([event], rule)
+
+    # Correct the source, retaining the actions that actually occurred.
+    paths = [replay("p", log, 7, rule, excluded=("X",)) for log in logs]
+    def clean_control(day):
+        return paths[0] == paths[2] and all(
+            paths[0].read((key,), day) == paths[2].read((key,), day)
+            for key in "ABCDEFZ"
+        )
+
+    control = clean_control(7.5)
+    for event in suffix:
+        paths = [s.observe([event], rule) for s in paths]
+        control = clean_control(event.day+.5) and control
+    gaps = {}
+    for cue in "ABCDEFZ":
+        p = [s.read((cue,), 16).probability for s in paths]
+        gaps[cue] = abs(p[1]-p[0])
+        control = control and p[0] == p[2]
+    return dict(index=index, draws=draws, changed=changed, loss=loss, control=control,
+                peak=max(gaps[k] for k in "BCDEF"), remote=max(gaps["E"], gaps["F"]),
+                isolated=gaps["Z"])
+
+
+def _feedback_summary(mode):
+    """Can a prediction change later evidence that survives an exact correction?"""
+    rule = Rule(mode=mode)
+    rows = [_feedback_pair(i, rule) for i in range(48)]
+    failures = [row["index"] for row in rows if row["peak"] <= .01]
+    return dict(source="synthetic", mode=mode, pairs=len(rows), failures=failures,
+                above_threshold=len(rows)-len(failures),
+                changed_actions=sum(r["changed"] for r in rows),
+                affected_pairs=sum(r["changed"] > 0 for r in rows),
+                mean_gap=fsum(r["peak"] for r in rows)/len(rows),
+                remote_above_threshold=sum(r["remote"] > .01 for r in rows),
+                isolated_max=max(r["isolated"] for r in rows),
+                control_violations=sum(not r["control"] for r in rows),
+                draws=sum(r["draws"] for r in rows),
+                issued_brier=[fsum(r["loss"][i] for r in rows)/(6*len(rows))
+                              for i in range(3)])
+
+
+def feedback_demo():
+    return {mode: _feedback_summary(mode) for mode in ("full", "append", "direct", "fixed")}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     tests = parser.add_mutually_exclusive_group()
     parser.set_defaults(experiment=demonstration)
     for option, experiment in (("--factorial", factorial), ("--transfer", transfer_demo),
-                               ("--order", order_demo)):
+                               ("--order", order_demo), ("--feedback", feedback_demo)):
         tests.add_argument(option, action="store_const", dest="experiment", const=experiment)
     result = parser.parse_args().experiment()
     print(json.dumps(result, allow_nan=False, indent=2))

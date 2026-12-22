@@ -3,10 +3,33 @@ from itertools import permutations
 from math import nan
 from unittest import TestCase
 
-from dmpm.plasticity import Episode, Rule, State, Trace, demonstration, order_demo, replay
+from dmpm.plasticity import (
+    Episode, Rule, State, Trace, demonstration, feedback_demo, order_demo, replay,
+)
 
 
 class TestPlasticity(TestCase):
+    def test_feedback_can_outlast_correction_without_requiring_weight_updates(self):
+        out = feedback_demo()
+        for mode, hits, actions, affected, remote in (
+            ("full", 41, 104, 43, 13), ("append", 41, 106, 41, 0),
+            ("direct", 38, 108, 40, 3), ("fixed", 40, 99, 41, 1)
+        ):
+            row = out[mode]
+            self.assertEqual((row["pairs"], row["draws"]), (48, 3591))
+            self.assertEqual((row["above_threshold"], row["changed_actions"]),
+                             (hits, actions))
+            self.assertEqual((row["affected_pairs"], row["remote_above_threshold"]),
+                             (affected, remote))
+            self.assertEqual((row["control_violations"], row["isolated_max"]), (0, 0.))
+        full = out["full"]
+        self.assertEqual(full["failures"], [12, 14, 18, 23, 30, 35, 36])
+        self.assertAlmostEqual(full["mean_gap"], .1673580881441732)
+        self.assertNotEqual(full["failures"], out["append"]["failures"])
+        # Equal clean states after correction do not erase past scoring losses.
+        self.assertAlmostEqual(full["issued_brier"][0], .3097323720475623)
+        self.assertAlmostEqual(full["issued_brier"][2], .32290036569897174)
+
     def test_order_changes_a_target_without_direct_cue_overlap(self):
         out = order_demo()
         for mode, expected in (("full", 1090), ("direct", 300), ("fixed", 1272),
