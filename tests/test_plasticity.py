@@ -4,7 +4,7 @@ from math import nan
 from unittest import TestCase
 
 from dmpm.plasticity import (
-    Episode, Rule, State, Trace, boundary_demo, demonstration, feedback_demo, order_demo, replay,
+    Episode, Rule, State, Trace, boundary_demo, demonstration, feedback_demo, order_demo, recovery_demo, replay,
 )
 
 
@@ -115,6 +115,42 @@ class TestPlasticity(TestCase):
             self.assertLessEqual(abs(combine([.5, -d])-.5), d + 1e-15)
         with self.assertRaises(ValueError):
             Rule(batch_pool="unknown")
+
+    def test_recovery_is_an_optional_and_order_dependent_route(self):
+        out = recovery_demo()
+        expected = (.25, 1769/8000, 43402619/116000000, 77261354856171/134038000000000)
+        for value, ref in zip(out["sequential"], expected, strict=True):
+            self.assertAlmostEqual(value, ref)
+        self.assertLess(out["sequential"][1], .25)
+        self.assertGreater(out["sequential"][3], .4)
+        self.assertEqual(out["simultaneous"], out["sequential"][1])
+        full, new, capped = [out["aligned"][k][-1] for k in ("full", "recovery", "no_rebound")]
+        self.assertLess(full["original"], .06)
+        self.assertLessEqual(capped["original"], .25)
+        self.assertAlmostEqual(new["original"], .620444474, places=8)
+        self.assertAlmostEqual(new["unique"], .658608424477, places=10)
+        # The new path can amplify a contradicted source, a substantive failure.
+        opposite = out["contrary"][-1]
+        self.assertGreater(opposite["original"], new["original"])
+        self.assertLess(opposite["common"], .1)
+
+    def test_recovery_needs_direct_overlap_and_preexisting_links(self):
+        rule = Rule(mode="recovery")
+        old = replace(self.anchor, initial=.25)
+        exact = replace(self.cue, cues=("old",), value=1)
+        alone = State("p").observe([old])
+        self.assertEqual(alone.changes(exact, rule), alone.changes(exact))
+        for strength in (.29, .30):
+            other = replace(old, key="other", initial=strength)
+            state = State("p").observe([old, other])
+            self.assertEqual(state.changes(exact, rule)[0].drive > 0, strength > 7/24)
+        self.assertEqual(self.init.changes(self.cue, rule)[0], self.init.changes(self.cue)[0])
+        noise = replace(self.cue, cues=("unrelated",))
+        self.assertEqual(self.init.changes(noise, rule)[0].drive, 0.)
+        # Withdraw one apparent corroboration. The result must match never seeing it.
+        strong = replace(old, key="other", initial=.9)
+        self.assertEqual(replay("p", [old, strong, exact], 1, rule, excluded={"other"}),
+                         alone.observe([exact], rule))
 
     def test_matched_incoming_event(self):
         rows = demonstration()["cases"]

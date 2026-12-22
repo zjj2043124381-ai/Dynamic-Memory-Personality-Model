@@ -262,6 +262,34 @@ class ReportTests(TestCase):
         self.assertAlmostEqual(comp["gain"], 0.)
         self.assertEqual((comp["worse"], comp["tied"]), (0, 2))
 
+    def test_recovery_audit_counts_only_writes_before_a_prediction(self):
+        import json
+        rows = [(0., 1.), (1., .1), (2., .2), (7., .5), (14., .5), (21., .8),
+                (28., .9), (35., .1), (42., .3)]
+        report = s.report([rows, rows], 7., draws=9)
+        json.dumps(report, allow_nan=False)
+        frozen = s.report([rows, rows], 7., freeze=True, draws=9)
+        self.assertEqual(frozen["recovery"]["strengthened"], 0)
+        self.assertEqual(frozen["recovery"]["changed"], 0)
+        self.assertGreater(report["recovery"]["changed"], 0)
+        # No outcome after the last forecast can affect the audit counts.
+        _, _, a = s._trajectory(rows, 7., False)
+        _, _, b = s._trajectory(rows[:-1]+[(42., 1.)], 7., False)
+        self.assertEqual(a, b)
+        self.assertGreater(a["crossed"], 0)
+
+    def test_recovery_calendar_matches_independent_source_engine(self):
+        rows = [(float(d), y) for d,y in zip((0,1,2,7,14,21,28,35),
+                                              (1., .1, .2, .5, .5, .8, .9, .1))]
+        _, weights = s.trajectory(rows, 7.)
+        for mode in ("recovery", "no_rebound"):
+            state = State("p")
+            for k, (t,y) in enumerate(rows):
+                event = Episode("p", str(k), t, t, (f"d{int(t)%7}", "slot"), 2*y-1)
+                state = state.observe([event], Rule(mode=mode))
+            np.testing.assert_allclose(weights[s.RULES.index(mode)],
+                                       [z.strength for z in state.traces], atol=1e-13, rtol=0.)
+
     def test_missing_and_invalid(self):
         for seq in [[], list(reversed(self.rows)), self.rows + [(8.,.5)],
                     self.rows + [(9.,float("nan"))]]:

@@ -77,7 +77,7 @@ class Rule:
             raise ValueError("require 0 < onset < trough < peak <= 1")
         if _finite(self.bridge_scale, "bridge_scale") <= 0:
             raise ValueError("bridge scale must be positive")
-        if self.mode not in ("full", "append", "direct", "fixed", "monotone"):
+        if self.mode not in ("full", "append", "direct", "fixed", "monotone", "recovery", "no_rebound"):
             raise ValueError("unknown update rule")
         if self.batch_pool not in ("magnitude", "active"):
             raise ValueError("unknown batch pooling rule")
@@ -190,11 +190,17 @@ class State:
             match = min(1.0, sim[i] + (1 - sim[i]) * indirect)
             gate_strength = 0.5 if rule.mode == "fixed" else prior
             a = match * (0.5 + gate_strength / 2)
+            if rule.mode in ("recovery", "no_rebound"):
+                # Reinstatement requires both direct overlap and prior links.
+                a = max(a, sim[i]*indirect)
             # Surprise modulates the size, not the sign. It is calculated only
             # after the new outcome is available. No current label at read time.
             surprise = abs(event.value - trace.event.value) / 2
             gain = rule.rate * (1 - rule.surprise_share * (1 - surprise))
             drive = rule.response(a) * gain
+            # Counterfactual restriction at the original unit-match crossing.
+            if rule.mode == "no_rebound" and 0.5 + prior / 2 <= (rule.trough + rule.peak) / 2:
+                drive = min(0., drive)
             after = prior + drive * (1 - prior if drive > 0 else prior)
             out.append(Change(trace.event.key, prior, match, a, drive, after))
         return tuple(out)
@@ -728,13 +734,44 @@ def boundary_demo():
     return dict(source="synthetic", histories=paths, simultaneous=batch)
 
 
+def recovery_demo():
+    """A candidate route out of the weak region and two ways to fool it."""
+    candidate = Rule(mode="recovery")
+    seed = Episode("p", "h", 0, 0, ("A",), 1, .25)
+    copies = [Episode("p", str(day), 0, day, ("A",), 1) for day in range(1, 4)]
+    def original(state):
+        return next(t.strength for t in state.traces if t.event.key == "h")
+
+    sequential = [original(replay("p", [seed, *copies], k, candidate)) for k in range(4)]
+    joint = [Episode("p", e.key, 0, 1, ("A",), 1) for e in copies]
+    simultaneous = original(replay("p", [seed, *joint], 1, candidate))
+
+    def probe(mode, support):
+        old = Episode("p", "h", 0, 0, tuple("ABCZ"), 1, .25)
+        state = State("p").observe([old])
+        history = []
+        for day in range(7):
+            if day:
+                event = Episode("p", str(day), 0, day, tuple("ABC"), support)
+                state = state.observe([event], Rule(mode=mode))
+            # A fixed read day holds the age of each event constant.
+            history.append(dict(available=day, original=original(state),
+                                common=state.read(tuple("ABC"), 8).probability,
+                                unique=state.read(("Z",), 8).probability))
+        return history
+
+    return dict(source="synthetic", sequential=sequential, simultaneous=simultaneous,
+                aligned={m:probe(m, 1) for m in ("full", "append", "recovery", "no_rebound")},
+                contrary=probe("recovery", -1))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     tests = parser.add_mutually_exclusive_group()
     parser.set_defaults(experiment=demonstration)
     for option, experiment in (("--factorial", factorial), ("--transfer", transfer_demo),
                                ("--order", order_demo), ("--feedback", feedback_demo),
-                               ("--boundary", boundary_demo)):
+                               ("--boundary", boundary_demo), ("--recovery", recovery_demo)):
         tests.add_argument(option, action="store_const", dest="experiment", const=experiment)
     result = parser.parse_args().experiment()
     print(json.dumps(result, allow_nan=False, indent=2))

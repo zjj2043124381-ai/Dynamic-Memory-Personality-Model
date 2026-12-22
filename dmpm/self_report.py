@@ -17,7 +17,8 @@ import numpy as np
 from . import states
 from .conversation import response
 
-RULES = ("full", "direct", "fixed", "monotone", "constant_gain", "mean_bridge")
+RULES = ("full", "direct", "fixed", "monotone", "constant_gain", "mean_bridge",
+         "recovery", "no_rebound")
 
 
 # Constant-gate linear competitors inspired by Titans (eqs. 12–15).
@@ -77,6 +78,14 @@ def panels(g_file, b_file):
 
 def trajectory(rows, lock, freeze=False):
     """One time-forward pass. The outcome in column k enters only after its forecast."""
+    forecasts, weights, _ = _trajectory(rows, lock, freeze)
+    return forecasts, weights
+
+
+def _trajectory(rows, lock, freeze):
+    recovery = RULES.index("recovery")
+    capped = RULES.index("no_rebound")
+    audit = Counter(weak=0, strengthened=0, crossed=0)
     if len(rows) < 2:
         raise ValueError("need history and future")
     ticks, y = np.array(rows, dtype=float).T
@@ -139,23 +148,38 @@ def trajectory(rows, lock, freeze=False):
         bridge[5] /= max(k-1, 1)
         relation = d + (1-d)*bridge/(.125+bridge)
         a = relation*(.5 + .5*gate)
+        for j in (recovery, capped):
+            a[j] = np.maximum(a[j], d*(bridge[j]/(.125+bridge[j])))
         signal = response(a)
         signal[3] = np.clip((a[3]-.20)/.75, 0, 1)
         gain = .55*(.7+.3*np.abs(y[k]-y[past]))
         g = gain*signal
         g[4] = .55*signal[4]
+        disabled = gate[capped] <= .4
+        g[capped, disabled] = np.minimum(0., g[capped, disabled])
         before += g*np.where(g > 0, 1-before, before)
-    return result, w
+        if k < n-1:  # Exclude the update after the last scored prediction.
+            weak = gate[recovery] <= .4
+            audit["weak"] += int(weak.sum())
+            audit["strengthened"] += int((weak & (before[recovery] > gate[recovery])).sum())
+            audit["crossed"] += int((weak & (before[recovery] > .4)).sum())
+    return result, w, audit
 
 
 def report(series, lock, *, freeze=False, draws=4999, seed=9051):
     if type(draws) is not int or draws <= 0:
         raise ValueError("positive bootstrap draws required")
     loss, counts, displacements, answers = [], [], [], []
+    recovery = Counter(people_crossed=0, people_changed=0, changed=0)
     for rows in series:
         if not rows or rows[-1][0] < lock:
             continue
-        out, _ = trajectory(rows, lock, freeze)
+        out, _, audit = _trajectory(rows, lock, freeze)
+        recovery.update(audit)
+        recovery["people_crossed"] += int(audit["crossed"] > 0)
+        changed = sum(1 for _, p in out if abs(p["recovery"]-p["no_rebound"]) > 1e-12)
+        recovery["people_changed"] += int(changed > 0)
+        recovery["changed"] += changed
         counts.append(len(out))
         displacements.append(np.mean([(p["mean"]-.5)**2 for _,p in out]))
         answers.append(np.mean([rows[i][1] for i,_ in out]))
@@ -194,6 +218,8 @@ def report(series, lock, *, freeze=False, draws=4999, seed=9051):
                      third_minus_forget=paired(scores["shrink_third"]-scores["delta_forget"]))
     return dict(people=len(loss), reports=sum(counts), seed=seed, draws=draws,
                 delta_minus_both=comparison, shrinkage=shrinkage,
+                recovery=dict(**recovery, capped_minus_recovery=paired(
+                    scores["no_rebound"]-scores["recovery"])),
                 mse=mse, versus_full=comparisons)
 
 
