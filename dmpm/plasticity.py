@@ -419,6 +419,36 @@ def cue_transfer(prior=.58, bridge=.247, scale=.123, rate=.537, *,
                 imitate_p=ask(r_state, mimic) if mimic is not None else None)
 
 
+def _read_calibration_bound():
+    """Can the budget also detect a modest read shift on a known marker?
+
+    Compare no drift with symmetric log-multiplier changes in the two
+    arms. Only one positive trace contributes to each independent probe.
+    This is a different test from the written-vs-restored comparison.
+    """
+    from math import log
+
+    def binary_kl(p, q):
+        return p * log(p/q) + (1-p) * log((1-p)/(1-q))
+
+    gap, alpha, target, budget = .191, .05, .8, 320
+    # logit = 3.6*x/(1+x). Its derivative in log(x) is at most 3.6/4.
+    # The Bernoulli log-partition has curvature at most 1/4.
+    cap = ((3.6/4) * (gap/2))**2 / 8
+    needed = binary_kl(target, alpha)
+    # Data processing: KL(power || alpha) <= budget * cap for power >= alpha.
+    low, high = alpha, target
+    for _ in range(50):
+        mid = (low + high) / 2
+        if binary_kl(mid, alpha) <= budget * cap:
+            low = mid
+        else:
+            high = mid
+    return dict(log_multiplier_gap=gap, alpha=alpha, target_power=target,
+                per_response_kl_upper=cap, required_kl=needed,
+                necessary_n=ceil(needed/cap), budget=budget, power_upper=high)
+
+
 def transfer_demo():
     """Exact decision probabilities for two independent binomial arms."""
     from .dissociation import _cutoffs, _mass
@@ -445,7 +475,8 @@ def transfer_demo():
             decisions["restore"] = decision(a["restored"]["p"], b["restored"]["p"])
     decisions["constant"] = decision(.60, .60)
     return dict(source="synthetic", probe_day=25, example=example,
-                fixed_parameter_decisions=decisions)
+                fixed_parameter_decisions=decisions,
+                read_calibration=_read_calibration_bound())
 
 
 def main():

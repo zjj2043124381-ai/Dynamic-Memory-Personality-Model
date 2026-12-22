@@ -211,6 +211,26 @@ class TestPlasticity(TestCase):
             with self.assertRaises(ValueError):
                 cue_transfer(**option)
 
+    def test_read_calibration_has_its_own_information_budget(self):
+        from math import exp, log
+        from dmpm.plasticity import transfer_demo
+
+        bounds = transfer_demo()["read_calibration"]
+        cap = bounds["per_response_kl_upper"]
+        self.assertEqual(bounds["necessary_n"], 2065)
+        self.assertLess(2064*cap, bounds["required_kl"])
+        self.assertGreaterEqual(2065*cap, bounds["required_kl"])
+        self.assertAlmostEqual(bounds["power_upper"], .2863075621)
+        marker = State("p").observe([self.anchor])
+        for day in (0, 7, 100):
+            p = marker.read(("old",), day).probability
+            for direction in (-1, 1):
+                g = exp(direction*bounds["log_multiplier_gap"]/2)
+                q = marker.read(("old",), day, cue="a", multiplier=g).probability
+                kl = q*log(q/p) + (1-q)*log((1-q)/(1-p))
+                self.assertGreater(kl, 0)
+                self.assertLessEqual(kl, cap)
+
     def test_two_absolute_cutoffs_need_a_between_arm_check(self):
         from dmpm.plasticity import transfer_demo
         rows = transfer_demo()["fixed_parameter_decisions"]
