@@ -13,6 +13,72 @@ else:
 
 @skipIf(np is None, "requires numpy")
 class ReportTests(TestCase):
+    def test_intercept_only_update(self):
+        rows = [(0., 1.), (7., 0.), (14., .25)]
+        for freeze in (True, False):
+            a, b = s.trajectory(rows, 7., freeze=freeze)[0]
+            self.assertEqual(a[1]["neutral"], .5)
+            self.assertAlmostEqual(a[1]["delta_flat"], .625)
+            self.assertAlmostEqual(b[1]["delta_flat"], .625 if freeze else .46875)
+
+    def test_calendar_keys_have_same_read_access(self):
+        keys = s._calendar_keys(np.repeat(np.arange(7), 6), np.tile(np.arange(6), 7))
+        for i in range(42):
+            for j in range(42):
+                access = .25 + .375*(i//6 == j//6) + .375*(i%6 == j%6)
+                self.assertAlmostEqual(keys[i] @ keys[j], access)
+
+    def test_orthogonal_event_moves_global_but_not_paused_coordinate(self):
+        keys = np.array([[1., 0.], [0., 1.], [1., 0.]])
+        pred = s._associative_path(keys, [1., .5], 2)
+        np.testing.assert_allclose(pred[:2], .5)
+        final = dict(zip(s.ASSOCIATIVE, pred[2]))
+        self.assertAlmostEqual(final["delta"], .625)
+        self.assertAlmostEqual(final["delta_momentum"], .6875)
+        self.assertAlmostEqual(final["delta_forget"], .6225)
+        self.assertAlmostEqual(final["delta_both"], .685)
+        self.assertAlmostEqual(final["delta_local"], .625)
+
+    def test_impulse_kernel_agrees_with_online_updates(self):
+        # Independent scalar replay by summing all past residuals. Calendar
+        # overlap is computed directly, without constructing feature vectors.
+        rows = [(0., 1.), (.25, .3), (1., .6), (7., .9), (8., .2),
+                (14., .7), (15.25, .1), (35., .95), (35.5, .4)]
+        for freeze in (False, True):
+            result = dict(s.trajectory(rows, 7., freeze)[0])
+            for name, (beta, alpha, local) in s.ASSOCIATIVE.items():
+                if local:
+                    continue
+                residuals = []
+                for t, (day, y) in enumerate(rows):
+                    z = .5
+                    for k, err in enumerate(residuals):
+                        past = rows[k][0]
+                        n = len(residuals)-1-k
+                        impulse = sum(beta**j * (1-alpha)**(n-j) for j in range(n+1))
+                        overlap = .25 + .375*(int(day)%7 == int(past)%7)
+                        overlap += .375*(int(day*6)%6 == int(past*6)%6)
+                        z += .25 * err * impulse * overlap
+                    if day >= 7:
+                        self.assertAlmostEqual(result[t][name], min(1., max(0., z)))
+                    if day < 7 or not freeze:
+                        residuals.append(y-z)
+
+    def test_gradient_uses_unclipped_prediction(self):
+        keys = np.ones((7, 1))
+        y = [1., 1., 1., 1., 1., 0.]
+        predicted = s._associative_path(keys, y, 6)
+        j = list(s.ASSOCIATIVE).index("delta_momentum")
+        v, w = 0., 0.
+        for t, answer in enumerate(y):
+            raw = .5 + w
+            if t == 5:
+                self.assertGreater(raw, 1.)
+            v = .5*v + .25*(answer-raw)
+            w += v
+        self.assertAlmostEqual(predicted[6, j], .5+w)
+        self.assertLess(predicted[6, j], 1.)
+
     def test_weekly_decay_favors_recent_answers(self):
         # All probes match both calendar cues. The first two masses are 1:2.
         rows = [(0., 0.), (7., 1.), (14., 1.), (21., 0.)]

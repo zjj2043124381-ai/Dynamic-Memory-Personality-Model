@@ -20,6 +20,46 @@ from .conversation import response
 RULES = ("full", "direct", "fixed", "monotone", "constant_gain", "mean_bridge")
 
 
+# Constant-gate linear competitors inspired by Titans (eqs. 12–15).
+# Each tuple gives momentum, forgetting, and whether to pause inactive coordinates.
+ASSOCIATIVE = {
+    "delta": (0., 0., False),
+    "delta_momentum": (.5, 0., False),
+    "delta_forget": (0., .02, False),
+    "delta_both": (.5, .02, False),
+    "delta_local": (.5, .02, True),
+}
+
+
+def _calendar_keys(days, slots):
+    # k_i · k_j = .25 + .375 I(same weekday) + .375 I(same slot).
+    keys = np.zeros((len(days), 14))
+    idx = np.arange(len(days))
+    keys[:, 0] = .5
+    keys[idx, 1+days] = sqrt(.375)
+    keys[idx, 8+slots] = sqrt(.375)
+    return keys
+
+
+def _associative_path(keys, values, end):
+    """Predict before feedback. At and beyond end, serve queries without writes."""
+    beta, alpha, pause = np.array(list(ASSOCIATIVE.values())).T
+    mass = np.zeros((len(ASSOCIATIVE), keys.shape[1]))
+    velocity = np.zeros_like(mass)
+    out = np.empty((len(keys), len(mass)))
+    for t, key in enumerate(keys):
+        raw = .5 + mass @ key
+        out[t] = np.clip(raw, 0., 1.)
+        if t >= end:
+            continue
+        # The half-squared loss is differentiated before clipping.
+        step = beta[:, None]*velocity + .25*(values[t]-raw)[:, None]*key
+        active = (pause[:, None] == 0) | (key != 0)
+        mass = np.where(active, (1.-alpha[:, None])*mass+step, mass)
+        velocity = np.where(active, step, velocity)
+    return out
+
+
 def panels(g_file, b_file):
     with g_file.open("rb") as f:
         group = states.load_public(f)
@@ -49,12 +89,15 @@ def trajectory(rows, lock, freeze=False):
     sim = .5*np.equal.outer(days, days) + .5*np.equal.outer(slots, slots)
     np.fill_diagonal(sim, 0.)
     n = len(y)
+    stop = int(np.searchsorted(ticks, lock)) if freeze else n
+    online = _associative_path(_calendar_keys(days, slots), y, stop)
     w = np.full((len(RULES), n), .6)
     result = []
+    flat = .5
     for k in range(n):
         past = slice(0, k)
         if ticks[k] >= lock:
-            end = int(np.searchsorted(ticks, lock)) if freeze else k
+            end = min(k, stop)
             prior = y[:end]
             access = .25 + .75*sim[k,:end]
             # Relative to the newest usable answer, common factors cancel.
@@ -63,15 +106,18 @@ def trajectory(rows, lock, freeze=False):
             mass = w[:,:end] * access
             fitted = mass @ prior / mass.sum(axis=1)
             forecast = {"mean":prior.mean(), "last":prior[-1],
+                        "neutral":.5, "delta_flat":flat,
                         "decay":np.average(prior, weights=clock),
                         "read":np.average(prior, weights=access),
                         "read_decay":np.average(prior, weights=access*clock),
                         "write_only":np.average(prior, weights=w[0,:end]),
                         "blend":.5*(prior.mean()+np.average(prior, weights=access)),
+                        **dict(zip(ASSOCIATIVE, online[k])),
                         **dict(zip(RULES, fitted))}
             result.append((k, forecast))
             if freeze:
                 continue
+        flat += .25*(y[k]-flat)
         if k == 0:
             continue
         before = w[:, past]
@@ -114,7 +160,13 @@ def report(series, lock, *, freeze=False, draws=4999, seed=9051):
         delta = values - scores["full"]
         comparisons[name] = dict(gain=float(delta.mean()), worse=int((delta<0).sum()),
                                  interval=np.quantile(delta[idx].mean(axis=1), [.025,.975]).tolist())
+    # Two-panel contrast, positive when adding both terms helps plain delta.
+    diff = scores["delta"] - scores["delta_both"]
+    comparison = dict(gain=float(diff.mean()), worse=int((diff < 0).sum()),
+                      interval_975=np.quantile(diff[idx].mean(axis=1),
+                                               [.0125, .9875]).tolist())
     return dict(people=len(loss), reports=sum(counts), seed=seed, draws=draws,
+                delta_minus_both=comparison,
                 mse={k:float(v.mean()) for k,v in scores.items()}, versus_full=comparisons)
 
 
