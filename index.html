@@ -231,6 +231,11 @@ html { scroll-padding-top:12px }
 @media(max-width:440px) { #traitGrid { border-spacing:2px } #traitGrid th,#traitGrid td { font-size:12px } #traitGrid th { padding:0 } }
 
 #updates { background:var(--card); border:1px solid var(--line); border-radius:20px; overflow:hidden; margin: 0 0 35px }
+#recallScores { width:100%; border-collapse:collapse; font-size:clamp(13px,1.8vw,16px); font-variant-numeric:tabular-nums }
+#recallScores caption { text-align:left; padding:8px 0 6px; font-weight:700 }
+#recallScores th,#recallScores td { padding:10px 2px; border-bottom:1px solid var(--line); text-align:right }
+#recallScores th:first-child { text-align:left }
+#recallScores td { background:linear-gradient(90deg,var(--tint) var(--mass),transparent var(--mass)) }
 .traces12 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:30px; padding:30px }
 .traces12 p,.finding12 { color:var(--sub); font-size:14px; margin-top:12px }
 .pick12 { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 }
@@ -269,7 +274,7 @@ html { scroll-padding-top:12px }
     <div class="kicker">DYNAMIC MEMORY · 记忆与预测</div>
     <h1>记忆会怎样改变下一次选择？</h1>
     <p>调整时间、提醒和记忆结构，观察同一段经历如何给出不同预测。下方可切换公开实验的计分条件，检验这些预测有多少依据。</p>
-    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#updates">新事与旧迹 ↓</a><a href="#feedback">指定与自主 ↓</a><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a><a href="#validity">人格测量 ↓</a></div>
+    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#updates">新事与旧迹 ↓</a><a href="#recovery">弱记忆恢复 ↓</a><a href="#feedback">指定与自主 ↓</a><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a><a href="#validity">人格测量 ↓</a></div>
   </div>
   <section id="updates" aria-labelledby="updateTitle">
     <div class="traces12">
@@ -302,6 +307,34 @@ html { scroll-padding-top:12px }
       </div>
     </div>
     <div class="finding12"><strong>实际检验</strong>　五项选择实验中，固定写回规则未显示稳定优势。第 5 项 56 人里有 37 人预测变差。在 1,016 场协商中，学习更新曲线也未稳定胜过时间模型。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#plasticity">复核方法和反例</a></div>
+  </section>
+  <section id="recovery" aria-labelledby="memoryQuestion">
+    <div class="traces12">
+      <div>
+        <div class="kicker">来源与行为 · 合成记录</div>
+        <h2 id="memoryQuestion">反复提起，会让原来的记忆更强吗？</h2>
+        <p>一段旧记录包含线索 A、B、C 和独有的 Z。它支持行动，起始强度 0.25。随后陆续得知几段只含 ABC 的记录。全部经历发生在第 0 天，统一在第 8 天查询。</p>
+        <label class="knob12">后来得知的记录 <output id="nShown" for="nRecall">6 条</output>
+          <input type="range" min="0" max="6" step="1" value="6" id="nRecall">
+        </label>
+        <label class="toggle12"><input type="checkbox" id="reverseRecall"> 后来的记录都支持相反行动</label>
+        <p>先减到 0 条，再逐条加入。默认规则下，原强度降到 0.40 或以下就无法回升。恢复版允许直接匹配与先前的关联共同触发增强。</p>
+      </div>
+      <div class="read12">
+        <div class="kicker">同样的历史 · 两种规则</div>
+        <table id="recallScores">
+          <caption>原记录的强度与选择行动的概率</caption>
+          <thead><tr><th scope="col">读数</th><th scope="col">默认</th><th scope="col">恢复版</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">原强度</th><td id="baseW">0.054</td><td id="newW">0.620</td></tr>
+            <tr><th scope="row">问 ABC</th><td id="baseA">94.08%</td><td id="newA">94.66%</td></tr>
+            <tr><th scope="row">只问 Z</th><td id="baseZ">51.71%</td><td id="newZ">65.86%</td></tr>
+          </tbody>
+        </table>
+        <p id="reasonRecall" aria-live="polite">两种规则对 ABC 的预报接近，只问 Z 时差距更明显。</p>
+        <p>模型只知道记录编号不同。若同一段经历被重复转述，恢复版可能把复述当成多份佐证。<a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#recovery">查看公式与反例</a></p>
+      </div>
+    </div>
   </section>
   <section class="lab" aria-label="交互实验">
     <div class="switcher" role="group" aria-label="切换实验">
@@ -1301,6 +1334,52 @@ function traceExperiment12(old, link, direct) {
   }))
   for (const id of ["anchor","link","off"]) at(id).addEventListener("input",drawTrace)
   drawTrace()
+}
+function repeatSource(n, reverse, recovery) {
+  const c = Math.sqrt(.75), sign = reverse ? -1 : 1
+  let w = [.25]
+  for (let k=0; k<n; ++k) {
+    // The incoming event always has cues ABC. Existing ABC copies have unit overlap.
+    const history = w
+    w = history.map((prior,i)=>{
+      const d = i===0 ? c : 1
+      const bridge = history.reduce((sum,x,j)=>sum + (i===j ? 0 : x*(i===0 ? c : j===0 ? .75 : 1)),0)
+      const h = bridge/(.125+bridge)
+      const plain = (d+(1-d)*h)*(.5+prior/2)
+      const a = recovery ? Math.max(plain,d*h) : plain
+      const f = a<=.2 ? 0 : a<=.45 ? (.2-a)/.25 : Math.min(1,(2*a-1.4)/.5)
+      const g = .55*(i===0 && reverse ? 1 : .7)*f
+      return prior+g*(g>0 ? 1-prior : prior)
+    })
+    w.push(.6)
+  }
+  const old = w[0], other = w.slice(1).reduce((a,b)=>a+b,0)
+  const decay = .2*2**(-4)+.8*2**(-8/45)
+  const read = (a,b)=>1/(1+Math.exp(-3.6*decay*(a+sign*b)/(1+decay*(a+b))))
+  return {W:old, A:read(c*old,other), Z:read(.5*old,0)}
+}
+{
+  const byId = id=>document.getElementById(id)
+  function drawRecall(){
+    const n = Number(byId("nRecall").value), rev=byId("reverseRecall").checked
+    byId("nShown").textContent = n+" 条"
+    const x=repeatSource(n,rev,false), y=repeatSource(n,rev,true)
+    for(const [model,values] of [["base",x],["new",y]]){
+      for(const k of ["W","A","Z"]){
+        const cell=byId(model+k), v=values[k]
+        cell.textContent = k==="W" ? v.toFixed(3) : (100*v).toFixed(2)+"%"
+        cell.style.setProperty("--mass",(100*v)+"%")
+      }
+    }
+    const gap = (100*(y.Z-x.Z)).toFixed(2)
+    byId("reasonRecall").textContent = n===0 ? "起点相同。此时 ABC 和 Z 都只指向那一条旧记录。" :
+      n===1 ? "第一次只有直接匹配，还没有其他记录可充当桥梁，两种规则的原强度都下降。" :
+      (rev ? "反向证据也可能增强原记录。记住一项主张与选择相应行动可以分开变化。" :
+        "ABC 同时检索新旧记录。Z 只能检索原记录，更便于检查权重变化。")+
+      "只问 Z 时，恢复版比默认高 "+gap+" 个百分点。"
+  }
+  for(const key of ["nRecall","reverseRecall"]) byId(key).addEventListener("input",drawRecall)
+  drawRecall()
 }
 </script>
 </body>
