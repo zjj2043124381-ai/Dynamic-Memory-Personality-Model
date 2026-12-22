@@ -87,6 +87,7 @@ python -B -m unittest discover -s tests -v
 python -B -m dmpm
 python -B -m dmpm.plasticity
 python -B -m dmpm.plasticity --factorial
+python -B -m dmpm.plasticity --transfer
 python -B -m dmpm.lineage
 python -B -m dmpm.history
 python -B -m dmpm --panel
@@ -139,7 +140,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 | 检验 | 已复现的结果 | 下一步怎样推翻当前解释 |
 | --- | --- | --- |
-| [改变旧权重与关联证据](PROTOCOL.md#plasticity) | 合成交互为 +0.482014。已知更新比值的读取规则也能复现全部 360 个预测 | 第二次事件后最大概率差仅 0.000114。按现有六种合成条件，单一 B 探针达到 80% 检出率、至多 5% 误报率的必要下界约为 6,414 万次独立回答。先改设计 |
+| [改变旧权重与关联证据](PROTOCOL.md#plasticity) | 合成交互为 +0.482014。已知更新比值的读取规则也能复现全部 360 个预测 | 第二次事件后最大概率差仅 0.000114。按现有六种合成条件，单一 B 探针达到 80% 检出率、至多 5% 误报率的必要下界约为 6,414 万次独立回答。[换用新线索 Z](PROTOCOL.md#cue-transfer) 后固定参数下的差异增至 0.243，仍需约束新线索读取增益 |
 | [预测本人的后续自评](PROTOCOL.md#personal-write) | 外向性 51 人中 34 人均方误差升高，平均增益 −0.002921。健谈 80 人的增益区间跨零 | 先在开发人群冻结规则和获益判据，再在未参与开发的人群上按时间计分，保留两组失败例 |
 | [留出整项选择实验](PROTOCOL.md#revaluation) | 第 5 项实验 56 人中 37 人变差，平均对数损失增益 −0.003694 | 用未见过的实验独立改变间隔和重复呈现，检验动态特征改变的方向 |
 

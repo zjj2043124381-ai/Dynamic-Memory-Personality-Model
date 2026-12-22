@@ -181,3 +181,44 @@ class TestPlasticity(TestCase):
         self.assertEqual(info["necessary_responses"], 64135004)
         for mode in ("direct", "fixed", "append"):
             self.assertIsNone(results[mode]["probe_budget"]["necessary_responses"])
+
+    def test_novel_probe_transfers_a_threshold_crossing(self):
+        from dmpm.plasticity import cue_transfer
+        result = cue_transfer()
+        w, r = result["written"], result["restored"]
+        self.assertAlmostEqual(w["day1"], .336063011765)
+        self.assertAlmostEqual(r["day1"], .58)
+        self.assertLess(w["day7"], w["day1"])
+        self.assertGreater(r["day7"], r["day1"])
+        self.assertAlmostEqual(w["z"], .013402308626)
+        self.assertAlmostEqual(r["z"], .992277670244)
+        self.assertAlmostEqual(w["p"], .505225398250)
+        self.assertAlmostEqual(r["p"], .747763069274)
+        self.assertAlmostEqual(result["imitate_p"], w["p"])
+        self.assertLess(result["imitate_gain"], .02)
+        cut = cue_transfer(cut=True)
+        self.assertEqual(cut["written"], cut["restored"])
+        cold = cue_transfer(pulses=0)
+        self.assertEqual(cold["written"]["p"], cold["restored"]["p"])
+
+    def test_novel_probe_does_not_universally_identify_writeback(self):
+        from dmpm.plasticity import cue_transfer
+        for mode in ("direct", "append", "fixed"):
+            case = cue_transfer(mode=mode)
+            self.assertAlmostEqual(case["written"]["p"], case["restored"]["p"])
+        for option in (dict(pulses=True), dict(pulses=11), dict(pulses=-1),
+                       dict(bridge=.14), dict(bridge=.6)):
+            with self.assertRaises(ValueError):
+                cue_transfer(**option)
+
+    def test_two_absolute_cutoffs_need_a_between_arm_check(self):
+        from dmpm.plasticity import transfer_demo
+        rows = transfer_demo()["fixed_parameter_decisions"]
+        self.assertGreater(rows["direct"]["same_budget_single"], .99)
+        self.assertAlmostEqual(rows["constant"]["paired"], .163549, places=5)
+        self.assertAlmostEqual(rows["constant"]["paired_exact"], .017527, places=5)
+        self.assertAlmostEqual(rows["full"]["paired_exact"], .980971, places=5)
+        for row in rows.values():
+            self.assertLessEqual(row["paired_exact"], row["paired"])
+            if row["connected"] == row["cut"]:
+                self.assertLessEqual(row["paired_exact"], .025)

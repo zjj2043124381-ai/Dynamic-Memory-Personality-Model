@@ -248,7 +248,7 @@ def demonstration() -> dict:
     return {"source": "synthetic", "days_after_event": 7, "cases": rows}
 
 
-def balanced_history(prior: float, condition: str) -> State:
+def balanced_history(prior: float, condition: str, *, bridge=.20) -> State:
     """Equal timed exposures, strength histogram and weighted cue marginals.
 
     The two connected conditions also have the same unweighted pair counts.
@@ -263,7 +263,10 @@ def balanced_history(prior: float, condition: str) -> State:
     if condition not in pairs:
         raise ValueError("unknown history")
     log = [Episode("demo", "target", 0, 0, ("A",), 1, prior)]
-    for key, weight in zip(pairs[condition], (.20, .20, .95, .95), strict=True):
+    if not .15 <= _unit(bridge, "bridge") <= .575:
+        raise ValueError("bridge must be the lower weight in a pair totaling 1.15")
+    weights = (bridge, bridge, 1.15-bridge, 1.15-bridge)
+    for key, weight in zip(pairs[condition], weights, strict=True):
         log.append(Episode("demo", key, 0, 0, tuple(key), 0., weight))
     return State("demo").observe(log)
 
@@ -371,11 +374,88 @@ def factorial():
     return {"source":"synthetic", "studies":studies}
 
 
+def cue_transfer(prior=.58, bridge=.247, scale=.123, rate=.537, *,
+                 mode="full", cut=False, pulses=10):
+    """Carry a change in A into a newly introduced cue Z.
+
+    Written and restored differ initially at one target strength. Both
+    paths continue under the same rule. Each response starts from a fresh
+    history. No inference about a human participant is built in.
+    """
+    if type(pulses) is not int or not 0 <= pulses <= 10:
+        raise ValueError("use zero to ten intervening events")
+    start = balanced_history(prior, "disconnected" if cut else "weak", bridge=bridge)
+    rule = Rule(rate=rate, bridge_scale=scale, mode=mode)
+    event = Episode("demo", "input", 1, 1, ("B",), -1)
+    written = start.observe([event], rule)
+    restored = written.transplant(start.observe([event], Rule(mode="append")), ["target"])
+
+    def strength(state, key):
+        return next(t.strength for t in state.traces if t.event.key == key)
+
+    def advance(state):
+        initial = strength(state, "target")
+        for day in range(2, 8):
+            state = state.observe([Episode("demo", f"repeat{day}", day, day,
+                                           ("A",), -1, .02)], rule)
+        day7 = strength(state, "target")
+        state = state.observe([Episode("demo", "probe", 8, 8, ("A", "Z"), 1)], rule)
+        for day in range(9, 9+pulses):
+            state = state.observe([Episode("demo", f"mix{day}", day, day,
+                                           ("A", f"novel{day}"), -1, .05)], rule)
+        return state, dict(day1=initial, day7=day7, z=strength(state, "probe"))
+
+    def ask(state, gain):
+        return state.read(("Z",), 25, cue="probe", multiplier=gain).probability
+
+    w_state, w = advance(written)
+    r_state, r = advance(restored)
+    w["p"], r["p"] = ask(w_state, 1.), ask(r_state, 1.)
+    # If the restored path erased Z completely, a zero denominator would
+    # prevent this particular read adjustment. With the default settings
+    # the new Z trace stays strictly positive.
+    mimic = w["z"]/r["z"] if r["z"] else None
+    return dict(written=w, restored=r, imitate_gain=mimic,
+                imitate_p=ask(r_state, mimic) if mimic is not None else None)
+
+
+def transfer_demo():
+    """Exact decision probabilities for two independent binomial arms."""
+    from .dissociation import _cutoffs, _mass
+
+    # The existing exact one-sided test is fixed at 1/40. The cut
+    # arm should have MORE positive responses than the connected arm.
+    critical, _ = _cutoffs(160)
+
+    def decision(p, q):
+        left, right = _mass(160, p), _mass(160, q)
+        paired = fsum(left[:95]) * fsum(right[98:])
+        separated = fsum(left[x]*right[y] for x in range(95) for y in range(98, 161)
+                         if y >= critical[x+y])
+        return dict(connected=p, cut=q, single=fsum(_mass(96, p)[:59]),
+                    same_budget_single=fsum(_mass(320, p)[:189]), paired=paired,
+                    paired_exact=separated)
+
+    decisions = {}
+    for mode in ("full", "direct", "fixed", "monotone", "append"):
+        a, b = cue_transfer(mode=mode), cue_transfer(mode=mode, cut=True)
+        decisions[mode] = decision(a["written"]["p"], b["written"]["p"])
+        if mode == "full":
+            example = a
+            decisions["restore"] = decision(a["restored"]["p"], b["restored"]["p"])
+    decisions["constant"] = decision(.60, .60)
+    return dict(source="synthetic", probe_day=25, example=example,
+                fixed_parameter_decisions=decisions)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--factorial", action="store_true")
+    tests = parser.add_mutually_exclusive_group()
+    tests.add_argument("--factorial", action="store_true")
+    tests.add_argument("--transfer", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(factorial() if args.factorial else demonstration(), allow_nan=False, indent=2))
+    result = transfer_demo() if args.transfer else factorial() if args.factorial else demonstration()
+    print(json.dumps(result, allow_nan=False, indent=2))
 
 
 if __name__ == "__main__":
