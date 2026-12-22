@@ -53,6 +53,52 @@ def _sign(interval: tuple[int, int]) -> str:
     return "positive" if lo > 0 else "negative" if hi < 0 else "includes_zero"
 
 
+def shared_bounds(
+    cells: tuple[int, int, int, int],
+    observed: int,
+    total: int,
+    budget: int,
+) -> tuple[int, int]:
+    """Sharp interaction in counts for equal cells with a pooled label budget.
+
+    Cell order is control/direct, treatment/direct, control/probed,
+    treatment/probed. Missing labels are unrestricted, not billed as errors.
+    """
+    _count(budget, "budget")
+    if len(cells) != 4:
+        raise ValueError("expected four success counts")
+    for x in cells:
+        count_bounds(x, observed, total)
+    if budget > 4 * observed:
+        raise ValueError("budget exceeds all recorded labels")
+    a, b, c, d = cells
+    contrast = a - b - c + d
+    radius = 2 * (total - observed) + budget
+    return max(-2 * total, contrast - radius), min(2 * total, contrast + radius)
+
+
+def shared_census() -> list[dict]:
+    """Pool up to four errors; count each distinct observed/true vector once."""
+    # To reach z successes from x, first fill the one missing label freely.
+    # Convolve the resulting minimum costs, not the number of editing paths.
+    single = Counter(max(0, x - z, z - x - 1) for x in range(6) for z in range(7))
+    ways = Counter({0: 1})
+    for _ in range(4):
+        next_cost = Counter()
+        for cost, mult in ways.items():
+            for extra, count in single.items():
+                next_cost[cost + extra] += mult * count
+        ways = next_cost
+
+    rows = []
+    for budget in range(5):
+        signs = Counter(_sign(shared_bounds(xs, 5, 6, budget))
+                        for xs in product(range(6), repeat=4))
+        rows.append(dict(budget=budget, signs=signs,
+                         compatible_quadruples=sum(ways[c] for c in range(budget + 1))))
+    return rows
+
+
 def order_census() -> dict:
     """Exhaust all observable counts in a fixed group-by-probe design.
 
@@ -111,7 +157,7 @@ def study() -> dict:
                         monotone=difference(3, 3, True),
                         monotone_one_treatment_reactor=difference(1, 3, True),
                         witnesses=witnesses),
-        randomized_order=order_census(),
+        randomized_order=order_census(), shared_label_budgets=shared_census(),
     )
 
 
