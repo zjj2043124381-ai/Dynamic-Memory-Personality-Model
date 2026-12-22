@@ -3,10 +3,36 @@ from itertools import permutations
 from math import nan
 from unittest import TestCase
 
-from dmpm.plasticity import Episode, Rule, State, Trace, demonstration, replay
+from dmpm.plasticity import Episode, Rule, State, Trace, demonstration, order_demo, replay
 
 
 class TestPlasticity(TestCase):
+    def test_order_changes_a_target_without_direct_cue_overlap(self):
+        out = order_demo()
+        for mode, expected in (("full", 1090), ("direct", 300), ("fixed", 1272),
+                               ("append", 0)):
+            result = out["counts"][mode]
+            self.assertEqual(result["cells"], 2592)
+            self.assertEqual(result["changed"], expected)
+            self.assertEqual(result["indirect_cells"], 648)
+            self.assertEqual(result["indirect_changed"], 118 if mode == "full" else 0)
+        self.assertAlmostEqual(out["largest_indirect"]["gap"], .11262202150791789)
+
+    def test_order_witness_by_replay_and_a_simultaneous_control(self):
+        target = Episode("p", "t", 0, 0, ("A",), 1., .65)
+        bridge = Episode("p", "h", 0, 0, ("A", "B"), 0., .95)
+        x = Episode("p", "x", 0, 1, ("B",), -1.)
+        y = Episode("p", "y", 0, 2, ("B", "C"), 1.)
+        logs = ([target, bridge, x, y],
+                [target, bridge, replace(x, available=2), replace(y, available=1)])
+        for log, expected in zip(logs, (.4695604310764974, .35693840956857953)):
+            result = replay("p", reversed(log), 2)
+            self.assertAlmostEqual(next(t.strength for t in result.traces
+                                        if t.event.key == "t"), expected)
+            self.assertEqual(result, replay("p", log, 2))
+        tied = [target, bridge, x, replace(y, available=1)]
+        self.assertEqual(replay("p", tied, 2), replay("p", reversed(tied), 2))
+
     def setUp(self):
         self.anchor = Episode("p", "a", 0, 0, ("old",), 1, .9)
         self.link = Episode("p", "b", 0, 0, ("old", "new"), 0, .2)

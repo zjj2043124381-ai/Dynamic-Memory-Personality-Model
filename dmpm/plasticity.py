@@ -527,13 +527,57 @@ def transfer_demo():
                 calibration_examples=_read_calibration_examples())
 
 
+def order_demo():
+    """Swap availability, never event occurrence or within-batch input order."""
+    from itertools import product
+
+    levels = (0., .25, .4, .65, .9, 1.)
+    bridges = (0., .2, .95)
+    cues = ("A", "B", "C", "AB", "AC", "BC")
+    totals = {}
+    witness = None
+    for mode in ("full", "direct", "fixed", "append"):
+        rule = Rule(mode=mode)
+        changes = remote = total = no_match = 0
+        for w, h in product(levels, bridges):
+            start = State("p").observe([
+                Episode("p", "target", 0, 0, ("A",), 1, w),
+                Episode("p", "bridge", 0, 0, ("A", "B"), 0, h),
+            ], rule)
+            for x, y, vx, vy in product(cues, cues, (-1, 1), (-1, 1)):
+                external = "A" not in x+y
+                total += 1
+                no_match += external
+                endpoints = []
+                for dx, dy in ((1, 2), (2, 1)):
+                    events = (Episode("p", "x", 0, dx, tuple(x), vx),
+                              Episode("p", "y", 0, dy, tuple(y), vy))
+                    first, second = events if dx < dy else events[::-1]
+                    final = start.observe([first], rule).observe([second], rule)
+                    endpoints.append(next(t.strength for t in final.traces
+                                          if t.event.key == "target"))
+                gap = abs(endpoints[0]-endpoints[1])
+                if gap > 1e-12:
+                    changes += 1
+                    remote += external
+                if (mode == "full" and external and
+                        (witness is None or gap > witness["gap"])):
+                    witness = dict(target=w, bridge=h, x=x, y=y, vx=vx, vy=vy,
+                                   xy=endpoints[0], yx=endpoints[1], gap=gap)
+        totals[mode] = dict(cells=total, changed=changes, indirect_cells=no_match,
+                            indirect_changed=remote)
+    return dict(source="synthetic", threshold=1e-12, counts=totals,
+                largest_indirect=witness)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     tests = parser.add_mutually_exclusive_group()
-    tests.add_argument("--factorial", action="store_true")
-    tests.add_argument("--transfer", action="store_true")
-    args = parser.parse_args()
-    result = transfer_demo() if args.transfer else factorial() if args.factorial else demonstration()
+    parser.set_defaults(experiment=demonstration)
+    for option, experiment in (("--factorial", factorial), ("--transfer", transfer_demo),
+                               ("--order", order_demo)):
+        tests.add_argument(option, action="store_const", dest="experiment", const=experiment)
+    result = parser.parse_args().experiment()
     print(json.dumps(result, allow_nan=False, indent=2))
 
 
