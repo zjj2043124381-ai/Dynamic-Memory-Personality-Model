@@ -4,7 +4,39 @@ from unittest import TestCase
 
 from dmpm.lineage import (
     Record, Revision, corroboration_demo, demo, history_at, overlaps, partition, root_bounds,
+    source_audit, source_demo,
 )
+
+
+class SourceHoldoutTests(TestCase):
+    def test_events_are_new_but_sources_can_be_familiar(self):
+        reports = source_demo()
+        self.assertEqual([r["history_records"] for r in reports], [24, 32, 48])
+        self.assertEqual([r["prospective_clusters"] for r in reports], [16, 16, 16])
+        self.assertEqual([r["history_from_target_sources"] for r in reports], [0, 0, 16])
+        self.assertEqual([r["strict_holdout"] for r in reports], [True, True, False])
+        self.assertEqual(reports[-1]["clusters"], dict(unseen=0, reused=16, uncertain=0))
+
+    def test_a_cluster_is_only_as_new_as_its_sources(self):
+        a = Record("a", "past", "audio", 1, 1, True, source="s", span=(0, 2))
+        b = Record("b", "next", "text", 4, 4, True, source="s", span=(2, 4))
+        c = Record("c", "next", "video", 4, 4, True, source="t")
+        result = source_audit(iter((c, a, b)), 2)
+        self.assertEqual(result["clusters"], dict(unseen=0, reused=1, uncertain=0))
+        self.assertEqual(result, source_audit((a, b, c), 2))
+        self.assertTrue(source_audit((a, b, c), 2, revoked=("a",))["strict_holdout"])
+        # Reusing a source fragment already disqualifies the whole cluster.
+        overlap = source_audit((a, replace(b, span=(1, 4)), c), 2)
+        self.assertEqual(overlap["prospective_clusters"], 0)
+        self.assertFalse(overlap["strict_holdout"])
+
+    def test_unresolved_provenance_is_not_an_unseen_source(self):
+        a = Record("a", "past", "audio", 1, 1, True)
+        b = Record("b", "next", "text", 4, 4, True)
+        for items in ((a, b), (replace(a, source="s"), b), (a, replace(b, source="t"))):
+            self.assertEqual(source_audit(items, 2)["clusters"]["uncertain"], 1)
+            self.assertFalse(source_audit(items, 2)["strict_holdout"])
+        self.assertFalse(source_audit((), 2)["strict_holdout"])
 
 
 class SourceBoundTests(TestCase):

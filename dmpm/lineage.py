@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from itertools import combinations
+from itertools import combinations, product
 import json
 
 from .plasticity import _name, _finite
@@ -284,9 +284,63 @@ def corroboration_demo():
                 uncertain=arm([(), ()], 1))
 
 
+def source_audit(records, cutoff, *, revoked=()):
+    """Audit strict source holdout *after* the existing prospective split.
+
+    Two nonoverlapping episodes can use the same source. Never remove such
+    history in hindsight: keep the prediction task and label its scope.
+    Count target components once, even when several modalities are present.
+    """
+    records = tuple(records)
+    split = partition(records, cutoff, revoked=revoked)
+    sources = {r.key: r.source for r in records}
+    history = [sources[key] for key in split["history"]]
+    seen = set(history)
+    targets = {sources[key] for group in split["prospective"] for key in group}
+    shared = (seen & targets) - {None}
+    counts = dict(unseen=0, reused=0, uncertain=0)
+    for group in split["prospective"]:
+        current = {sources[key] for key in group}
+        if shared & current:
+            counts["reused"] += 1
+        elif None in current or None in seen:
+            counts["uncertain"] += 1
+        else:
+            counts["unseen"] += 1
+    return dict(
+        history_records=len(history),
+        history_from_target_sources=sum(source in shared for source in history),
+        prospective_clusters=len(split["prospective"]),
+        strict_holdout=bool(counts["unseen"] and not counts["reused"] and not counts["uncertain"]),
+        clusters=counts,
+    )
+
+
+def source_demo():
+    """New contexts, disjoint event IDs, and two test sources held fixed."""
+    def events(contexts, origins):
+        for c, s, i in product(contexts, origins, range(4)):
+            key = f"c{c}-s{s}-i{i}"
+            start = 4*c + i
+            yield Record(key, key, "note", c, c, True,
+                         source=f"s{s}", span=(start, start + 1))
+
+    targets = list(events((5, 6), (5, 6)))
+    return [source_audit(list(events((1, 2), range(1, last + 1))) + targets, 3)
+            for last in (3, 4, 6)]
+
+
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--corroboration", action="store_true", help="synthetic source-count audit")
-    result = corroboration_demo() if parser.parse_args().corroboration else demo()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--corroboration", action="store_true", help="synthetic source-count audit")
+    mode.add_argument("--source-holdout", action="store_true", help="audit novel sources separately")
+    args = parser.parse_args()
+    if args.source_holdout:
+        result = source_demo()
+    elif args.corroboration:
+        result = corroboration_demo()
+    else:
+        result = demo()
     print(json.dumps(result, allow_nan=False, indent=2))
