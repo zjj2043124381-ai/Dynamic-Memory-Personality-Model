@@ -13,6 +13,29 @@ else:
 
 @skipIf(np is None, "requires numpy")
 class ReportTests(TestCase):
+    def test_weekly_decay_favors_recent_answers(self):
+        # All probes match both calendar cues. The first two masses are 1:2.
+        rows = [(0., 0.), (7., 1.), (14., 1.), (21., 0.)]
+        for frozen in (False, True):
+            first, second = s.trajectory(rows, 10, freeze=frozen)[0]
+            for key in ("decay", "read_decay"):
+                self.assertAlmostEqual(first[1][key], 2/3)
+                self.assertAlmostEqual(second[1][key], 2/3 if frozen else 6/7)
+            self.assertAlmostEqual(first[1]["read"], .5)
+
+    def test_decay_can_compete_with_context_match(self):
+        # A perfect calendar match 14 days ago vs a slot-only match 1 day ago.
+        rows = [(0., 0.), (13., 1.), (14., .9)]
+        future = s.trajectory(rows, 14)[0][0][1]
+        recent = 2 ** (-1/7)
+        self.assertAlmostEqual(future["decay"], recent/(.25+recent))
+        self.assertAlmostEqual(future["read_decay"], .625*recent/(.25+.625*recent))
+        distant = [(0., 0.), (8000., 1.), (8001., .4)]
+        with np.errstate(over="raise", invalid="raise"):
+            f = s.trajectory(distant, 8001)[0][0][1]
+        self.assertEqual(f["decay"], 1.)
+        self.assertEqual(f["read_decay"], 1.)
+
     def test_plan_keeps_fallbacks_and_unanswered_prompts(self):
         rows = [(0, .2, .8, True, None), (0, 0., 1., False, None),
                 (1, .25, .75, True, 1.)]

@@ -57,7 +57,9 @@ def trajectory(rows, lock, freeze=False):
             end = int(np.searchsorted(ticks, lock)) if freeze else k
             prior = y[:end]
             access = .25 + .75*sim[k,:end]
-            clock = np.exp2((ticks[end-1]-ticks[:end])/7)
+            # Relative to the newest usable answer, common factors cancel.
+            # This keeps the largest mass at one even after a long gap.
+            clock = np.exp2((ticks[:end]-ticks[end-1])/7)
             mass = w[:,:end] * access
             fitted = mass @ prior / mass.sum(axis=1)
             forecast = {"mean":prior.mean(), "last":prior[-1],
