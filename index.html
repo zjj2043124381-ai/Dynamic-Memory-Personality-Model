@@ -254,6 +254,17 @@ html { scroll-padding-top:12px }
 .scores12 b { display:block; font-size:20px }
 .finding12 { margin:0; padding:16px 30px; background:var(--tint) }
 @media(max-width:800px){.traces12{grid-template-columns:minmax(0,1fr);gap:12px;padding:18px}.finding12,.read12{padding:14px}}
+#information .pathState { border-left:3px solid var(--cool); padding:8px 14px; background:var(--tint); margin:0 0 16px }
+#information .readout { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:2px 12px; margin:10px 0; font-size:14px }
+#information .readout progress { grid-column:1/-1; accent-color:var(--cool); width:100%; height:10px }
+#information .readout output { font-variant-numeric:tabular-nums }
+#information .rateTable { width:100%; border-collapse:collapse; font-size:14px }
+#information .rateTable :is(td,th) { border-bottom:1px solid var(--line); padding:7px 4px; text-align:right }
+#information .rateTable :is(td,th):first-child { text-align:left }
+#information .rateTable th { font-weight:570; color:var(--sub) }
+#information .effect { font-size:clamp(22px,4vw,32px); font-weight:640; color:var(--warm); margin:4px 0 }
+#information .controls { align-items:center; justify-content:space-between; display:flex; gap:12px }
+#information .controls output { color:var(--cool) }
 </style>
 </head>
 <body>
@@ -274,7 +285,7 @@ html { scroll-padding-top:12px }
     <div class="kicker">DYNAMIC MEMORY · 记忆与预测</div>
     <h1>记忆会怎样改变下一次选择？</h1>
     <p>调整时间、提醒和记忆结构，观察同一段经历如何给出不同预测。下方可切换公开实验的计分条件，检验这些预测有多少依据。</p>
-    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#updates">新事与旧迹 ↓</a><a href="#recovery">弱记忆恢复 ↓</a><a href="#feedback">指定与自主 ↓</a><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a><a href="#validity">人格测量 ↓</a></div>
+    <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#updates">新事与旧迹 ↓</a><a href="#recovery">弱记忆恢复 ↓</a><a href="#information">选读与采纳 ↓</a><a href="#feedback">指定与自主 ↓</a><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a><a href="#validity">人格测量 ↓</a></div>
   </div>
   <section id="updates" aria-labelledby="updateTitle">
     <div class="traces12">
@@ -398,6 +409,60 @@ html { scroll-padding-top:12px }
       </article>
     </div>
     <p>以上是人为设定的选择规律。它们可检验算法和解释边界，尚不能证明真人的人格、意识或神经机制。</p>
+  </section>
+  <section class="human" id="information" aria-labelledby="seekTitle">
+    <div class="kicker">INFORMATION SEEKING · 信息的选择与采纳</div>
+    <h2 id="seekTitle">愿意看、想问什么、看了信多少，会一起变吗？</h2>
+    <p class="copy">先试一条旧记忆怎样影响三次判断，再用真实的观察表检验一种常见推论。两边是不同实验。</p>
+    <div class="results">
+      <article class="evidenceBox">
+        <h3>合成实验 · 七天后的下一条消息</h3>
+        <p>第 1 天，一条反向证据提到 B。B 和旧事 A 有一条弱关联。给模型选择一种经历。</p>
+        <div id="seekPaths" class="actions" role="group" aria-label="选择第一天的经历">
+          <button type="button">未读正文</button>
+          <button type="button">读了并只追加</button>
+          <button type="button">读了并改写旧迹</button>
+        </div>
+        <p class="pathState" id="seekState" aria-live="polite"></p>
+        <p>第 8 天，题名只提示 A。正文揭示后才知道这份独立证据的可靠率。预期用途固定为 0.50。</p>
+        <div class="controls"><label for="seekCost">阅读成本</label><output id="seekCostVal" for="seekCost"></output></div>
+        <input type="range" id="seekCost" min="0" max="1" step=".01" value=".50">
+        <div class="controls"><label for="seekTrust">正文通道可靠率</label><output id="seekTrustVal" for="seekTrust"></output></div>
+        <input type="range" id="seekTrust" min=".50" max=".99" step=".01" value=".80">
+        <div class="readout"><label for="seekBar0">愿意打开</label><output id="seekValue0"></output><progress id="seekBar0" max="1" value="0"></progress></div>
+        <div class="readout"><label for="seekBar1">打开后先问正向问题</label><output id="seekValue1"></output><progress id="seekBar1" max="1" value="0"></progress></div>
+        <div class="readout"><label for="seekBar2">给定正文后的相信程度</label><output id="seekValue2"></output><progress id="seekBar2" max="1" value="0"></progress></div>
+        <p class="copy">改变阅读成本只影响开不开。改变正文可靠率只影响看完以后的判断。选择不同历史，可以同时改变三项。</p>
+      </article>
+      <article class="evidenceBox">
+        <h3>真人观察 · 先选错的人为何不改答案？</h3>
+        <p>只计初选错误、两边观看时间不等的试次。切换生成方式，检查四格计数和干预效果会不会一起变。</p>
+        <div id="seekTasks" class="actions" role="group" aria-label="选择公开实验的条件">
+          <button type="button">键盘采样</button>
+          <button type="button">自由眼动</button>
+          <button type="button">固定呈现</button>
+        </div>
+        <table class="rateTable" aria-label="按观看方向统计的试次数">
+          <thead><tr><th scope="col">多看哪侧</th><th scope="col">坚持原选</th><th scope="col">改正</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">初选侧</th><td id="seekA"></td><td id="seekB"></td></tr>
+            <tr><th scope="row">另一侧</th><td id="seekC"></td><td id="seekD"></td></tr>
+          </tbody>
+        </table>
+        <div id="seekWorlds" class="actions" role="group" aria-label="选择同一观察表的生成方式">
+          <button type="button">先看，再决定</button>
+          <button type="button">先有倾向，再看</button>
+        </div>
+        <p>如果强制更多看初选侧，模型中的坚持率相差</p>
+        <div aria-live="polite">
+          <p class="effect" id="seekEffect"></p>
+          <p id="seekMechanism"></p>
+        </div>
+        <p class="copy" id="seekBounds"></p>
+        <p class="copy">四格都是观察到的试次数。两套因果解释都能逐格复原数据，仍需随机分配观看条件来区分。</p>
+        <p class="copy"><a href="https://elifesciences.org/articles/71768">Kaanders 等的实验</a> · <a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#information">复算步骤与识别边界</a></p>
+      </article>
+    </div>
   </section>
   <section class="human" id="feedback" aria-labelledby="feedbackTitle">
     <div class="kicker">INTERVENTION · 合成实验</div>
@@ -1381,6 +1446,51 @@ function repeatSource(n, reverse, recovery) {
   for(const key of ["nRecall","reverseRecall"]) byId(key).addEventListener("input",drawRecall)
   drawRecall()
 }
+
+// dmpm.information.feedback and dmpm.seeking.error_persistence, protocol 8.1.
+;(() => {
+  const paths = [[0.5,0.9,0.7396797795855626,0.552183549395933],[0.16139047779640892,0.9,0.7396797795855626,0.552183549395933],[0.16139047779640892,0.6359999999999999,0.7001246535421437,0.48548454525027157]]
+  const cells = [[510,262,244,617],[187,117,135,194],[179,120,188,150]]
+  const picks = {seekPaths:2, seekTasks:1, seekWorlds:0}
+  const logistic = x => 1/(1 + Math.exp(-x))
+  function show() {
+    const [day1, strength, prior, relevance] = paths[picks.seekPaths]
+    const cost = Number($("seekCost").value), trust = Number($("seekTrust").value)
+    set("seekCostVal", fmt(cost))
+    set("seekTrustVal", percent(trust,0))
+    set("seekState", "第 1 天对 B 的判断为 " + percent(day1,2) + "，旧事 A 的权重为 " + fmt(strength,3) + "。")
+    const tilt = 2*prior-1
+    const values = [
+      logistic(3*(.50-cost) + 1.2*relevance - .8*tilt*tilt),
+      logistic(2.5*tilt),
+      logistic(Math.log(prior/(1-prior)) + (.75+.25*tilt)*Math.log(trust/(1-trust)))
+    ]
+    values.forEach((value,i) => {
+      $("seekBar"+i).value = value
+      set("seekValue"+i,percent(value,2))
+    })
+    const line = cells[picks.seekTasks]
+    const [a,b,c,d] = line, n = a+b+c+d
+    line.forEach((v,i) => set("seek"+"ABCD"[i],v))
+    const diff = a/(a+b)-c/(c+d)
+    set("seekEffect", (picks.seekWorlds ? "0.00" : "+"+fmt(100*diff)) + " 个百分点")
+    set("seekMechanism", picks.seekWorlds
+      ? "预先形成坚持倾向的概率为 " + percent((a+c)/n,2) + "。它同时影响后来的观看和答案，只改变观看不会改变答案。"
+      : "两种观看方式下，分别有 " + a + "/" + (a+b) + " 和 " + c + "/" + (c+d) + " 的概率坚持。这个模型把差异全归给观看。")
+    set("seekBounds","只假设实际行为与所处条件一致，可能的效应从 −"+fmt(100*(b+c)/n)+" 到 +"+fmt(100*(a+d)/n)+" 个百分点。")
+  }
+  Object.keys(picks).forEach(id => {
+    const group = [...$(id).querySelectorAll("button")]
+    function choose(i) {
+      picks[id] = i
+      group.forEach((el,j) => el.setAttribute("aria-pressed", String(j===i)))
+      show()
+    }
+    group.forEach((el,i) => el.addEventListener("click",() => choose(i)))
+    choose(picks[id])
+  })
+  for (const id of ["seekCost","seekTrust"]) $(id).addEventListener("input",show)
+})()
 </script>
 </body>
 </html>
