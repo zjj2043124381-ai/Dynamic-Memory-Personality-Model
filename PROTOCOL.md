@@ -3072,6 +3072,7 @@ DMPM 拟检验同一套早期参数能否同时预报跨情境首动作和随机
 项目原创代码按 [MIT](LICENSE) 开放。仓库的代码许可不涵盖外部数据。其他论文仅作引用或据原表复算。
 
 * [意愿与信息采样](#information)使用 Kelly 与 Sharot、Kaanders 等作者公开的实验表，仅在本地读取。链接、数据版本、关键字段与局限见该节。
+* [自主重读](#restudy)复核 [Shumaker 等（2025）](https://doi.org/10.3390/bs15040532)的数据。原始资料按作者发布条件使用。仓库只提供分析代码、人工测试样例与汇总，不分发受试者记录、问答文本或访问凭据。
 * 公开重学表的来源为 Jaap M. J. Murre 与 Joeri Dros，[*Replication and Analysis of Ebbinghaus’ Forgetting Curve*](https://doi.org/10.1371/journal.pone.0120644)，PLOS ONE，2015，表 3，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。保留节省值，按原文短间隔说明将时间换算成天，新增模型拟合和误差。
 * [Campoy 等的词表实验 v4](https://doi.org/10.5281/zenodo.16786375)按 CC BY 4.0 使用，重新计算各类选中比例、按人留出和按词表留出的预测损失。
 * [Wyart（2024）版本 1](https://doi.org/10.5281/zenodo.12532395) 按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 发布。二选部分只发布自行计算的汇总与代码，仓库不含原始记录。
