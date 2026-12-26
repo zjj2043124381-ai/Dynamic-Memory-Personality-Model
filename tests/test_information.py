@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from dmpm.information import (
     Gates, Preview, Signal, anticipate, crossed_design, feedback, intervention,
-    receive, single_axis,
+    axis_fit, missing_binary, receive, selection_examples, single_axis,
 )
 from dmpm.plasticity import Rule, State, balanced_history
 
@@ -87,6 +87,64 @@ class InformationTests(unittest.TestCase):
 
 
 class CommonOrderTests(unittest.TestCase):
+    def test_observed_conflict_can_disappear_or_appear(self):
+        s = selection_examples()
+        self.assertEqual(s["openers"]["exact_radius"], "1/5")
+        self.assertTrue(s["all_assigned"]["feasible"])
+        self.assertTrue(all(x["feasible"] for x in s["individuals"]))
+        self.assertEqual(s["pooled"]["exact_radius"], "1/8")
+        self.assertEqual(missing_binary(0, 0, 10), (0, 1))
+        self.assertEqual(missing_binary(1, 2, 4), (0.25, 0.75))
+        for args in ((0, 0, 0), (2, 1, 4), (1, 2, 1), (True, 2, 3)):
+            with self.assertRaises(ValueError):
+                missing_binary(*args)
+        for bad in ([], [[(0, 1)]], [[(0.6, 0.2)] * 3], [[(-1, 0)] * 3]):
+            with self.assertRaises(ValueError):
+                axis_fit(bad)
+
+    def test_decimal_boundary_is_closed(self):
+        rows = ((0, 0, 0), (0.4, 0.3, 0), (0.2, 0.5, 0))
+        self.assertFalse(single_axis(rows, 0.099999)["feasible"])
+        self.assertTrue(single_axis(rows, 0.1)["feasible"])
+        r = axis_fit([[(x, x) for x in row] for row in rows])
+        self.assertEqual(r["exact_radius"], "1/10")
+
+    def test_asymmetric_boxes_against_explicit_orders(self):
+        rng = random.Random(523031)
+        for t in range(64):
+            rows = []
+            for _ in range(4):
+                row = []
+                for _ in range(3):
+                    x, y = rng.randrange(9) / 8, rng.randrange(9) / 8
+                    row.append((min(x, y), max(x, y)) if t % 2 else (x, x))
+                rows.append(row)
+            fit = axis_fit(rows)
+            r = fit["min_radius"]
+            # Independent oracle: for a fixed order, the greatest earlier
+            # lower minus later upper is at most twice the extra tolerance.
+            def gap(i, j, signs):
+                return max(a - d if s == "+" else c - b
+                           for (a, b), (c, d), s in zip(rows[i], rows[j], signs))
+
+            best = min(max(0.0, max(gap(i, j, signs) for i, j in
+                                    itertools.combinations(order, 2)) / 2)
+                       for order in itertools.permutations(range(4))
+                       for signs in itertools.product("+-", repeat=3))
+            self.assertEqual(r, best)
+            self.assertEqual(sorted(fit["order"]), list(range(4)))
+            for i, row in enumerate(rows):
+                for (lo, hi), f in zip(row, fit["fitted"][i]):
+                    self.assertTrue(0 <= f <= 1 and lo - r <= f <= hi + r)
+            for j, sign in enumerate(fit["directions"]):
+                col = [fit["fitted"][i][j] for i in fit["order"]]
+                self.assertEqual(col, sorted(col, reverse=sign == "-"))
+            self.assertEqual(len(fit["cycles_below"]), 4 if r else 0)
+            for direction, cycle in fit["cycles_below"].items():
+                self.assertEqual(cycle[0], cycle[-1])
+                for i, j in zip(cycle, cycle[1:]):
+                    self.assertGreaterEqual(gap(j, i, direction), 2 * r)
+
     def test_directions_and_tolerance(self):
         d = crossed_design()
         self.assertEqual(len(d["tolerance_005"]["cycles"]), 4)

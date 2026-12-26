@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass, replace
+from fractions import Fraction
+from graphlib import CycleError, TopologicalSorter
+from itertools import product
 from math import fsum, log, log1p
 
 from .memory import _finite, _unit, sigmoid
@@ -157,40 +160,141 @@ def intervention() -> dict:
             "restored_strength": 0.90, "written_minus_restored": results}
 
 
-def single_axis(points, tolerance=0.0):
-    """Find a common scalar order with unknown monotone direction per readout.
+def _exact(p):
+    """Use the shortest decimal representation, or keep count ratios exact."""
+    if isinstance(p, Fraction):
+        if not 0 <= p <= 1:
+            raise ValueError("probability outside [0,1]")
+        return p
+    return Fraction(str(_unit(p, "probability")))
 
-    Each row is an intervention condition on the *same* system. For any fixed
-    directions, order i before j when i's upper bound lies below j's lower
-    bound on a (possibly reversed) axis. A topological order is feasible:
-    cumulative maxima of lower bounds then fit every interval. A cycle rules
-    the orientation out. A global reversal lets us fix axis zero increasing.
+
+def missing_binary(positive, observed, assigned):
+    """Fixed finite cohort; missing binary answers may take either value.
+
+    Assumes observations are the target responses. A forced display that
+    changes the response, or an undefined response, needs a different model.
     """
-    from graphlib import CycleError, TopologicalSorter
-    from itertools import product
+    if (any(type(k) is not int for k in (positive, observed, assigned))
+            or not 0 <= positive <= observed <= assigned or not assigned):
+        raise ValueError("need 0 <= positive <= observed <= assigned and assigned > 0")
+    return Fraction(positive, assigned), Fraction(positive + assigned - observed, assigned)
 
-    eps = _unit(tolerance, "tolerance")
-    values = tuple(tuple(_unit(v, "probability") for v in row) for row in points)
-    if not values or any(len(row) != 3 for row in values):
-        raise ValueError("need one row of three probabilities per condition")
-    rejected = {}
-    for other in product((1, -1), repeat=2):
-        signs = (1, *other)
-        label = "".join("+" if s > 0 else "-" for s in signs)
-        x = [[sign * y for sign, y in zip(signs, row)] for row in values]
-        graph = TopologicalSorter()
-        for i, a in enumerate(x):
-            graph.add(i)
-            for j, b in enumerate(x):
-                if any(u + eps < v - eps for u, v in zip(a, b)):
-                    graph.add(j, i)
-        try:
-            order = list(graph.static_order())
-        except CycleError as error:
-            rejected[label] = error.args[1]
-            continue
-        return {"feasible": True, "directions": label, "order": order}
-    return {"feasible": False, "cycles": rejected}
+
+def _orientations(rows):
+    """Each entry is a closed interval. Fix the first readout increasing."""
+    cells = [[(_exact(lo), _exact(hi)) for lo, hi in row] for row in rows]
+    if not cells or any(len(row) != 3 for row in cells):
+        raise ValueError("need one row of three intervals per condition")
+    if any(lo > hi for row in cells for lo, hi in row):
+        raise ValueError("reversed interval")
+    for end in product("+-", repeat=2):
+        signs = "+" + "".join(end)
+        boxes = [[(lo, hi) if s == "+" else (1 - hi, 1 - lo)
+                  for s, (lo, hi) in zip(signs, row)] for row in cells]
+        # i must precede j until at least half this gap is absorbed on each side.
+        edges = []
+        for i, x in enumerate(boxes):
+            for j, y in enumerate(boxes):
+                gap = max(yl - xu for (_, xu), (yl, _) in zip(x, y))
+                if gap > 0:
+                    edges.append((i, j, gap / 2))
+        yield signs, boxes, edges
+
+
+def _order(n, edges, radius, *, just_below=False):
+    graph = TopologicalSorter()
+    for i in range(n):
+        graph.add(i)
+    for i, j, threshold in edges:
+        if threshold > radius or (just_below and threshold == radius):
+            graph.add(j, i)
+    try:
+        return list(graph.static_order()), None
+    except CycleError as error:
+        return None, error.args[1]
+
+
+def single_axis(points, tolerance=0.0):
+    """Check a common order for three readouts with unknown monotone signs."""
+    eps = _exact(tolerance)
+    rows = [[(p, p) for p in row] for row in points]
+    cycles = {}
+    for signs, boxes, edges in _orientations(rows):
+        order, cycle = _order(len(boxes), edges, eps)
+        if order is not None:
+            return {"feasible": True, "directions": signs, "order": order}
+        cycles[signs] = cycle
+    return {"feasible": False, "cycles": cycles}
+
+
+def axis_fit(intervals):
+    """Minimum uniform expansion of independent closed probability intervals.
+
+    A threshold removes a forced-order edge exactly at equality. A feasible
+    topological order gives an explicit completion. When a positive expansion
+    is necessary, one cycle per orientation certifies that every smaller
+    radius is insufficient. This is a deterministic distance, not a p-value.
+    """
+    candidates = list(_orientations(intervals))
+    radii = sorted({Fraction(0)} | {r for _, _, edges in candidates for _, _, r in edges})
+
+    def find(radius):
+        for signs, boxes, edges in candidates:
+            order, _ = _order(len(boxes), edges, radius)
+            if order is not None:
+                return signs, boxes, order
+        return None
+
+    low, high = 0, len(radii) - 1
+    while low < high:
+        mid = (low + high) // 2
+        if find(radii[mid]) is None:
+            low = mid + 1
+        else:
+            high = mid
+    r = radii[low]
+    signs, boxes, order = find(r)
+    fitted = [None] * len(order)
+    current = [Fraction(0)] * 3
+    for i in order:
+        for k, (lower, upper) in enumerate(boxes[i]):
+            current[k] = max(current[k], lower - r)
+            if current[k] > upper + r:
+                raise ArithmeticError("invalid completion")
+        fitted[i] = [float(u if s == "+" else 1 - u) for u, s in zip(current, signs)]
+    cycles = {}
+    if r:
+        for label, oriented, edges in candidates:
+            _, cycle = _order(len(oriented), edges, r, just_below=True)
+            if cycle is None:
+                raise ArithmeticError("absent lower-bound certificate")
+            cycles[label] = cycle
+    return dict(feasible=not r, min_radius=float(r), exact_radius=str(r),
+                directions=signs, order=order, fitted=fitted, cycles_below=cycles)
+
+
+def selection_examples():
+    """Sampling and aggregation can both manufacture an ordering conflict."""
+    def exact(rows):
+        return axis_fit([[(p, p) for p in row] for row in rows])
+
+    # An opening is always measured; question and binary judgement are
+    # observed only among openers. Treat the question as a potential response.
+    selected, completed = [], []
+    for opened, yes in ((30, 15), (30, 27), (70, 35), (70, 63)):
+        selected.append([Fraction(opened, 100), Fraction(1, 2), Fraction(yes, opened)])
+        completed.append([missing_binary(opened, 100, 100),
+                          missing_binary(opened // 2, opened, 100),
+                          missing_binary(yes, opened, 100)])
+    # Different condition order within two types, but both have positive links.
+    left = [(1, 1, 5), (2, 2, 5), (3, 8, 5), (9, 9, 5)]
+    right = [(1, 1, 5), (2, 2, 5), (9, 9, 5), (8, 3, 5)]
+    pooled = [[Fraction(a + b, 20) for a, b in zip(x, y)] for x, y in zip(left, right)]
+    individuals = [exact([[Fraction(x, 10) for x in row] for row in rows])
+                   for rows in (left, right)]
+    return dict(openers=exact(selected), all_assigned=axis_fit(completed),
+                individuals=individuals, pooled=exact(pooled))
 
 
 def crossed_design() -> dict:
@@ -229,7 +333,8 @@ def feedback() -> dict:
 
 
 def demo() -> dict:
-    return {"intervention": intervention(), "crossed": crossed_design(), "feedback": feedback()}
+    return {"intervention": intervention(), "crossed": crossed_design(), "feedback": feedback(),
+            "selection": selection_examples()}
 
 
 if __name__ == "__main__":
