@@ -265,6 +265,58 @@ html { scroll-padding-top:12px }
 #information .effect { font-size:clamp(22px,4vw,32px); font-weight:640; color:var(--warm); margin:4px 0 }
 #information .controls { align-items:center; justify-content:space-between; display:flex; gap:12px }
 #information .controls output { color:var(--cool) }
+
+/* Localized two-check experiment. All controls and state remain offline. */
+#routeView[hidden],body.inRoute>header,body.inRoute>main,body.inRoute>footer{display:none}
+#routeView{padding-bottom:48px;overflow-wrap:anywhere}
+#routeView h1{max-width:900px;margin:14px 0}
+#routeView h2{margin:0 0 9px;font-size:1.25rem;line-height:1.4}
+#routeView p{color:var(--sub);max-width:80ch}
+#routeView .rtBar,.rtLinks,.rtLine{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center}
+#routeView .rtBar,.rtLine{justify-content:space-between}
+#routeView .rtBar{padding:18px 0;border-bottom:1px solid var(--line);margin-bottom:32px}
+.rtLinks{font-size:.94rem}
+.rtLinks a{text-decoration:none;border-bottom:2px solid transparent}
+.rtLinks a[aria-current]{border-color:var(--warm);color:var(--ink);font-weight:700}
+#routeView .rtGrid{display:grid;grid-template-columns:minmax(230px,30%) minmax(0,1fr);gap:26px;margin:30px 0}
+#routePanel{padding:22px;background:#153d40;color:#fff;border-radius:16px}
+#routePanel label{display:block;font-weight:600;font-size:.95rem}
+#routePanel select,#routePanel input{width:100%;margin:9px 0 20px;font:inherit;accent-color:#f4b689}
+#routePanel select{border:0;border-radius:6px;padding:9px;background:#fff;color:var(--ink)}
+#routePanel output{color:#ffcd9e}
+#routePanel button{font-size:.94rem;text-decoration:underline;text-underline-offset:4px}
+#routeView :focus-visible{outline:3px solid #dd8742;outline-offset:4px}
+#routePanel input{height:24px}
+.rtNumbers,.rtNotes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.rtNumbers>div{padding:12px 18px;color:var(--ink);background:var(--tint);border-radius:13px;font-size:.92rem}
+.rtNumbers strong{display:block;font-size:clamp(24px,3vw,35px);font-weight:650;color:var(--cool)}
+#routeView .rtSmall{font-size:.91rem;line-height:1.5;margin:10px 0}
+#routeView table{border-collapse:collapse;width:100%;font-size:.94rem;line-height:1.4;text-align:right}
+#routeView th,#routeView td{padding:12px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+#routeView thead th{font-weight:500;color:var(--sub);font-size:.85rem}
+#routeView th:first-child,#routeView :is(td,th):nth-child(2){text-align:left}
+.rtLoss{background:linear-gradient(90deg,#d6e9e2 var(--fill),transparent var(--fill));padding:5px 4px;display:block;font-weight:650}
+#routeView .rtNotes{border-top:1px solid var(--line);padding-top:24px;margin-top:24px;gap:26px}
+#routeView details{margin:22px 0;border-block:1px solid var(--line);padding:14px 0}
+#routeView summary{cursor:pointer;font-weight:650}
+#routeView details p{margin-top:10px}
+#routeView code{display:block;background:#fff;border-radius:10px;padding:12px;margin:8px 0 15px;font-size:.9rem}
+@media(max-width:850px){
+  #routeView .rtGrid{grid-template-columns:minmax(0,1fr)}
+  #routePanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
+}
+@media(max-width:640px){
+  #routeView .rtNotes,#routePanel{grid-template-columns:minmax(0,1fr)}
+  .rtNumbers{gap:8px}.rtNumbers>div{padding:12px 10px;font-size:.84rem}
+  #routeView table,#routeView tbody{display:block}
+  #routeView thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #routeView tbody tr{display:grid;grid-template-columns:1fr 1fr;background:white;margin-bottom:10px;border-radius:10px;padding:8px}
+  #routeView tbody :is(td,th){display:flex;gap:6px;text-align:left;align-items:center;justify-content:space-between;grid-column:1/-1;padding:7px}
+  #routeView tbody td::before{content:attr(data-key);font-size:.8rem;color:var(--sub)}
+  #routeView tbody td:last-child{border:0}.rtLoss{min-width:90px;text-align:right}
+}
+
+#routeView #rtTitle:focus{outline:none}
 </style>
 </head>
 <body>
@@ -285,6 +337,7 @@ html { scroll-padding-top:12px }
     <div class="kicker">DYNAMIC MEMORY · 记忆与预测</div>
     <h1>记忆会怎样改变下一次选择？</h1>
     <p>调整时间、提醒和记忆结构，观察同一段经历如何给出不同预测。下方可切换公开实验的计分条件，检验这些预测有多少依据。</p>
+    <div class="studyNav" role="navigation" aria-label="遗忘与协作实验语言"><b>遗忘与协作 · Lab</b> <a lang="zh-Hans" hreflang="zh-Hans" href="#lab-zh-Hans">简体中文</a> <a lang="zh-Hant" hreflang="zh-Hant" href="#lab-zh-Hant">繁體中文</a> <a lang="en" hreflang="en" href="#lab-en">English</a> <a lang="ja" hreflang="ja" href="#lab-ja">日本語</a> <a lang="es" hreflang="es" href="#lab-es">Español</a></div>
     <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#updates">新事与旧迹 ↓</a><a href="#recovery">弱记忆恢复 ↓</a><a href="#information">选读与采纳 ↓</a><a href="#feedback">指定与自主 ↓</a><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a><a href="#validity">人格测量 ↓</a></div>
   </div>
   <section id="updates" aria-labelledby="updateTitle">
@@ -1490,6 +1543,400 @@ function repeatSource(n, reverse, recovery) {
     choose(picks[id])
   })
   for (const id of ["seekCost","seekTrust"]) $(id).addEventListener("input",show)
+})()
+</script>
+
+<div id="routeView" hidden role="main" aria-labelledby="rtTitle">
+  <div class="rtBar">
+    <a href="#updates" data-rt="1"></a>
+    <div id="rtLanguages" class="rtLinks" role="navigation"><a lang="zh-Hans" hreflang="zh-Hans" href="#lab-zh-Hans">简体中文</a> <a lang="zh-Hant" hreflang="zh-Hant" href="#lab-zh-Hant">繁體中文</a> <a lang="en" hreflang="en" href="#lab-en">English</a> <a lang="ja" hreflang="ja" href="#lab-ja">日本語</a> <a lang="es" hreflang="es" href="#lab-es">Español</a></div>
+  </div>
+  <div class="kicker" data-rt="2"></div>
+  <h1 id="rtTitle" tabindex="-1" data-rt="3"></h1>
+  <p data-rt="4"></p>
+  <div class="rtGrid">
+    <div id="routePanel">
+      <label><span class="rtLine"><span data-rt="5"></span><output for="rtStay"></output></span>
+        <input type="range" id="rtStay" min="0" max="100" value="75"></label>
+      <label><span data-rt="6"></span>
+        <select id="rtSource"><option value="0" data-rt="7"></option><option value="1" data-rt="8"></option></select></label>
+      <label><span class="rtLine"><span data-rt="9"></span><output for="rtNoise"></output></span>
+        <input type="range" id="rtNoise" min="0" max="100" value="0"></label>
+      <label><span class="rtLine"><span data-rt="10"></span><output for="rtFee"></output></span>
+        <input type="range" id="rtFee" min="0" max="100" value="10"></label>
+      <button type="button" data-rt="11" id="rtReset"></button>
+    </div>
+    <div>
+      <div class="rtNumbers" aria-live="polite" aria-atomic="true">
+        <div><span data-rt="12"></span><strong id="rtPrior"></strong></div>
+        <div><span data-rt="13"></span><strong id="rtDelta"></strong></div>
+      </div>
+      <p class="rtSmall" data-rt="14"></p>
+      <table aria-describedby="rtLegend">
+        <thead><tr><th scope="col" data-rt="15"></th><th scope="col" data-rt="16"></th><th scope="col" data-rt="17"></th><th scope="col" data-rt="18"></th><th scope="col" data-rt="19"></th></tr></thead>
+        <tbody id="rtRows"></tbody>
+      </table>
+      <p class="rtSmall" id="rtLegend"><span data-rt="31"></span> · <span data-rt="32"></span></p>
+    </div>
+  </div>
+  <div class="rtNotes">
+    <div><h2 data-rt="22"></h2><p data-rt="23"></p></div>
+    <div><h2 data-rt="24"></h2><p data-rt="25"></p></div>
+  </div>
+  <details><summary data-rt="26"></summary><p data-rt="27"></p></details>
+  <h2 data-rt="28"></h2>
+  <code id="rtCode" dir="ltr"></code>
+  <a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#routing" data-rt="29"></a>
+</div>
+<script>
+;(function(){
+  "use strict"
+  const dict={
+  "zh-Hans": [
+    "简体中文",
+    "全部实验（中文）",
+    "合成实验 · 有限注意力",
+    "什么时候值得先放下旧记忆？",
+    "旧记录曾有 80% 的概率正确。现在要决定信它多少、是否再查一次。让一人按顺序查两次，或让两人先后各查一次，看证据的重合怎样影响结果。",
+    "环境延续率",
+    "两次核查的来源",
+    "两份独立原件",
+    "同一份原件",
+    "沿用首查正误的概率",
+    "每次核查成本",
+    "恢复示例",
+    "旧记录对现在的正确率",
+    "暂不读取相对照旧相信的成本差",
+    "负值表示暂不读取更划算。比较的是平均预测误差加核查成本。",
+    "记忆策略",
+    "何时核查",
+    "平均次数",
+    "总损失",
+    "固定查两次的误差",
+    [
+      "照旧相信",
+      "暂不读取",
+      "只降权",
+      "按环境校准"
+    ],
+    [
+      "不查",
+      "查一次",
+      "冲突再查",
+      "一致再查",
+      "查两次"
+    ],
+    "怎样分工",
+    "一人先作判断，核查前比较信息收益与成本。两人可先独立锁定判断，再核对来源和错误。相同架构也能分看不同原件，不同架构也会同错。这里控制的是来源与处理误差，没有实测具体模型。",
+    "哪些记忆要共享",
+    "共享目标、版本、授权、来源和撤回记录。按需取证，各自保留假设。若允许日后撤回其中一条，仅同步总分可能无法更新。",
+    "模型与边界",
+    "二元状态等可能，旧记录为正。环境不延续时状态反转。每份原件正确率 80%，处理时有 10% 概率读反。第二次处理按设定概率复用第一次的正误，否则独立。每种策略按自己的判断选择核查次数。总损失是 Brier 均方误差加平均核查成本。最右列固定查两次且不计费。校准策略已知真实环境延续率，允许反转，属于理想参照。暂不读取并未删除记录。",
+    "复现命令",
+    "实验方案（中文）",
+    "语言",
+    "更低更好",
+    "相对原判断的首查结果决定是否再查。"
+  ],
+  "zh-Hant": [
+    "繁體中文",
+    "全部實驗（簡體中文）",
+    "模擬實驗 · 有限注意力",
+    "何時值得暫時擱置舊記憶？",
+    "舊紀錄當時有 80% 的機率正確。現在該相信多少、要再查一次嗎？讓單人依序查兩次，或由兩人先後各查一次，觀察證據重疊的影響。",
+    "環境延續率",
+    "兩次查核的來源",
+    "兩份獨立原件",
+    "同一份原件",
+    "沿用首次查核正誤的機率",
+    "每次查核成本",
+    "還原範例",
+    "舊紀錄對當下的正確率",
+    "暫不讀取相對照舊採信的成本差",
+    "負值表示暫不讀取較划算。比較的是平均預測誤差加查核成本。",
+    "記憶策略",
+    "何時查核",
+    "平均次數",
+    "總損失",
+    "固定查兩次的誤差",
+    [
+      "照舊採信",
+      "暫不讀取",
+      "只降權",
+      "依環境校準"
+    ],
+    [
+      "不查",
+      "查一次",
+      "衝突再查",
+      "一致再查",
+      "查兩次"
+    ],
+    "如何分工",
+    "單人先判斷，比較額外資訊的效益和成本。兩人可先獨立記下判斷，再核對來源與錯誤。同架構也能查不同原件，異架構也可能一起出錯。這裡控制來源與處理誤差，未實測特定模型。",
+    "哪些記憶要共用",
+    "共用目標、版本、授權、來源與撤回紀錄。按需取證，假設各自保留。若日後可撤回其中一條，只同步總分可能無法更新。",
+    "模型與限制",
+    "二元狀態等可能，舊紀錄為正。環境不延續時狀態反轉。原件正確率為 80%，處理時有 10% 機率讀反。第二次處理依設定機率沿用首次的正誤，否則獨立。每項策略依自己的判斷選擇查核次數。總損失為 Brier 均方誤差加平均查核成本。最右欄固定查兩次且不計費。校準策略知道真實延續率，允許反轉，屬理想參照。暫不讀取並未刪除紀錄。",
+    "重現指令",
+    "實驗方案（簡體中文）",
+    "語言",
+    "越低越好",
+    "依首次查核與舊判斷是否一致，決定要不要再查。"
+  ],
+  "en": [
+    "English",
+    "All experiments (Chinese)",
+    "Synthetic experiment · Limited attention",
+    "When should you set an old memory aside?",
+    "An old report was 80% reliable. How much should it count today? One reader can check twice, or two readers can check in sequence. Vary what they share and see when the second check pays off.",
+    "Chance the state persists",
+    "Evidence for the two checks",
+    "Two independent originals",
+    "One shared original",
+    "Chance of reusing the first processing outcome",
+    "Cost per check",
+    "Reset example",
+    "Reliability of the old report today",
+    "Cost of ignoring it minus cost of keeping it",
+    "Negative means ignoring the old report costs less. The comparison includes prediction error and the price of checking.",
+    "Memory policy",
+    "When to check",
+    "Mean checks",
+    "Total loss",
+    "Error at two checks",
+    [
+      "Keep",
+      "Ignore for now",
+      "Discount only",
+      "Calibrate"
+    ],
+    [
+      "Stop",
+      "Once",
+      "Again if conflicting",
+      "Again if consistent",
+      "Twice"
+    ],
+    "How to divide the work",
+    "A reader weighs the value of another check against its cost. Two readers can record independent judgments before comparing sources and errors. Identical architectures can inspect different evidence. Different architectures can still fail together. This experiment varies evidence and errors without testing any deployed model.",
+    "What to share",
+    "Synchronize goals, versions, permissions, sources and withdrawals. Retrieve evidence as needed and keep hypotheses separate. If one source can be withdrawn, a shared score alone may be insufficient to update it.",
+    "Assumptions and limits",
+    "The two states are equally likely. The old report is positive. A change flips the state. Each original is 80% accurate. Each reader flips a sign 10% of the time. The second reader copies the first processing outcome with the selected probability or draws independently. Each policy plans under its own belief. Total loss adds expected checking costs to the Brier score. The last column fixes two checks and excludes fees. Calibration knows the true persistence rate and can reverse the sign. Ignoring a memory leaves the record intact.",
+    "Reproduce",
+    "Protocol (Chinese)",
+    "Language",
+    "Lower is better",
+    "The first check agrees or conflicts with the old report."
+  ],
+  "ja": [
+    "日本語",
+    "実験一覧（中国語）",
+    "合成実験 · 限られた注意",
+    "古い記憶をいったん脇に置くのはいつ？",
+    "当時の記録の正答率は80%でした。今も同じ重みを置くべきでしょうか。1人で2回調べる場合と2人で順番に調べる場合を考え、情報源や誤りの重なりを変えてみましょう。",
+    "状態が続く確率",
+    "2回の確認に使う情報源",
+    "独立した2件の原資料",
+    "同じ原資料",
+    "処理の正誤を共有する確率",
+    "確認1回の費用",
+    "初期値に戻す",
+    "今の状態に対する古い記録の正答率",
+    "一時的に無視した費用と維持した費用の差",
+    "負なら無視する方が低コストです。予測誤差と確認費用の合計で比較します。",
+    "記憶の扱い",
+    "確認の規則",
+    "平均回数",
+    "総損失",
+    "2回固定時の誤差",
+    [
+      "維持",
+      "一時的に無視",
+      "減衰のみ",
+      "環境で補正"
+    ],
+    [
+      "確認なし",
+      "1回",
+      "矛盾時に再確認",
+      "一致時に再確認",
+      "2回"
+    ],
+    "分担の考え方",
+    "1人なら追加情報の価値と費用を比較します。2人なら最初の判断を別々に記録し、出典と誤りを照合します。同じ構造でも別の資料を調べられ、異なる構造でも同じ誤りが起こります。実在のモデルの比較ではありません。",
+    "共有する記憶",
+    "目標、版、権限、出典、撤回履歴を同期し、証拠は必要なときに取得します。仮説は別々に保ちます。特定の出典を撤回するには、合計点だけでは足りない場合があります。",
+    "仮定と限界",
+    "二つの状態は等確率で、以前の記録は正の符号です。状態が続かなければ反転します。原資料の正答率は80%、読み違える確率は10%です。2回目は指定した確率で最初と同じ正誤になり、それ以外では独立です。各規則は自身の想定で確認回数を選びます。総損失はブライアスコアと平均確認費用の合計です。右端の列は2回に固定し費用を除きます。環境補正は真の継続率を知り、符号を反転できる理想条件です。無視しても記録は消えません。",
+    "再現コマンド",
+    "実験計画（中国語）",
+    "言語",
+    "小さいほど良い",
+    "最初の確認と過去の記録が一致するかで次の確認を決めます。"
+  ],
+  "es": [
+    "Español",
+    "Todos los experimentos (chino)",
+    "Simulación · Atención limitada",
+    "¿Cuándo conviene dejar de lado un recuerdo?",
+    "Un informe tenía un 80 % de fiabilidad. ¿Cuánto pesa hoy? Una persona puede comprobar dos veces o dos personas pueden hacerlo por turnos. Cambia lo que comparten y observa si compensa volver a comprobar.",
+    "Probabilidad de que el estado persista",
+    "Fuentes de las dos consultas",
+    "Dos originales independientes",
+    "El mismo original",
+    "Probabilidad de repetir el acierto o fallo de lectura",
+    "Coste por consulta",
+    "Restablecer",
+    "Fiabilidad actual del informe anterior",
+    "Coste de ignorarlo menos coste de conservarlo",
+    "Un valor negativo favorece ignorarlo. La comparación incluye el error de predicción y el coste de consultar.",
+    "Política de memoria",
+    "Cuándo consultar",
+    "Media de consultas",
+    "Pérdida total",
+    "Error con dos consultas",
+    [
+      "Conservar",
+      "Ignorar por ahora",
+      "Solo atenuar",
+      "Calibrar"
+    ],
+    [
+      "Ninguna",
+      "Una vez",
+      "Repetir si discrepa",
+      "Repetir si coincide",
+      "Dos veces"
+    ],
+    "Cómo repartir el trabajo",
+    "Una persona compara el valor de otra consulta con su coste. Dos personas pueden registrar sus juicios por separado antes de contrastar fuentes y errores. Con la misma arquitectura pueden consultar fuentes distintas. Con arquitecturas distintas pueden fallar a la vez. Aquí se simulan fuentes y errores, sin evaluar modelos reales.",
+    "Qué memoria compartir",
+    "Sincroniza el objetivo, la versión, los permisos, las fuentes y las retiradas. Consulta las pruebas cuando haga falta y mantén separadas las hipótesis. Una puntuación agregada puede ser insuficiente si más tarde se retira una fuente.",
+    "Supuestos y límites",
+    "Ambos estados son equiprobables. El informe antiguo es positivo. Un cambio invierte el estado. Cada original acierta el 80 % de las veces. La lectura invierte el signo un 10 % de las veces. La segunda consulta copia el acierto o fallo de la primera lectura con la probabilidad indicada. En otro caso es independiente. Cada política elige según su propia estimación. La pérdida total suma la puntuación de Brier y el coste medio. La última columna fija dos consultas sin coste. La calibración conoce la persistencia real y puede invertir el signo. Ignorar un recuerdo conserva el registro.",
+    "Reproducir",
+    "Protocolo (chino)",
+    "Idioma",
+    "Cuanto menor, mejor",
+    "La primera consulta puede coincidir o discrepar con el informe anterior."
+  ]
+}
+  function routingLab(stay, same, coupling, cost) {
+    // Binary signs. Each observation has correlation .48 with today's state.
+    // Independent of the Python enumeration, use a joint moment and fold the
+    // tree backwards. Value the chosen actions under the actual environment.
+    const pair = (same ? 1 : .36) * (.64 + .36 * coupling)
+    const prob = (x,z,y) => Math.max(0, (1+.48*y*(x+z)+pair*x*z)/4)
+    const prior = .2 + .6*stay
+    function solve(belief) {
+      function stop(a,b,u,v,depth) {
+        const p = a+b ? a/(a+b) : .5
+        return {plan:a*(1-p)**2+b*p*p, err:u*(1-p)**2+v*p*p, checks:depth*(u+v)}
+      }
+      function combine(parts) {
+        return parts.reduce((s,t)=>({plan:s.plan+t.plan,err:s.err+t.err,checks:s.checks+t.checks}),
+                            {plan:0,err:0,checks:0})
+      }
+      const best = [], fixed = [], take = []
+      for (const x of [-1,1]) {
+        const a=(1+.48*x)/2, b=1-a
+        const now=stop(a*belief,b*(1-belief),a*prior,b*(1-prior),1)
+        const more=combine([-1,1].map(z=>{
+          const u=prob(x,z,1), v=prob(x,z,-1)
+          return stop(u*belief,v*(1-belief),u*prior,v*(1-prior),2)
+        }))
+        more.plan+=cost*(a*belief+b*(1-belief))
+        const again=more.plan+1e-12 < now.plan
+        take.push(again)
+        fixed.push(more)
+        best.push(again?more:now)
+      }
+      const halt=stop(belief,1-belief,prior,1-prior,0)
+      const read=combine(best), go=read.plan+cost+1e-12 < halt.plan
+      const choice=go?read:halt
+      return {rule:go ? 1+Number(take[0])+2*Number(take[1]) : 0,
+              reads:choice.checks, risk:choice.err, total:choice.err+cost*choice.checks,
+              fixed:combine(fixed).err}
+    }
+    return [.8,.5,Math.max(.5,prior),prior].map(solve)
+  }
+  const root=document.getElementById("routeView")
+  const by=id=>document.getElementById("rt"+id)
+  const defaultTitle=document.title
+  const languageNames=Object.keys(dict)
+  let current
+  function renderTable() {
+    const words=dict[current]
+    const q=by("Stay").value/100, rho=by("Noise").value/100
+    const fee=by("Fee").value/1000, same=by("Source").value==="1"
+    const fmt=(num,n)=>num.toLocaleString(current,{minimumFractionDigits:n,maximumFractionDigits:n})
+    const pct=n=>n.toLocaleString(current,{style:"percent",maximumFractionDigits:1})
+    for (const [name,text] of [["Stay",pct(q)],["Noise",pct(rho)],["Fee",fmt(fee,3)]])
+      root.querySelector('output[for="rt'+name+'"]').textContent=text
+    const res=routingLab(q,same,rho,fee)
+    by("Prior").textContent=pct(.2+.6*q)
+    const delta=res[1].total-res[0].total
+    by("Delta").textContent=(delta>=.0000005?"+":"")+fmt(Math.abs(delta)<.0000005?0:delta,6)
+    by("Rows").replaceChildren(...res.map((row,i)=>{
+      const tr=document.createElement("tr"), th=document.createElement("th")
+      th.scope="row"
+      th.textContent=words[20][i]
+      tr.append(th)
+      const cells=[words[21][row.rule],fmt(row.reads,3),fmt(row.total,6),fmt(row.fixed,6)]
+      cells.forEach((val,j)=>{
+        const td=document.createElement("td")
+        td.dataset.key=words[16+j]
+        const label=document.createElement("span")
+        label.textContent=val
+        if(j===2){
+          label.className="rtLoss"
+          label.style.setProperty("--fill",Math.min(100,row.total*200)+"%")
+        }
+        td.append(label)
+        tr.append(td)
+      })
+      return tr
+    }))
+    by("Code").textContent="python -B -X utf8 -m dmpm.routing --lang "+current+
+      " --stay "+q+" --coupling "+rho+" --cost "+fee+(same?" --same-source":"")
+  }
+  function navigate(){
+    const tag=location.hash.slice(1)
+    const lang=languageNames.find(name=>"lab-"+name===tag)
+    const wasOpen=!root.hidden
+    if(!lang&&!wasOpen)return
+    root.hidden=!lang
+    document.body.classList.toggle("inRoute",!!lang)
+    document.documentElement.lang=lang||"zh-CN"
+    if(!lang){
+      document.title=defaultTitle
+      window.dispatchEvent(new Event("resize"))
+      const back=document.getElementById(tag)
+      if(back)back.scrollIntoView()
+      return
+    }
+    current=lang
+    const words=dict[lang]
+    for(const el of root.querySelectorAll("[data-rt]"))el.textContent=words[+el.dataset.rt]
+    by("Languages").setAttribute("aria-label",words[30])
+    for(const anchor of by("Languages").querySelectorAll("a")){
+      if(anchor.lang===lang)anchor.setAttribute("aria-current","page")
+      else anchor.removeAttribute("aria-current")
+    }
+    document.title=words[3]+" · DMPM"
+    renderTable()
+    if(!wasOpen){window.scrollTo(0,0);by("Title").focus({preventScroll:true})}
+  }
+  by("Reset").addEventListener("click",()=>{
+    for(const name of ["Stay","Noise","Fee"])by(name).value=by(name).defaultValue
+    by("Source").value="0"
+    renderTable()
+  })
+  for(const name of ["Stay","Noise","Fee","Source"])by(name).addEventListener("input",renderTable)
+  window.addEventListener("hashchange",navigate)
+  navigate()
 })()
 </script>
 </body>

@@ -1,5 +1,11 @@
 # 动态记忆与人格模拟研究 · DMPM
 
+[简体中文](#quick-zh-hans) · [繁體中文](#quick-zh-hant) · [English](#quick-en) · [日本語](#quick-ja) · [Español](#quick-es)
+
+[打开遗忘与协作实验](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-zh-Hans) · [完整实验室](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/) · [研究方案](PROTOCOL.md)
+
+<a id="quick-zh-hans"></a>
+
 **同一件新事，为什么会加深一段旧经历的影响、削弱另一段，同时让其余经历保持原样？** 本项目提出一个可以失败的解释。一个人根据已有记忆判断新事件和旧事的关联。每条旧记忆当前的影响力，既参与这个判断，也决定自己是否被更新。后来的行为读出这些变化。
 
 **已实现的部分。** [动态记忆模型](PROTOCOL.md#plasticity)分别存储原始经历、持久权重和当下能否提取。当前事件没有直接提到某段旧事，另一条同时关联两者的经历也能让它被更新。合成例中，对同一条初始权重 0.90 的旧记忆，仅把关联经历的权重设为 0、0.20、0.95，结果就分别是 **0.90、0.46、0.91146**。七天后只把这条旧迹换回原值，模型给出的行动概率差分别为 0、−9.47、+0.18 个百分点。这些是程序内的干预结果。
@@ -9,6 +15,8 @@
 [单一估值能解释三种回答吗？](PROTOCOL.md#information) 两个合成反例给出相反的警示。把选择性作答改成允许缺失的全体分析，原本 0.20 的最小冲突半径可以降到零。两个各自符合单一排序的人合在一起，平均表反而需要放宽 0.125 才能兼容。检验人格假设时要保留每个人的记录与所有未回答的机会。
 
 **什么时候值得忘记？** [三个情境实验](PROTOCOL.md#forgetting)中，外观回到原情境并不能保证规则也回来了。第一步读出同为 0.808259 的两个系统，接触同一个新事件后，对目标旧迹的强度却分别变成 0.911458 和 0.483750。换成真实选择数据，按反馈是否变号来削弱历史，还没有稳定胜过保留相同总权重的对照。
+
+**忘记和少查一次有什么关系？** [两次核查实验](PROTOCOL.md#routing)固定旧记录当时的可靠率为 80%。在环境以 75% 概率延续、每次查证成本为 0.01 的合成例中，照旧相信的平均总损失为 0.183048，暂不读取为 0.176372，按已知环境降权为 0.165472。环境完全稳定时，照旧相信反而胜过忽略。这里的“暂不读取”仍可恢复，不能据此建议永久删除。
 
 **六个智能体要复制同一份记忆吗？** [共享与分工实验](PROTOCOL.md#coordination)把任务版本和证据来源统一，把各自判断分开。六条独立信号和同一条信号转述六次，即使全员同意，错误风险也不同。若一个代理按相同规则读取全部信号，就能给出相同的答案。[同批更新、串行写入与 Rust 示例](PROTOCOL.md#memory-implementation)展示代码结构如何改变谁能看到哪条记忆。
 
@@ -109,6 +117,7 @@ python -B -m dmpm.plasticity
 python -B -m dmpm.information
 python -B -m dmpm.forgetting
 python -B -m dmpm.coordination
+python -B -X utf8 -m dmpm.routing --lang zh-Hans --stay 3/4
 python -B -m dmpm.plasticity --factorial
 python -B -m dmpm.plasticity --transfer
 python -B -m dmpm.lineage
@@ -211,9 +220,81 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **仍待复核的两项比较。** 反馈实验的额外贪心基线还缺选取探针、读出时间和同分处理的完整规则。近似算法还缺分桶合并与提前停止的成本明细。这两项不进入精确上下界的计算。跨材料的线索干预还需分别报告全体与条件分母，并在锁定的未见材料上核验误报与检出能力。不能以某个参数点出现显著差异替代整个范围的保证。
 
-**本轮复核。** 在内存中校验原始模块版本并发现 646 项测试。Python 3.12.15 运行 639 项全部通过，覆盖新增 15 项。Python 3.14.9 标准库环境运行相同范围，330 项通过，309 项依赖可选组件而跳过。两次均未运行 5 项依赖实际目录的子进程命令行测试和 2 项临时文件测试。独立逐条重建特征并改用 BFGS，三档等权损失与主实现最大差小于 7×10⁻¹¹。Rust 片段尚未编译。
+**本轮复核。** 2026-12-27，Python 3.12.15 完整环境通过 655 项测试，含命令行与临时目录测试。Python 3.14.9 标准库模式通过 346 项，另 309 项因可选依赖跳过。五种语言界面均在 390 和 1250 像素宽度验证，网页与 Python 独立算法的 672 行对照无策略分歧。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
 
 **此前复核。** 2026-12-26 在 Python 3.12.15、NumPy 2.5.4、SciPy 1.18.1、openpyxl 3.1.5 环境通过 631 项测试。Python 3.14.9 用 `python -B -S -m unittest discover -s tests` 通过 327 项，另 304 项因可选依赖跳过。合成反例、公开观测和未能复现的比较分开记录。数据出处、运行命令及未通过的假设见[实验方案](PROTOCOL.md)。
+
+<a id="quick-en"></a>
+
+## English
+
+[Open the interactive experiment](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-en) · [Model](dmpm/routing.py) · [Tests](tests/test_routing.py) · [Full protocol in Chinese](PROTOCOL.md#routing)
+
+**Does a memory change, or does the system change how it uses that memory?** DMPM separates a past event, its persistent influence, and its accessibility at a particular moment. Identical forecasts can arise from different internal histories. The project tests predictions on future observations and keeps synthetic examples separate from data about people.
+
+In this synthetic example, an old report was 80% reliable. If the world stays the same 75% of the time, the report is now 65% reliable. With two independent checks and a fee of 0.01 per check, ignoring it costs 0.176372 on average. Keeping its original weight costs 0.183048. Discounting it to the known reliability costs 0.165472. A stable world reverses the comparison between ignoring and keeping. These are model calculations. They do not establish that forgetting is beneficial in general.
+
+Use Python 3.10+ from the repository root. This example requires only the standard library. Omit `--lang` for JSON. A second check adds no evidence when both the source and its processing outcome are copied.
+
+```sh
+python -B -X utf8 -m dmpm.routing --lang en --stay 3/4
+python -B -X utf8 -m dmpm.routing --lang en --same-source --coupling 1
+python -B -m unittest tests.test_routing tests.test_coordination
+```
+
+<a id="quick-zh-hant"></a>
+
+## 繁體中文
+
+[開啟互動實驗](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-zh-Hant) · [程式](dmpm/routing.py) · [測試](tests/test_routing.py) · [完整研究方案（簡體中文）](PROTOCOL.md#routing)
+
+**記憶改變了，還是使用記憶的方式改變了？** DMPM 將事件、持續影響力及當下能否取用分開。不同的內部機制可以給出相同預測。研究以後續行為檢驗假說，模擬結果和真人觀察分開報告。
+
+在合成範例中，舊紀錄當時有 80% 的正確率。若環境有 75% 的機率延續，舊紀錄對現在的正確率是 65%。最多獨立查核兩次，每次成本為 0.01。照舊相信、暫不讀取、依實際可靠率降權的平均總損失依序為 0.183048、0.176372、0.165472。環境穩定時保留舊紀錄反而更有利。這項比較不能證明永久刪除的效果。
+
+在專案根目錄使用 Python 3.10 以上版本，只需標準函式庫。移除 `--lang` 可取得 JSON。若來源和判讀正誤都完全複製，第二次查核沒有新增資訊。
+
+```sh
+python -B -X utf8 -m dmpm.routing --lang zh-Hant --stay 3/4
+python -B -X utf8 -m dmpm.routing --lang zh-Hant --same-source --coupling 1
+python -B -m unittest tests.test_routing tests.test_coordination
+```
+
+<a id="quick-ja"></a>
+
+## 日本語
+
+[実験を開く](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-ja) · [モデル](dmpm/routing.py) · [テスト](tests/test_routing.py) · [研究計画の全文（中国語）](PROTOCOL.md#routing)
+
+**記憶が変わったのか、記憶の使い方が変わったのか。** DMPM は過去の出来事、持続的な影響、その時点での取り出しやすさを区別します。異なる仕組みでも同じ予測が得られます。将来の行動で仮説を検証し、シミュレーションと人の観測結果を分けて報告します。
+
+合成例では、当時の正答率が80%だった記録は、状態の継続率が75%の場合、現在の状態を65%の確率で当てます。独立した確認は最大2回、1回の費用は0.01です。元の重みを保つと総損失は0.183048、一時的に無視すると0.176372、既知の信頼度で補正すると0.165472です。環境が安定すると、無視するより保持する方が有利になります。記憶の消去の効果は検証していません。
+
+リポジトリ直下で Python 3.10 以降を使います。標準ライブラリだけで動作し、`--lang` を省くと JSON を出力します。情報源と処理の正誤をともに複製した場合、2回目の確認で情報は増えません。
+
+```sh
+python -B -X utf8 -m dmpm.routing --lang ja --stay 3/4
+python -B -X utf8 -m dmpm.routing --lang ja --same-source --coupling 1
+python -B -m unittest tests.test_routing tests.test_coordination
+```
+
+<a id="quick-es"></a>
+
+## Español
+
+[Abrir el experimento](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-es) · [Modelo](dmpm/routing.py) · [Pruebas](tests/test_routing.py) · [Protocolo completo en chino](PROTOCOL.md#routing)
+
+**¿Cambia el recuerdo o cambia la forma de usarlo?** DMPM distingue el acontecimiento, su influencia persistente y la facilidad de recuperarlo en un momento concreto. Mecanismos distintos pueden dar el mismo pronóstico. El proyecto contrasta las predicciones con observaciones posteriores y distingue las simulaciones de los datos de personas.
+
+En el ejemplo sintético, un informe acertaba el 80 % de las veces. Si el estado se mantiene con probabilidad del 75 %, su fiabilidad actual es del 65 %. Con un máximo de dos consultas independientes a 0,01 por consulta, conservar el peso original da una pérdida total de 0,183048. Ignorarlo temporalmente da 0,176372 y ajustarlo a su fiabilidad conocida da 0,165472. Si el entorno permanece estable, conservarlo supera a ignorarlo. La simulación no mide el efecto de borrar recuerdos.
+
+Ejecuta los comandos desde la raíz del repositorio con Python 3.10 o posterior. Basta la biblioteca estándar. Omite `--lang` para obtener JSON. Repetir tanto la fuente como el acierto o fallo de su lectura no aporta información.
+
+```sh
+python -B -X utf8 -m dmpm.routing --lang es --stay 3/4
+python -B -X utf8 -m dmpm.routing --lang es --same-source --coupling 1
+python -B -m unittest tests.test_routing tests.test_coordination
+```
 
 ## 许可与数据
 
