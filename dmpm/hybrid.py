@@ -622,9 +622,9 @@ def online_pool(loss, valid, share=.05):
     return out
 
 
-def pool_scores(seq, fits, cutoff):
+def pool_scores(seq, fits, cutoff, *, matrix=None):
     """Aggregate per participant. Reset mixture weights at each context."""
-    x, y = design(seq)
+    x, y = design(seq) if matrix is None else matrix
     keep = seq.position > cutoff
     valid = seq.position > 0
     total = np.bincount(seq.owner, weights=keep.sum(axis=1))
@@ -664,6 +664,48 @@ def pool_report(samples, fits, draws, *, cutoff, seed):
                     for j,k in enumerate(MIX_REFS)})
 
 
+def pool_refit(development, tests, draws, *, cutoff, seed):
+    """Repeat participant selection and all fits before rescoring untouched histories.
+
+    A test participant may be drawn more than once. Reuse that person's score
+    within the same draw, never the previous draw's fitted parameters.
+    """
+    if draws < 2 or not tests:
+        raise ValueError("need test data and at least two refits")
+    n = np.unique(development.owner).size
+    matrix = design(development)
+    cached = [(s, design(s)) for s in tests]
+    rng = np.random.default_rng(seed)
+
+    def contrast(fits, resample):
+        archive = []
+        for seq, features in cached:
+            scores = pool_scores(seq, fits, cutoff, matrix=features)
+            diff = np.column_stack([scores[k]-scores["mix_FDL"] for k in MIX_REFS])
+            if resample:
+                diff = diff[rng.integers(0, len(diff), size=len(diff))]
+            archive.append(diff.mean(axis=0))
+        return np.mean(archive, axis=0)
+
+    base = contrast(train(development, matrix=matrix)[0], False)
+    estimates = []
+    for _ in range(draws):
+        ids = rng.integers(0, n, size=n)
+        seq, features, folds = _resample_development(development, matrix, ids)
+        if len(np.unique(folds)) < 2:
+            raise ValueError("insufficient distinct development folds")
+        fit, _ = train(seq, matrix=features, folds=folds)
+        estimates.append(contrast(fit, True))
+    estimates = np.asarray(estimates)
+    if not np.isfinite(estimates).all():
+        raise ValueError("non-finite contrast")
+    radius = float(np.quantile(np.max(abs(estimates-base), axis=1), .95))
+    return dict(draws=draws, seed=seed, baseline_minus_pool={
+        name:dict(gain=float(base[j]), positive=int((estimates[:, j]>1e-12).sum()),
+                  simultaneous95=[float(base[j]-radius), float(base[j]+radius)])
+        for j,name in enumerate(MIX_REFS)})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, nargs="?", help="four partial-feedback MAT files")
@@ -677,17 +719,20 @@ def main():
                         help="exploratory online weighting on three archives or --c4")
     args = parser.parse_args()
     if args.pool:
-        if not args.directory or args.continuous is not None or args.refit or args.personal:
-            parser.error("--pool requires a MAT directory, with optional --c4 and --bootstrap")
+        if not args.directory or args.continuous is not None or args.personal:
+            parser.error("--pool requires a MAT directory, with optional --c4, --refit and --bootstrap")
         def read(name):
             return rep.read_file(name, (args.directory / (name+".mat")).read_bytes())
-        fits, _ = train(read("L2017a"))
+        dev = read("L2017a")
         if args.c4 is not None:
-            result = pool_report([_read_c4(args.c4.read_bytes())], fits, args.bootstrap,
-                                 cutoff=50, seed=289)
+            tests = [_read_c4(args.c4.read_bytes())]
+            cutoff, seed = 50, 289
         else:
             tests = [read(k) for k in ("L2017b", "P2017a", "S2021p")]
-            result = pool_report(tests, fits, args.bootstrap, cutoff=12, seed=288)
+            cutoff, seed = 12, 288
+        result = pool_report(tests, train(dev)[0], args.bootstrap, cutoff=cutoff, seed=seed)
+        if args.refit:
+            result["refit"] = pool_refit(dev, tests, args.refit, cutoff=cutoff, seed=seed+2)
         print(json.dumps(result, indent=2, allow_nan=False))
         return
     if args.c4 is not None:

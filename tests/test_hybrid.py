@@ -192,3 +192,25 @@ class HybridTests(unittest.TestCase):
         np.testing.assert_allclose(list(r["loss"].values()), np.log(2), atol=1e-12)
         with self.assertRaises(ValueError):
             h.pool_scores(s, fits, 4)
+
+    def test_pool_refit_reselects_only_development_and_preserves_point(self):
+        from unittest.mock import patch
+        rng = np.random.default_rng(193)
+        def make(n):
+            a = rng.integers(1, 3, (n,16))
+            r = rng.choice([-1,1], size=a.shape)
+            return h.rep.Sequences(a, r, np.tile(np.arange(1,17), (n,1)), np.arange(n))
+        dev, held = make(10), [make(3),make(7)]
+        fits = h.train(dev)[0]
+        frozen = h.pool_report(held, fits, 100, cutoff=12, seed=288)
+        with patch.object(h, "train", wraps=h.train) as fit:
+            r = h.pool_refit(dev, held, 2, cutoff=12, seed=290)
+        self.assertEqual(fit.call_count, 3)
+        for call in fit.call_args_list:
+            self.assertEqual(call.args[0].action.shape, (10,16))
+        for key, row in r["baseline_minus_pool"].items():
+            self.assertAlmostEqual(row["gain"], frozen["baseline_minus_pool"][key]["gain"])
+            self.assertLessEqual(row["simultaneous95"][0], row["gain"])
+            self.assertLessEqual(row["gain"], row["simultaneous95"][1])
+        with self.assertRaises(ValueError):
+            h.pool_refit(dev, held, 1, cutoff=12, seed=290)
