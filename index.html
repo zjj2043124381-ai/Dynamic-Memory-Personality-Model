@@ -318,6 +318,14 @@ html { scroll-padding-top:12px }
 
 #routeView #rtTitle:focus{outline:none}
 #rtGainTitle:focus{outline:none}
+#rtResults{overflow-x:auto;outline-offset:2px}
+#rtResults table{min-width:570px;font-variant-numeric:tabular-nums}
+#rtResults td{white-space:nowrap;text-align:right}
+#rtResults tbody tr:nth-child(5)>*{border-top:2px solid var(--ink)}
+#rtResults .rtUp{color:#06523b;background:#e2f5eb;font-weight:700}
+#rtResults .rtDown{color:#8b300e;background:#fff1df;font-weight:700}
+#rtSampleNote{font-size:.94rem;line-height:1.65}
+@media(max-width:600px){#rtResults table{font-size:.83rem}}
 #rtTabs{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:18px}
 #rtTabs a{font-weight:650;padding:6px 12px;text-decoration:none;border-radius:6px}
 #rtTabs a[aria-current]{background:var(--ink);color:white}
@@ -344,7 +352,7 @@ html { scroll-padding-top:12px }
     <div class="kicker">DYNAMIC MEMORY · 记忆与预测</div>
     <h1>记忆会怎样改变下一次选择？</h1>
     <p>调整时间、提醒和记忆结构，观察同一段经历如何给出不同预测。下方可切换公开实验的计分条件，检验这些预测有多少依据。</p>
-    <div class="studyNav" role="navigation" aria-label="遗忘与协作实验语言"><b>遗忘与协作 · Lab</b> <a href="#gains-zh-Hans">收益与代价</a> <a lang="zh-Hans" hreflang="zh-Hans" href="#lab-zh-Hans">简体中文</a> <a lang="zh-Hant" hreflang="zh-Hant" href="#lab-zh-Hant">繁體中文</a> <a lang="en" hreflang="en" href="#lab-en">English</a> <a lang="ja" hreflang="ja" href="#lab-ja">日本語</a> <a lang="es" hreflang="es" href="#lab-es">Español</a></div>
+    <div class="studyNav" role="navigation" aria-label="遗忘与协作实验语言"><b>遗忘与协作 · Lab</b> <a href="#human-zh-Hans">真人数据</a> <a href="#gains-zh-Hans">收益与代价</a> <a lang="zh-Hans" hreflang="zh-Hans" href="#lab-zh-Hans">简体中文</a> <a lang="zh-Hant" hreflang="zh-Hant" href="#lab-zh-Hant">繁體中文</a> <a lang="en" hreflang="en" href="#lab-en">English</a> <a lang="ja" hreflang="ja" href="#lab-ja">日本語</a> <a lang="es" hreflang="es" href="#lab-es">Español</a></div>
     <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#updates">新事与旧迹 ↓</a><a href="#recovery">弱记忆恢复 ↓</a><a href="#information">选读与采纳 ↓</a><a href="#feedback">指定与自主 ↓</a><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a><a href="#validity">人格测量 ↓</a></div>
   </div>
   <section id="updates" aria-labelledby="updateTitle">
@@ -1559,8 +1567,38 @@ function repeatSource(n, reverse, recovery) {
     <div id="rtLanguages" class="rtLinks" role="navigation"><a lang="zh-Hans" hreflang="zh-Hans" href="#lab-zh-Hans">简体中文</a> <a lang="zh-Hant" hreflang="zh-Hant" href="#lab-zh-Hant">繁體中文</a> <a lang="en" hreflang="en" href="#lab-en">English</a> <a lang="ja" hreflang="ja" href="#lab-ja">日本語</a> <a lang="es" hreflang="es" href="#lab-es">Español</a></div>
   </div>
   <div id="rtTabs">
+    <a id="rtHumanLink" data-h="0"></a>
     <a id="rtGainLink" data-g="0"></a>
     <a id="rtLabLink" data-g="1"></a>
+  </div>
+  <div id="rtHumanView" hidden>
+    <div class="kicker">DMPM · F + D + L</div>
+    <h1 id="rtHumanTitle" tabindex="-1" data-h="1"></h1>
+    <p data-h="2"></p>
+    <div class="rtGrid">
+      <div class="rtSettings">
+        <label><span data-h="3"></span><select id="rtSample">
+          <option></option><option></option><option></option><option></option><option></option><option></option><option></option>
+        </select></label>
+        <div id="rtSampleNote"></div>
+      </div>
+      <div>
+        <div class="rtNumbers" aria-live="polite" aria-atomic="true">
+          <div><span data-h="5"></span><strong id="rtFullLoss"></strong></div>
+          <div><span data-h="6"></span><strong id="rtBeaten"></strong></div>
+        </div>
+        <p id="rtExplain" class="rtSmall" data-h="13"></p>
+      </div>
+    </div>
+    <div id="rtResults" tabindex="0" role="region" aria-labelledby="rtHumanTitle">
+      <table aria-describedby="rtExplain">
+        <thead><tr><th scope="col" data-h="7"></th><th scope="col" data-h="8"></th><th scope="col" data-h="9"></th><th scope="col" data-h="10"></th><th scope="col" data-h="11"></th></tr></thead>
+        <tbody id="rtDataRows"></tbody>
+      </table>
+    </div>
+    <p class="rtSmall" data-h="15"></p>
+    <p data-h="17"></p>
+    <a id="rtMethods" href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#hybrid" data-h="16"></a>
   </div>
   <div id="rtGainView" hidden>
     <div class="kicker" data-rt="2"></div>
@@ -1997,9 +2035,56 @@ function repeatSource(n, reverse, recovery) {
     by("Scan").value=by("Write").value="0"
     showGains()
   })
+  const humanWords = {
+    "zh-Hans": ["真人数据","三种机制能一起胜出吗？","用已经发生的选择检验下一次预测。完整组合包含可恢复抑制、动态改权和受保护的长期统计。每项比较使用相同的可见历史。","选择检验",["冻结迁移 · 20 人","三份档案 · 198 份记录","共用参数 · 230 人","个人校准 · 230 人","按需读取 · 230 人","联合调权 · 198 份记录","联合调权 · 20 人"],"组合平均损失","四个基线中明确胜出","对照","损失","组合增益","同时 95% 区间","受益人数",["对称 Q","非对称 Q","滑动窗口","情境计数","去掉抑制","去掉改权","去掉长期统计"],"对照损失减组合损失，正值有利于组合。只有整个区间在零以上才记为胜出。末三行分别去掉一种机制。",["每人六个情境，6,000 次预测。模型只在另 50 人上拟合。13 项同时区间，固定拟合。","17,195 次预测，三档等权。999 次重新抽人、选档和拟合，10 项同时区间。","同一批人第二块的 16,560 次选择。19 项同时区间，固定拟合。","用第一块校准，第二块评分。16,560 次预测，29 项同时区间，固定拟合。","探索性分析。同一批人，8,828 / 16,560 次触发长期读取。29 项同时区间，固定拟合。","两种 Q、滑窗、情境计数和完整组合按过去预测表现分权。三档等权，13 项同时区间。","将相同调权方案用于 C4 的 6,000 次预测。13 项同时区间，固定拟合。"],"损失采用每次选择的负对数概率，单位为 nat。人数按个人平均损失严格下降计算。区间控制本次检验内的多项比较。不同检验有重叠样本，不能直接合并。","来源、代码与复算方法","同一批材料上比较预测，不能据此确定人格怎样形成。",["四对手联合调权","单独三机制","五者恒定等权","不重分权重","滑窗加长期统计","第五项仅加长期统计","第五项去掉抑制","第五项去掉改权","第五项去掉长期统计"],"五个方法按历史表现分权，每步将 5% 权重重分。比较前四个单独对手后，还要看四者联合，以及逐项替换第五种方法的结果。正值有利于五者组合，区间下限大于零才计为胜出。"],
+    "zh-Hant": ["真人資料","三種機制一起用會勝出嗎？","根據過往選擇預測下一次行為。完整組合包含可恢復抑制、動態調權和受保護的長期統計。各方法看到相同的歷史。","選擇檢驗",["固定參數遷移 · 20 人","三份資料 · 198 筆紀錄","共用參數 · 230 人","個人校準 · 230 人","按需讀取 · 230 人","聯合調權 · 198 筆紀錄","聯合調權 · 20 人"],"組合平均損失","四個基準中明確勝出","對照","損失","組合增益","同時 95% 區間","改善人數",["對稱 Q","非對稱 Q","滑動視窗","情境計數","移除抑制","移除調權","移除長期統計"],"對照損失減去組合損失，正值有利於組合。只有區間下限大於零才計為勝出。最後三列各移除一個機制。",["每人六個情境，6,000 次預測。模型僅使用另外 50 人擬合。13 項同時區間，固定擬合。","17,195 次預測，三份資料等權。999 次重抽參與者、選參數與擬合，10 項同時區間。","同一批人第二區段的 16,560 次選擇。19 項同時區間，固定擬合。","第一區段校準，第二區段評分。16,560 次預測，29 項同時區間，固定擬合。","探索性分析。同一批人，8,828 / 16,560 次觸發長期讀取。29 項同時區間，固定擬合。","兩種 Q、滑動視窗、情境計數與完整組合依過往預測表現分權。三份資料等權，13 項同時區間。","相同方法應用於 C4 的 6,000 次預測。13 項同時區間，固定擬合。"],"損失是每次選擇的負對數機率，單位為 nat。改善人數按每人平均損失嚴格下降計算。區間在各次檢驗內控制多重比較。樣本有重疊，不能直接合併。","來源、程式與重現方法（簡體中文）","預測表現無法證明人格形成的機制。",["四個對手聯合調權","單獨三機制","五者固定等權","權重不回流","視窗加長期統計","第五項只加長期統計","第五項移除抑制","第五項移除調權","第五項移除長期統計"],"五種方法按過往表現分權，每一步重新分配 5%。除了前四個對手，還要比較四者合用及替換第五種方法的結果。正值有利於五者組合，區間下限大於零才算勝出。"],
+    "en": ["Human choices","Does combining three mechanisms help?","Predict the next recorded choice from earlier ones. The full model combines reversible suppression, dynamic reweighting and a protected long-term summary. Every method sees the same history.","Evaluation",["Frozen transfer · 20 people","Three datasets · 198 records","Shared fit · 230 people","Personal fit · 230 people","On demand · 230 people","Online mix · 198 records","Online mix · 20 people"],"Combined mean loss","Baselines clearly beaten","Comparator","Loss","Gain","Simultaneous 95% interval","Improved",["Symmetric Q","Asymmetric Q","Sliding window","Context counts","No suppression","No reweighting","No long-term summary"],"Gain is comparator loss minus combined loss. A win requires the whole interval to be positive. The last three rows each remove one mechanism.",["6,000 predictions in six contexts per person. Fitted on 50 other people. Intervals cover 13 comparisons with fixed fits.","17,195 predictions. Equal dataset weights. 999 bootstrap draws repeat selection and fitting for 10 comparisons.","16,560 choices in the second block. Fixed fits and 19 comparisons.","Calibrated on the first block, scored on the second. 16,560 predictions, fixed fits and 29 comparisons.","Exploratory. Long-term reads triggered on 8,828 of 16,560 choices. Fixed fits and 29 comparisons.","Both Q models, the window, counts and the full model vote based on past forecasts. Equal dataset weights and 13 comparisons.","The same weighting rule on 6,000 C4 choices. Fixed fits and 13 comparisons."],"Loss is negative log probability in nats per choice. Improved counts people whose mean loss fell strictly. Intervals adjust within each evaluation. Some samples overlap and cannot be pooled.","Sources, code and methods (Chinese)","Choice prediction cannot establish how personality forms.",["Four-model mix","Memory model alone","Equal votes","No redistribution","Window + summary","Fifth uses summary only with window","Fifth omits suppression","Fifth omits reweighting","Fifth omits the summary"],"After each choice the five models redistribute 5% of the weight equally. Compare the first four models, their joint vote and replacements for the fifth model. A positive gain favors the mix. A win requires a positive lower bound."],
+    "ja": ["選択データ","三つを組み合わせると予測は改善するか","過去の選択から次の選択を予測します。同じ履歴を使い、可逆的な抑制、重みの更新、長期集計の保護を併用するモデルを検証します。","検証条件",["固定モデルの転移 · 20人","外部データ3件 · 198人分","共通の係数 · 230人","個人別の調整 · 230人","必要時のみ参照 · 230人","逐次混合 · 198人分","逐次混合 · 20人"],"併用時の平均損失","明確に上回った基準の数","比較対象","損失","改善幅","同時95%区間","改善人数",["対称 Q","非対称 Q","移動窓","文脈別集計","抑制なし","重み更新なし","長期集計なし"],"改善幅は比較対象の損失から併用時の損失を引いた値です。区間全体が正の場合だけ勝ちとします。下の3行は各機能を一つずつ外した結果です。",["各人6文脈で計6,000回を予測。別の50人で学習し、推定値を固定した13比較。","計17,195回、各データの重みは同一。999回の再抽出で選択と学習を繰り返した10比較。","同じ人の第2ブロックの16,560回。推定値を固定した19比較。","第1ブロックで個人差を調整し、第2ブロックで16,560回を評価。推定値を固定した29比較。","探索的分析。16,560回中8,828回で長期集計を参照。推定値を固定した29比較。","二つの Q、移動窓、集計と併用モデルを過去の予測成績で重み付け。各データは等しい重みで13比較。","同じ規則で C4 の6,000回を予測。推定値を固定した13比較。"],"損失は1選択あたりの負の対数確率（nat）です。個人の平均損失が低下した人数を示します。区間は各検証内の多重比較を考慮しています。標本が重なるため合算はできません。","出典・コード・再現手順（中国語）","選択予測だけでは人格の形成過程を特定できません。",["4モデルを混合","併用モデル単独","常に均等","再配分なし","移動窓と長期集計","第5モデルは長期集計のみ追加","第5モデルは抑制なし","第5モデルは重み更新なし","第5モデルは長期集計なし"],"各選択後に重みの5%を均等に再配分します。先頭の4モデルのほか、4モデルの混合と第5モデルの置き換えも比較します。正なら5モデルの混合が優位で、区間の下限が正の場合のみ勝ちとします。"],
+    "es": ["Elecciones humanas","¿Mejoran las predicciones al combinar tres mecanismos?","El modelo combina supresión reversible, reajuste dinámico de pesos y un resumen a largo plazo protegido. Todos los métodos ven el mismo historial antes de predecir la siguiente elección.","Evaluación",["Transferencia · 20 personas","Tres estudios · 198 registros","Ajuste común · 230 personas","Ajuste personal · 230 personas","Bajo demanda · 230 personas","Mezcla · 198 registros","Mezcla · 20 personas"],"Pérdida media de la combinación","Referencias superadas con claridad","Referencia","Pérdida","Ganancia","Intervalo simultáneo del 95 %","Mejoran",["Q simétrico","Q asimétrico","Ventana móvil","Recuento contextual","Sin supresión","Sin reajuste","Sin resumen a largo plazo"],"La ganancia resta la pérdida de la combinación a la de referencia. Solo cuenta como victoria si todo el intervalo es positivo. Las últimas tres filas retiran un mecanismo cada una.",["6.000 predicciones, seis contextos por persona. Ajuste con otras 50 personas. 13 comparaciones con parámetros fijos.","17.195 predicciones. Igual peso por estudio. Se repitieron la selección y el ajuste en 999 remuestras para 10 comparaciones.","16.560 elecciones del segundo bloque. Ajustes fijos y 19 comparaciones.","Calibración en el primer bloque y evaluación en el segundo. 16.560 predicciones, ajustes fijos y 29 comparaciones.","Exploración. Se consultó el resumen en 8.828 de 16.560 elecciones. Ajustes fijos y 29 comparaciones.","Los dos modelos Q, la ventana, el recuento y el modelo completo votan según su historial. Mismo peso por estudio y 13 comparaciones.","La misma regla en 6.000 elecciones de C4. Ajustes fijos y 13 comparaciones."],"La pérdida es el logaritmo negativo de la probabilidad por elección, en nats. Se cuentan las personas cuya pérdida media bajó. Los intervalos se ajustan por evaluación. Hay muestras compartidas que no deben sumarse.","Fuentes, código y métodos (chino)","Predecir elecciones no permite deducir cómo se forma la personalidad.",["Mezcla de cuatro","Solo los tres mecanismos","Votos iguales","Sin redistribuir","Ventana y resumen","Quinto con ventana y resumen","Quinto sin supresión","Quinto sin reajuste","Quinto sin resumen"],"En cada paso se redistribuye el 5 % del peso por igual. Se comparan los cuatro primeros métodos, su mezcla y los sustitutos del quinto. Una ganancia positiva favorece a los cinco. Se exige un límite inferior positivo para contar una victoria."]
+  }
+  // Published aggregates. Each row gives comparator loss, gain, simultaneous
+  // lower/upper bounds and count improved. Round only after computing contrasts.
+  const comparisons = [
+    {"n":20,"loss":0.471748,"rows":[[0.481142,0.009395,0.003674,0.015116,15],[0.476698,0.00495,-0.000771,0.010671,12],[0.483352,0.011604,0.005883,0.017325,16],[0.470928,-0.000819,-0.00654,0.004902,9],[0.472958,0.001211,-0.00451,0.006931,15],[0.47253,0.000782,-0.004938,0.006503,13],[0.484365,0.012618,0.006897,0.018339,17]]},
+    {"n":198,"loss":0.476628,"rows":[[0.481038,0.00441,-0.00219,0.011011,120],[0.479658,0.003031,-0.00357,0.009631,130],[0.477852,0.001225,-0.005376,0.007825,105],[0.477128,0.0005,-0.0061,0.0071,93],[0.475527,-0.0011,-0.007701,0.0055,87],[0.476149,-0.000478,-0.007079,0.006122,84],[0.478121,0.001493,-0.005107,0.008094,109]]},
+    {"n":230,"loss":0.464869,"rows":[[0.465346,0.000477,-0.000933,0.001886,127],[0.465303,0.000434,-0.000976,0.001844,138],[0.464354,-0.000515,-0.001925,0.000894,111],[0.465604,0.000735,-0.000675,0.002144,139],[0.464657,-0.000212,-0.001622,0.001197,101],[0.464843,-0.000026,-0.001436,0.001384,108],[0.464484,-0.000385,-0.001795,0.001025,108]]},
+    {"n":230,"loss":0.451587,"rows":[[0.450415,-0.001172,-0.008636,0.006293,114],[0.453093,0.001506,-0.005958,0.008971,129],[0.451833,0.000246,-0.007218,0.00771,109],[0.466308,0.014721,0.007257,0.022185,142],[0.45333,0.001743,-0.005722,0.009207,118],[0.451812,0.000225,-0.00724,0.007689,132],[0.448056,-0.003531,-0.010995,0.003933,94]]},
+    {"n":230,"loss":0.450138,"rows":[[0.450415,0.000277,-0.007187,0.007742,121],[0.453093,0.002955,-0.004509,0.01042,130],[0.451833,0.001695,-0.005769,0.009159,111],[0.466308,0.01617,0.008706,0.023634,145],[0.450572,0.000434,-0.00703,0.007899,118],[0.450132,-0.000006,-0.00747,0.007458,113],[0.448056,-0.002082,-0.009546,0.005383,92]]},
+    {"n":198,"loss":0.475119,"rows":[[0.481038,0.005919,0.003457,0.008382,148],[0.479658,0.004539,0.002077,0.007002,142],[0.477852,0.002733,0.000271,0.005196,123],[0.477128,0.002009,-0.000454,0.004471,105],[0.475192,0.000073,-0.002389,0.002536,98],[0.476628,0.001509,-0.000954,0.003971,127],[0.474952,-0.000167,-0.002629,0.002296,88],[0.475108,-0.000011,-0.002473,0.002452,109],[0.475274,0.000155,-0.002307,0.002618,115],[0.474979,-0.00014,-0.002603,0.002322,94],[0.474927,-0.000192,-0.002655,0.00227,90],[0.475118,-4.9e-7,-0.002463,0.002462,98],[0.474924,-0.000195,-0.002657,0.002268,96]]},
+    {"n":20,"loss":0.472561,"rows":[[0.481142,0.008581,0.003946,0.013216,19],[0.476698,0.004136,-0.000499,0.008771,13],[0.483352,0.01079,0.006155,0.015426,17],[0.470928,-0.001633,-0.006268,0.003002,10],[0.473295,0.000734,-0.003902,0.005369,14],[0.471748,-0.000814,-0.005449,0.003821,10],[0.472811,0.000249,-0.004386,0.004884,14],[0.470811,-0.00175,-0.006386,0.002885,3],[0.474174,0.001613,-0.003022,0.006248,12],[0.473073,0.000512,-0.004124,0.005147,14],[0.472705,0.000144,-0.004491,0.004779,12],[0.472801,0.00024,-0.004395,0.004875,15],[0.474178,0.001617,-0.003018,0.006252,16]]}
+  ]
+  function showHuman(){
+    const w=humanWords[current], select=by("Sample")
+    const i=select.selectedIndex, item=comparisons[i]
+    for(const el of root.querySelectorAll("[data-h]"))el.textContent=w[+el.dataset.h]
+    for(const [j,o] of Array.from(select.options).entries())o.textContent=w[4][j]
+    by("SampleNote").textContent=w[14][i]
+    if(i>=5)by("Explain").textContent=w[19]
+    by("Methods").hash=i===0?"c4-test":i>=5?"pool-test":"hybrid"
+    const fmt=x=>x.toFixed(x>0&&x<.000001?8:6).replace(".",current==="es"?",":".")
+    const signed=x=>(x<0?"−":"+")+fmt(Math.abs(x))
+    by("FullLoss").textContent=fmt(item.loss)
+    by("Beaten").textContent=item.rows.slice(0,4).filter(r=>r[2]>0).length+" / 4"
+    const tbody=by("DataRows")
+    tbody.replaceChildren()
+    item.rows.forEach(([loss,gain,low,high,n],j)=>{
+      const tr=tbody.insertRow(), head=document.createElement("th")
+      head.scope="row"
+      head.textContent=i>=5&&j>=4?w[18][j-4]:w[12][j]
+      tr.appendChild(head)
+      tr.insertCell().textContent=fmt(loss)
+      const delta=tr.insertCell()
+      delta.textContent=signed(gain)
+      if(low>0||high<0)delta.className=low>0?"rtUp":"rtDown"
+      tr.insertCell().textContent=signed(low)+" … "+signed(high)
+      tr.insertCell().textContent=n+" / "+item.n
+    })
+  }
+  by("Sample").addEventListener("change",showHuman)
   function navigate(){
     const tag=location.hash.slice(1)
-    const gain=tag.startsWith("gains-"), path=gain?"gains-":"lab-"
+    const human=tag.startsWith("human-"), gain=tag.startsWith("gains-")
+    const path=human?"human-":gain?"gains-":"lab-"
     const lang=languageNames.find(name=>path+name===tag)
     const wasOpen=!root.hidden
     if(!lang&&!wasOpen)return
@@ -2015,13 +2100,15 @@ function repeatSource(n, reverse, recovery) {
     }
     current=lang
     const words=dict[lang], g=gainWords[lang]
-    const switched=by("GainView").hidden===gain
+    const switched=by("GainView").hidden===gain||by("HumanView").hidden===human
+    by("HumanView").hidden=!human
+    by("HumanLink").textContent=humanWords[lang][0]
     by("GainView").hidden=!gain
-    by("Checks").hidden=gain
-    root.setAttribute("aria-labelledby",gain?"rtGainTitle":"rtTitle")
+    by("Checks").hidden=gain||human
+    root.setAttribute("aria-labelledby",human?"rtHumanTitle":gain?"rtGainTitle":"rtTitle")
     for(const el of root.querySelectorAll("[data-g]"))el.textContent=g[Number(el.dataset.g)]
     for(const [j,o] of Array.from(by("World").options).entries())o.textContent=g[5][j]
-    for(const [name,prefix] of [["GainLink","gains-"],["LabLink","lab-"]]){
+    for(const [name,prefix] of [["HumanLink","human-"],["GainLink","gains-"],["LabLink","lab-"]]){
       by(name).href="#"+prefix+lang
       if(path===prefix)by(name).setAttribute("aria-current","page")
       else by(name).removeAttribute("aria-current")
@@ -2033,12 +2120,13 @@ function repeatSource(n, reverse, recovery) {
       if(anchor.lang===lang)anchor.setAttribute("aria-current","page")
       else anchor.removeAttribute("aria-current")
     }
-    document.title=(gain?g[2]:words[3])+" · DMPM"
-    if(gain)showGains()
+    document.title=(human?humanWords[lang][1]:gain?g[2]:words[3])+" · DMPM"
+    if(human)showHuman()
+    else if(gain)showGains()
     else renderTable()
     if(!wasOpen||switched){
       window.scrollTo(0,0)
-      by(gain?"GainTitle":"Title").focus({preventScroll:true})
+      by(human?"HumanTitle":gain?"GainTitle":"Title").focus({preventScroll:true})
     }
   }
   by("Reset").addEventListener("click",()=>{
