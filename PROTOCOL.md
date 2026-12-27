@@ -3228,6 +3228,67 @@ for r in (.60, .75, .90):
     print("p=.7", min(loss, key=loss.get), loss["blend_fifo"] - loss["blend_signed_fifo"])
 ```
 
+<a id="tradeoffs-tail"></a>
+
+#### 为什么平均获益还不够
+
+一个两槽任务可以检验低频高损信息是否应受保护。下面是独立复算的合成反例，风险单位与前面预测概率的 Brier 损失不同。前四次依次做 C、D、C、D。末次在 A、B、C、D 中抽一种，权重为 1、31、3、93，总计 128。每类的正确方向固定。起初已知 A、B 的正确方向，各占一槽。每次作答前收到正确率 .75 的建议。作答后才有正确率 .90 的反馈。各次建议和反馈在给定真值后独立。普通错误损失 1，末次 A 出错损失 64，每次锁定、解锁、写入或改权收费 .02。
+
+* **保护 A**。锁住 A，将第一次 D 的反馈写入另一个槽，末次抽取前解锁。遇到 D 可用这条记录，遇到 C、B 只用建议。三次操作。
+* **更新最近两类**。C 和 D 的首次反馈依次替换 A 和 B。再遇同类时先依第一次反馈作答。看到第二次反馈后，两次一致就增信，末次按记录作答。冲突就降到建议以下，末次听建议。遇到 A、B 只能听建议。四次操作。
+* **跳过不改变选择的强化**。与第二种行为相同。两次反馈一致时，原置信度本就高于建议，省去该次写入。冲突时仍降权。
+
+| 策略 | 平均含费损失 | 最差 1% 的平均含费损失 |
+| --- | ---: | ---: |
+| 保护 A | 1.049063 | 4.183901 |
+| 更新最近两类 | 1.006797 | 15.542061 |
+| 跳过无效强化 | .973997 | 15.529874 |
+
+末次 A 出错的概率由 0 升至 `1/128 × 1/4 = 1/512`。因此第二种相对第一种的平均收益是 `.042265625 − (L−64)/512`，L 是末次 A 错误的损失。保持行为不变，L 超过 85.64 时连平均收益也消失。即使 L=64 使平均受益，若预先要求最差 1% 的均值最多比保护策略高 .10，第二、三种都不合格。建议预设平均收益下限和罕见失误损失上限，任一不合格就保留保护方案或转人工复核。
+
+这里同时变化了保留对象与读写策略，不能单独归功于遗忘。少写一次是否安全，还要检查以后会不会读取置信度、是否需要再学习或追溯证据。这个例子只验证到末次决策为止。
+
+**独立复算。** 对称性使正确方向可约去。穷举四次反馈、五次建议及四种末类，共 2048 种组合。最差 1% 按损失从大到小累积概率质量，分位处按需截取，避免把整组并列项都算入尾部。下面仅需 Python 标准库。
+
+```python
+from itertools import product
+from collections import Counter
+from math import prod, isclose
+
+def rare_cost(penalty=64):
+    # 1 = wrong. Independent errors conditional on the correct action.
+    tables = [Counter() for _ in range(3)]
+    for f in product((0, 1), repeat=4):
+        for a in product((0, 1), repeat=5):
+            mass = prod(1 if z else 9 for z in f) * prod(1 if z else 3 for z in a)
+            for j, count in enumerate((1, 31, 3, 93)):
+                fixed_last = (0, a[4], a[4], f[1])[j]
+                fixed = a[0] + a[1] + a[2] + f[1] + fixed_last
+                last = a[4] if j < 2 or f[j-2] != f[j] else f[j]
+                recent = a[0] + a[1] + f[0] + f[1] + last*(penalty if j == 0 else 1)
+                ops = 2 + (f[0] != f[2]) + (f[1] != f[3])
+                for tab, cost in zip(tables, (100*fixed+6, 100*recent+8, 100*recent+2*ops)):
+                    tab[cost] += mass * count
+    for tab in tables:
+        den = sum(tab.values())
+        assert den == 128 * 10**4 * 4**5
+        top = left = den // 100
+        tail = 0
+        for cost in sorted(tab, reverse=True):
+            n = min(left, tab[cost])
+            tail += cost*n
+            left -= n
+        assert left == 0
+        yield sum(k*v for k,v in tab.items())/(100*den), tail/(100*top)
+
+protected, recent, cheaper = rare_cost()
+assert isclose(protected[0]-recent[0], .042265625)
+assert isclose(recent[1]-protected[1], 11.3581591796875)
+assert cheaper[0] < recent[0] < protected[0] and protected[1] < cheaper[1]
+assert list(rare_cost(86))[1][0] > protected[0]
+print(protected, recent, cheaper)
+```
+
 <a id="routing"></a>
 
 ### 旧记忆应该暂时停用多久，第二次核查该交给谁
