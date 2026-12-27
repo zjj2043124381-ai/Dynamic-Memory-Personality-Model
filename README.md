@@ -2,7 +2,7 @@
 
 [简体中文](#quick-zh-hans) · [繁體中文](#quick-zh-hant) · [English](#quick-en) · [日本語](#quick-ja) · [Español](#quick-es)
 
-[打开遗忘与协作实验](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-zh-Hans) · [完整实验室](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/) · [研究方案](PROTOCOL.md)
+[遗忘与动态更新的收益](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#gains-zh-Hans) · [两次核查实验](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-zh-Hans) · [完整实验室](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/) · [研究方案](PROTOCOL.md)
 
 <a id="quick-zh-hans"></a>
 
@@ -13,6 +13,8 @@
 **记忆也可能影响人接下来愿意读什么、先追问什么、看完信多少。** [试着改变阅读成本和正文可靠率](index.html#information)。 [信息选择实验](PROTOCOL.md#information)将这三步与旧迹写回分开。合成例中，读到相同证据后，两种模型的即时判断相同，一周后的追问概率却差 3.71 个百分点。对真实采样行为，28 人的先前按键非常有用。给强习惯对照再加完整的动态记忆，时间外损失从 0.129471 变为 0.129634，只有 7 人改善。另一个[同观测反例](PROTOCOL.md#information)显示，初选错误后，更多查看初选侧的试次有高出 20.48 个百分点的坚持率，但仅凭同一张表，观看方向的真实作用也可能为零。
 
 [单一估值能解释三种回答吗？](PROTOCOL.md#information) 两个合成反例给出相反的警示。把选择性作答改成允许缺失的全体分析，原本 0.20 的最小冲突半径可以降到零。两个各自符合单一排序的人合在一起，平均表反而需要放宽 0.125 才能兼容。检验人格假设时要保留每个人的记录与所有未回答的机会。
+
+**收益要归给哪种机制？** 在[九步合成实验](PROTOCOL.md#tradeoffs)中，行动有 75% 的概率符合规则。规则反转且不回来时，后六步的平均 Brier 损失从 0.308570 降到 0.269520，只需额外淘汰最早的记录，保留最近三条。再加原动态写回，损失反而回升到 0.271978。若旧规律恢复，单独淘汰也会有害。把可靠率调到 90%，试试[方向更新何时回本](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#gains-zh-Hans)。按相同容量、相同反馈和相同情境计数比较，才能判断额外更新是否值得。
 
 **什么时候值得忘记？** [三个情境实验](PROTOCOL.md#forgetting)中，外观回到原情境并不能保证规则也回来了。第一步读出同为 0.808259 的两个系统，接触同一个新事件后，对目标旧迹的强度却分别变成 0.911458 和 0.483750。换成真实选择数据，按反馈是否变号来削弱历史，还没有稳定胜过保留相同总权重的对照。
 
@@ -117,6 +119,7 @@ python -B -m dmpm.plasticity
 python -B -m dmpm.information
 python -B -m dmpm.forgetting
 python -B -m dmpm.coordination
+python -B -m dmpm.tradeoffs
 python -B -X utf8 -m dmpm.routing --lang zh-Hans --stay 3/4
 python -B -m dmpm.plasticity --factorial
 python -B -m dmpm.plasticity --transfer
@@ -220,7 +223,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **仍待复核的两项比较。** 反馈实验的额外贪心基线还缺选取探针、读出时间和同分处理的完整规则。近似算法还缺分桶合并与提前停止的成本明细。这两项不进入精确上下界的计算。跨材料的线索干预还需分别报告全体与条件分母，并在锁定的未见材料上核验误报与检出能力。不能以某个参数点出现显著差异替代整个范围的保证。
 
-**本轮复核。** 2026-12-27，Python 3.12.15 完整环境通过 655 项测试，含命令行与临时目录测试。Python 3.14.9 标准库模式通过 346 项，另 309 项因可选依赖跳过。五种语言界面均在 390 和 1250 像素宽度验证，网页与 Python 独立算法的 672 行对照无策略分歧。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
+**本轮复核。** 2026-12-27，Python 3.12.15 完整环境通过 666 项测试，含命令行与临时目录测试。Python 3.14.9 标准库模式通过 357 项，另 309 项因可选依赖跳过。五种语言界面均在 390 和 1250 像素宽度验证，两次核查实验的网页与 Python 算法对照 672 行，无策略分歧。新收益面板读取程序穷举的各格期望，在浏览器内计算费用与净收益。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
 
 **此前复核。** 2026-12-26 在 Python 3.12.15、NumPy 2.5.4、SciPy 1.18.1、openpyxl 3.1.5 环境通过 631 项测试。Python 3.14.9 用 `python -B -S -m unittest discover -s tests` 通过 327 项，另 304 项因可选依赖跳过。合成反例、公开观测和未能复现的比较分开记录。数据出处、运行命令及未通过的假设见[实验方案](PROTOCOL.md)。
 
@@ -228,7 +231,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 ## English
 
-[Open the interactive experiment](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-en) · [Model](dmpm/routing.py) · [Tests](tests/test_routing.py) · [Full protocol in Chinese](PROTOCOL.md#routing)
+[Open the interactive experiment](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-en) · [Forgetting and updating](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#gains-en) · [Model](dmpm/routing.py) · [Tests](tests/test_routing.py) · [Full protocol in Chinese](PROTOCOL.md#routing)
 
 **Does a memory change, or does the system change how it uses that memory?** DMPM separates a past event, its persistent influence, and its accessibility at a particular moment. Identical forecasts can arise from different internal histories. The project tests predictions on future observations and keeps synthetic examples separate from data about people.
 
@@ -246,7 +249,7 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## 繁體中文
 
-[開啟互動實驗](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-zh-Hant) · [程式](dmpm/routing.py) · [測試](tests/test_routing.py) · [完整研究方案（簡體中文）](PROTOCOL.md#routing)
+[開啟互動實驗](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-zh-Hant) · [遺忘與動態更新的收益](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#gains-zh-Hant) · [程式](dmpm/routing.py) · [測試](tests/test_routing.py) · [完整研究方案（簡體中文）](PROTOCOL.md#routing)
 
 **記憶改變了，還是使用記憶的方式改變了？** DMPM 將事件、持續影響力及當下能否取用分開。不同的內部機制可以給出相同預測。研究以後續行為檢驗假說，模擬結果和真人觀察分開報告。
 
@@ -264,7 +267,7 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## 日本語
 
-[実験を開く](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-ja) · [モデル](dmpm/routing.py) · [テスト](tests/test_routing.py) · [研究計画の全文（中国語）](PROTOCOL.md#routing)
+[実験を開く](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-ja) · [忘却と更新の効果](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#gains-ja) · [モデル](dmpm/routing.py) · [テスト](tests/test_routing.py) · [研究計画の全文（中国語）](PROTOCOL.md#routing)
 
 **記憶が変わったのか、記憶の使い方が変わったのか。** DMPM は過去の出来事、持続的な影響、その時点での取り出しやすさを区別します。異なる仕組みでも同じ予測が得られます。将来の行動で仮説を検証し、シミュレーションと人の観測結果を分けて報告します。
 
@@ -282,7 +285,7 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## Español
 
-[Abrir el experimento](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-es) · [Modelo](dmpm/routing.py) · [Pruebas](tests/test_routing.py) · [Protocolo completo en chino](PROTOCOL.md#routing)
+[Abrir el experimento](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-es) · [Beneficios y costes del olvido](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#gains-es) · [Modelo](dmpm/routing.py) · [Pruebas](tests/test_routing.py) · [Protocolo completo en chino](PROTOCOL.md#routing)
 
 **¿Cambia el recuerdo o cambia la forma de usarlo?** DMPM distingue el acontecimiento, su influencia persistente y la facilidad de recuperarlo en un momento concreto. Mecanismos distintos pueden dar el mismo pronóstico. El proyecto contrasta las predicciones con observaciones posteriores y distingue las simulaciones de los datos de personas.
 

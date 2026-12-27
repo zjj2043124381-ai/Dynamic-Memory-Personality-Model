@@ -279,14 +279,14 @@ html { scroll-padding-top:12px }
 .rtLinks a{text-decoration:none;border-bottom:2px solid transparent}
 .rtLinks a[aria-current]{border-color:var(--warm);color:var(--ink);font-weight:700}
 #routeView .rtGrid{display:grid;grid-template-columns:minmax(230px,30%) minmax(0,1fr);gap:26px;margin:30px 0}
-#routePanel{padding:22px;background:#153d40;color:#fff;border-radius:16px}
-#routePanel label{display:block;font-weight:600;font-size:.95rem}
-#routePanel select,#routePanel input{width:100%;margin:9px 0 20px;font:inherit;accent-color:#f4b689}
-#routePanel select{border:0;border-radius:6px;padding:9px;background:#fff;color:var(--ink)}
-#routePanel output{color:#ffcd9e}
-#routePanel button{font-size:.94rem;text-decoration:underline;text-underline-offset:4px}
+.rtSettings{padding:22px;background:#153d40;color:#fff;border-radius:16px}
+.rtSettings label{display:block;font-weight:600;font-size:.95rem}
+.rtSettings select,.rtSettings input{width:100%;margin:9px 0 20px;font:inherit;accent-color:#f4b689}
+.rtSettings select{border:0;border-radius:6px;padding:9px;background:#fff;color:var(--ink)}
+.rtSettings output{color:#ffcd9e}
+.rtSettings button{font-size:.94rem;text-decoration:underline;text-underline-offset:4px}
 #routeView :focus-visible{outline:3px solid #dd8742;outline-offset:4px}
-#routePanel input{height:24px}
+.rtSettings input{height:24px}
 .rtNumbers,.rtNotes{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .rtNumbers>div{padding:12px 18px;color:var(--ink);background:var(--tint);border-radius:13px;font-size:.92rem}
 .rtNumbers strong{display:block;font-size:clamp(24px,3vw,35px);font-weight:650;color:var(--cool)}
@@ -303,10 +303,10 @@ html { scroll-padding-top:12px }
 #routeView code{display:block;background:#fff;border-radius:10px;padding:12px;margin:8px 0 15px;font-size:.9rem}
 @media(max-width:850px){
   #routeView .rtGrid{grid-template-columns:minmax(0,1fr)}
-  #routePanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
+  .rtSettings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
 }
 @media(max-width:640px){
-  #routeView .rtNotes,#routePanel{grid-template-columns:minmax(0,1fr)}
+  #routeView .rtNotes,.rtSettings{grid-template-columns:minmax(0,1fr)}
   .rtNumbers{gap:8px}.rtNumbers>div{padding:12px 10px;font-size:.84rem}
   #routeView table,#routeView tbody{display:block}
   #routeView thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
@@ -317,6 +317,13 @@ html { scroll-padding-top:12px }
 }
 
 #routeView #rtTitle:focus{outline:none}
+#rtGainTitle:focus{outline:none}
+#rtTabs{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:18px}
+#rtTabs a{font-weight:650;padding:6px 12px;text-decoration:none;border-radius:6px}
+#rtTabs a[aria-current]{background:var(--ink);color:white}
+#rtGainView .rtNotes{margin-bottom:24px}
+#rtGainView :is(td,th){font-size:clamp(.8rem,1.2vw,.93rem)}
+#rtGainRows tr:nth-child(6){background:#e7f2ed}
 </style>
 </head>
 <body>
@@ -337,7 +344,7 @@ html { scroll-padding-top:12px }
     <div class="kicker">DYNAMIC MEMORY · 记忆与预测</div>
     <h1>记忆会怎样改变下一次选择？</h1>
     <p>调整时间、提醒和记忆结构，观察同一段经历如何给出不同预测。下方可切换公开实验的计分条件，检验这些预测有多少依据。</p>
-    <div class="studyNav" role="navigation" aria-label="遗忘与协作实验语言"><b>遗忘与协作 · Lab</b> <a lang="zh-Hans" hreflang="zh-Hans" href="#lab-zh-Hans">简体中文</a> <a lang="zh-Hant" hreflang="zh-Hant" href="#lab-zh-Hant">繁體中文</a> <a lang="en" hreflang="en" href="#lab-en">English</a> <a lang="ja" hreflang="ja" href="#lab-ja">日本語</a> <a lang="es" hreflang="es" href="#lab-es">Español</a></div>
+    <div class="studyNav" role="navigation" aria-label="遗忘与协作实验语言"><b>遗忘与协作 · Lab</b> <a href="#gains-zh-Hans">收益与代价</a> <a lang="zh-Hans" hreflang="zh-Hans" href="#lab-zh-Hans">简体中文</a> <a lang="zh-Hant" hreflang="zh-Hant" href="#lab-zh-Hant">繁體中文</a> <a lang="en" hreflang="en" href="#lab-en">English</a> <a lang="ja" hreflang="ja" href="#lab-ja">日本語</a> <a lang="es" hreflang="es" href="#lab-es">Español</a></div>
     <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#updates">新事与旧迹 ↓</a><a href="#recovery">弱记忆恢复 ↓</a><a href="#information">选读与采纳 ↓</a><a href="#feedback">指定与自主 ↓</a><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a><a href="#validity">人格测量 ↓</a></div>
   </div>
   <section id="updates" aria-labelledby="updateTitle">
@@ -1551,11 +1558,55 @@ function repeatSource(n, reverse, recovery) {
     <a href="#updates" data-rt="1"></a>
     <div id="rtLanguages" class="rtLinks" role="navigation"><a lang="zh-Hans" hreflang="zh-Hans" href="#lab-zh-Hans">简体中文</a> <a lang="zh-Hant" hreflang="zh-Hant" href="#lab-zh-Hant">繁體中文</a> <a lang="en" hreflang="en" href="#lab-en">English</a> <a lang="ja" hreflang="ja" href="#lab-ja">日本語</a> <a lang="es" hreflang="es" href="#lab-es">Español</a></div>
   </div>
+  <div id="rtTabs">
+    <a id="rtGainLink" data-g="0"></a>
+    <a id="rtLabLink" data-g="1"></a>
+  </div>
+  <div id="rtGainView" hidden>
+    <div class="kicker" data-rt="2"></div>
+    <h1 id="rtGainTitle" tabindex="-1" data-g="2"></h1>
+    <p data-g="3"></p>
+    <div class="rtGrid">
+      <div class="rtSettings">
+        <label><span data-g="4"></span><select id="rtWorld">
+          <option value="0"></option><option value="1" selected></option><option value="2"></option>
+        </select></label>
+        <label><span data-g="6"></span><select id="rtAcc">
+          <option value="0">60%</option><option value="1" selected>75%</option><option value="2">90%</option>
+        </select></label>
+        <label><span class="rtLine"><span data-g="7"></span><output for="rtScan"></output></span>
+          <input type="range" id="rtScan" min="0" max="100" step="1" value="0"></label>
+        <label><span class="rtLine"><span data-g="8"></span><output for="rtWrite"></output></span>
+          <input type="range" id="rtWrite" min="0" max="100" step="1" value="0"></label>
+        <button type="button" id="rtGainReset" data-rt="11"></button>
+      </div>
+      <div>
+        <div class="rtNumbers" aria-live="polite" aria-atomic="true">
+          <div><span data-g="9"></span><strong id="rtDropGain"></strong></div>
+          <div><span data-g="10"></span><strong id="rtUpdateGain"></strong></div>
+        </div>
+        <p class="rtSmall" data-g="11"></p>
+        <table aria-describedby="rtGainLegend">
+          <thead><tr><th scope="col" data-g="12"></th><th scope="col" data-g="13"></th><th scope="col" data-g="14"></th><th scope="col" data-g="15"></th><th scope="col" data-g="16"></th></tr></thead>
+          <tbody id="rtGainRows"></tbody>
+        </table>
+        <p id="rtGainLegend" class="rtSmall" data-rt="31"></p>
+      </div>
+    </div>
+    <div class="rtNotes">
+      <div><h2 data-g="18"></h2><p data-g="19"></p></div>
+      <div><h2 data-g="20"></h2><p data-g="21"></p></div>
+    </div>
+    <h2 data-rt="28"></h2>
+    <code dir="ltr">python -B -m dmpm.tradeoffs</code>
+    <a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#tradeoffs" data-g="22"></a>
+  </div>
+  <div id="rtChecks">
   <div class="kicker" data-rt="2"></div>
   <h1 id="rtTitle" tabindex="-1" data-rt="3"></h1>
   <p data-rt="4"></p>
   <div class="rtGrid">
-    <div id="routePanel">
+    <div id="routePanel" class="rtSettings">
       <label><span class="rtLine"><span data-rt="5"></span><output for="rtStay"></output></span>
         <input type="range" id="rtStay" min="0" max="100" value="75"></label>
       <label><span data-rt="6"></span>
@@ -1587,6 +1638,7 @@ function repeatSource(n, reverse, recovery) {
   <h2 data-rt="28"></h2>
   <code id="rtCode" dir="ltr"></code>
   <a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#routing" data-rt="29"></a>
+  </div>
 </div>
 <script>
 ;(function(){
@@ -1902,9 +1954,53 @@ function repeatSource(n, reverse, recovery) {
     by("Code").textContent="python -B -X utf8 -m dmpm.routing --lang "+current+
       " --stay "+q+" --coupling "+rho+" --cost "+fee+(same?" --same-source":"")
   }
+  // Generated from the nine primary rows of python -B -m dmpm.tradeoffs.
+  // Columns per policy are post Brier, all Brier, scans, eligible, retained writes.
+  const scores=[[[0.2845808275596265,0.2868964388458995,36,0,0],[0.29159587540612836,0.2915731374102341,21,0,0],[0.2866996449398606,0.2885070683490678,36,28,28],[0.29254443242111167,0.2924035933365685,21,18,13],[0.310724506562716,0.3055185459756027,36,28,28],[0.30708171973652004,0.30309002142480534,21,18,13],[0.3063529123911295,0.3024475325684915,21,18,13]],[[0.2994868610287157,0.296833794491959,36,0,0],[0.2981170791570316,0.2959206065775029,21,0,0],[0.30441722378092695,0.3003187875764454,36,28,28],[0.29944219512117026,0.2970021018032743,21,18,13],[0.32190072663263347,0.31296935935554765,36,28,28],[0.3133778764608879,0.3072874592410506,21,18,13],[0.3128317774255252,0.3067667759247553,21,18,13]],[[0.29518471813139563,0.29396569922707894,36,0,0],[0.30463828290793493,0.3002680757447718,21,0,0],[0.29769551548052475,0.29583764870951057,36,28,28],[0.30633995782122897,0.3016006102699801,21,18,13],[0.32393628702892474,0.31432639961974185,36,28,28],[0.3196740331852558,0.3114848970572959,21,18,13],[0.31931064245992097,0.3110860192810192,21,18,13]],[[0.2179990145534267,0.22889480883397376,36,0,0],[0.2293969574057456,0.23649343740218637,21,0,0],[0.21903197396414611,0.22970663603576538,36,28,28],[0.2295334796424637,0.2367076398213104,21,18,13],[0.23299035658744158,0.23976147438800727,36,28,28],[0.2400605385134639,0.24447492900535547,21,18,13],[0.2387874167386257,0.2435082695174256,21,18,13]],[[0.30857003899829405,0.2892754917972187,36,0,0],[0.26952034731480484,0.2632423640082259,21,0,0],[0.3274433520537415,0.30198088809549556,36,28,28],[0.2719781527941623,0.26500408858910945,21,18,13],[0.2971772418985858,0.2825527312621034,36,28,28],[0.27858272004550283,0.27015638336004805,21,18,13],[0.2783075374681195,0.26985501667042144,21,18,13]],[[0.28156725348777556,0.27127363479020633,36,0,0],[0.3096437372238642,0.28999129061426543,21,0,0],[0.28511149653728124,0.2737596510845221,36,28,28],[0.31442282594586096,0.29330053735690853,21,18,13],[0.31057428749285726,0.2914840949916177,36,28,28],[0.31710490157754173,0.29583783771474065,21,18,13],[0.3178276581976133,0.29620176382341734,21,18,13]],[[0.10463041231153698,0.12803305342014687,36,0,0],[0.11798182273816432,0.13693399370456508,21,0,0],[0.1039905018625753,0.12759053964185052,36,28,28],[0.11683820894890645,0.1361556776994046,21,18,13],[0.10676800728297225,0.129735246634595,36,28,28],[0.12053451244426687,0.13891291674212472,21,18,13],[0.11941252751166691,0.13811889707914485,21,18,13]],[[0.32478025221680235,0.2747996133569905,36,0,0],[0.21768284890330078,0.20340134448132272,21,0,0],[0.37112540218020573,0.3056804731869375,36,28,28],[0.22232897763171874,0.20648285682127943,21,18,13],[0.2456751990506767,0.22234004114639794,36,28,28],[0.21521174987651237,0.2020310750302884,21,18,13],[0.2159591352539203,0.20248330224064712,21,18,13]],[[0.2551771528671783,0.22839754712390775,36,0,0],[0.3173838750684373,0.26986869525808044,21,0,0],[0.26128372792134597,0.2324526903476976,36,28,28],[0.327819746314531,0.2768100359431543,21,18,13],[0.28360750273612473,0.2476282436033633,36,28,28],[0.30988898730875797,0.2651492333184521,21,18,13],[0.31250574299617373,0.26684770740214936,21,18,13]]]
+  const gainWords={"zh-Hans":["遗忘与更新","两次核查","什么情况下，忘掉旧事反而划算？","每次先预测，再看到行动。线索依次为 AAA、BBB、AAA。试着只改变规则是否回归，区分丢弃旧记录和改写旧权重的贡献。","规则变化",["保持不变","反转后不回来","反转后恢复"],"行动符合规则的概率","扫描一条的费用","检查或改写一次的费用","仅遗忘的净收益","已有遗忘后，方向更新的新增净收益","正值表示新策略省下损失，负值表示它增加了代价。两项都计入全部九步。","记忆策略","后六步误差","九步误差","总费用 ÷ 9","含费损失",["只追加","只留最近三条","原动态更新","原更新＋留三条","方向更新","方向更新＋留三条","固定关联门＋方向更新＋留三条"],"怎样读这张表","误差是平均 Brier 损失，越低越好。原规则根据激活程度改权。方向更新让相关旧证据在一致时加强、冲突时减弱。固定关联门取消过往强度对关联的调节。","代价算了什么","九步扫描 36 或 21 条。原动态全量检查旧记录 28 次，限三条时为 18 次。费用按检查次数及实际保留的改写次数收取。没有给内存、并发和延迟定价。数值来自程序对合成历史的穷举。","复现实验与强基线（中文）"],"zh-Hant":["遺忘與更新","兩次查核","什麼時候忘掉舊事比較划算？","每次先預測，再看到行動。線索依序為 AAA、BBB、AAA。試著只改變規則是否恢復，分辨捨棄舊紀錄與改寫舊權重的貢獻。","規則變化",["維持不變","反轉後不恢復","反轉後恢復"],"行動符合規則的機率","掃描一條的費用","檢查或改寫一次的費用","只靠遺忘的淨收益","已有遺忘後，方向更新的額外淨收益","正值表示新策略減少損失，負值表示代價更高。兩項都涵蓋全部九步。","記憶策略","後六步誤差","九步誤差","總費用 ÷ 9","含費損失",["只追加","只留最近三條","原動態更新","原更新＋留三條","方向更新","方向更新＋留三條","固定關聯門＋方向更新＋留三條"],"如何讀表","誤差是平均 Brier 損失，越低越好。原規則依活化程度改權。方向更新讓相關舊證據在一致時加強、衝突時減弱。固定關聯門取消過去強度對關聯的調節。","費用涵蓋什麼","九步掃描 36 或 21 條。動態更新檢查 28 次，限三條時為 18 次。另按實際保留的改寫次數計價。未計記憶體、並行與延遲。數值來自程式窮舉的模擬歷史。","重現實驗與強基準（簡體中文）"],"en":["Forgetting and updating","Two checks","When does forgetting pay off?","Predict each action before seeing it. The cues follow AAA, BBB, AAA. Change whether the old rule returns and separate the effect of dropping records from that of rewriting their weights.","Rule",["Stable","Reversal persists","Original rule returns"],"Probability an action follows the rule","Price per record scanned","Price per check or rewrite","Net gain from eviction alone","Extra net gain from signed updates after eviction","Positive values mean lower loss. Negative values mean harm. Both gains cover all nine steps.","Memory policy","Last six","All nine","Fees ÷ 9","Loss with fees",["Append only","Keep last three","Original update","Original + last three","Signed update","Signed + last three","Fixed gate + signed + last three"],"How to read the table","The errors are mean Brier scores. Lower is better. The original update follows activation. Signed updates strengthen related evidence on agreement and weaken it on conflict. A fixed gate removes past strengths from the association calculation.","What is priced","Nine steps scan 36 or 21 records. Updating checks 28 or 18 older records. Retained changes cost extra. Memory, concurrency and latency are unpriced. The figures enumerate synthetic histories.","Reproduction and strong baselines (Chinese)"],"ja":["忘却と更新","2回の確認","忘れることが役に立つのはいつ？","行動を見る前に次の行動を予測します。手掛かりは AAA、BBB、AAA の順です。元の規則が戻るかどうかを変え、古い記録の削除と重みの更新を別々に比較します。","規則の変化",["一定","反転したまま","反転後に元に戻る"],"行動が規則に従う確率","1件の走査費用","確認または更新の単価","古い記録を除く純利益","直近3件での方向別更新の追加利益","正なら損失が減り、負なら増えます。いずれも全9回の結果です。","記憶の扱い","後半6回","全9回","費用 ÷ 9","総損失",["追加のみ","直近3件","元の更新","元の更新＋直近3件","方向別更新","方向別更新＋直近3件","固定ゲート＋方向別更新＋直近3件"],"表の読み方","誤差は平均ブライアスコアで、小さいほど良好です。元の規則は活性度で重みを更新します。方向別更新は一致した関連証拠を強め、矛盾した証拠を弱めます。固定ゲートは関連度の計算から過去の強度を除きます。","費用の内訳","9回の走査対象は36件または21件、更新前の確認は28件または18件です。保存する変更にも費用を加えます。メモリ、並列処理、遅延は対象外です。合成履歴を列挙した結果です。","再現手順と比較対象（中国語）"],"es":["Olvido y actualización","Dos consultas","¿Cuándo compensa olvidar?","Predice cada acción antes de observarla. Las pistas siguen el orden AAA, BBB, AAA. Cambia el retorno de la regla original para distinguir el efecto de descartar datos del de ajustar sus pesos.","Regla",["Estable","Se invierte y no vuelve","Vuelve la regla original"],"Probabilidad de seguir la regla","Precio por registro leído","Precio por revisión o cambio","Ganancia neta de descartar","Ganancia adicional de ajustar según el signo al descartar","Un valor positivo reduce la pérdida. Un valor negativo la aumenta. Ambas comparaciones abarcan nueve pasos.","Memoria","Últimos seis","Nueve pasos","Costes ÷ 9","Pérdida total",["Solo añadir","Últimos tres","Ajuste original","Original + tres","Según el signo","Signo + tres","Umbral fijo + signo + tres"],"Cómo leer la tabla","Los errores son puntuaciones medias de Brier. Menos es mejor. La regla original usa la activación. El ajuste por signo refuerza las pruebas afines que concuerdan y atenúa las contradictorias. El umbral fijo excluye los pesos previos del cálculo de afinidad.","Qué se cobra","En nueve pasos se leen 36 o 21 registros. Se revisan 28 o 18 al actualizar y se cobran los cambios conservados. No se valoran la memoria, el paralelismo ni la demora. Los resultados provienen de historias sintéticas enumeradas.","Reproducción y referencias (chino)"]}
+  function showGains(){
+    const words=gainWords[current]
+    const scan=by("Scan").value/10000, write=by("Write").value/10000
+    const index=3*Number(by("Acc").value)+Number(by("World").value)
+    const fmt=(n,d=6)=>n.toLocaleString(current,{minimumFractionDigits:d,maximumFractionDigits:d})
+    const total=[]
+    root.querySelector('output[for="rtScan"]').textContent=fmt(scan,4)
+    root.querySelector('output[for="rtWrite"]').textContent=fmt(write,4)
+    by("GainRows").replaceChildren(...scores[index].map(([post,all,n,t,r],i)=>{
+      const fee=(n*scan+(t+r)*write)/9, risk=all+fee
+      total.push(risk)
+      const tr=document.createElement("tr"), th=document.createElement("th")
+      th.scope="row"
+      th.textContent=words[17][i]
+      tr.append(th)
+      for(const [j,val] of [post,all,fee,risk].entries()){
+        const td=document.createElement("td"), span=document.createElement("span")
+        td.dataset.key=words[13+j]
+        span.textContent=fmt(val)
+        if(j===3){
+          span.className="rtLoss"
+          span.style.setProperty("--fill",Math.min(100,risk*200)+"%")
+        }
+        td.append(span)
+        tr.append(td)
+      }
+      return tr
+    }))
+    for(const [name,gain] of [["DropGain",total[0]-total[1]],["UpdateGain",total[1]-total[5]]]){
+      by(name).textContent=(gain>.0000005?"+":"")+fmt(Math.abs(gain)<.0000005?0:gain)
+      by(name).style.color=gain<0?"#9a3921":"var(--cool)"
+    }
+  }
+  for(const name of ["World","Acc","Scan","Write"])by(name).addEventListener("input",showGains)
+  by("GainReset").addEventListener("click",()=>{
+    by("World").value=by("Acc").value="1"
+    by("Scan").value=by("Write").value="0"
+    showGains()
+  })
   function navigate(){
     const tag=location.hash.slice(1)
-    const lang=languageNames.find(name=>"lab-"+name===tag)
+    const gain=tag.startsWith("gains-"), path=gain?"gains-":"lab-"
+    const lang=languageNames.find(name=>path+name===tag)
     const wasOpen=!root.hidden
     if(!lang&&!wasOpen)return
     root.hidden=!lang
@@ -1918,16 +2014,32 @@ function repeatSource(n, reverse, recovery) {
       return
     }
     current=lang
-    const words=dict[lang]
+    const words=dict[lang], g=gainWords[lang]
+    const switched=by("GainView").hidden===gain
+    by("GainView").hidden=!gain
+    by("Checks").hidden=gain
+    root.setAttribute("aria-labelledby",gain?"rtGainTitle":"rtTitle")
+    for(const el of root.querySelectorAll("[data-g]"))el.textContent=g[Number(el.dataset.g)]
+    for(const [j,o] of Array.from(by("World").options).entries())o.textContent=g[5][j]
+    for(const [name,prefix] of [["GainLink","gains-"],["LabLink","lab-"]]){
+      by(name).href="#"+prefix+lang
+      if(path===prefix)by(name).setAttribute("aria-current","page")
+      else by(name).removeAttribute("aria-current")
+    }
     for(const el of root.querySelectorAll("[data-rt]"))el.textContent=words[+el.dataset.rt]
     by("Languages").setAttribute("aria-label",words[30])
     for(const anchor of by("Languages").querySelectorAll("a")){
+      anchor.href="#"+path+anchor.lang
       if(anchor.lang===lang)anchor.setAttribute("aria-current","page")
       else anchor.removeAttribute("aria-current")
     }
-    document.title=words[3]+" · DMPM"
-    renderTable()
-    if(!wasOpen){window.scrollTo(0,0);by("Title").focus({preventScroll:true})}
+    document.title=(gain?g[2]:words[3])+" · DMPM"
+    if(gain)showGains()
+    else renderTable()
+    if(!wasOpen||switched){
+      window.scrollTo(0,0)
+      by(gain?"GainTitle":"Title").focus({preventScroll:true})
+    }
   }
   by("Reset").addEventListener("click",()=>{
     for(const name of ["Stay","Noise","Fee"])by(name).value=by(name).defaultValue
