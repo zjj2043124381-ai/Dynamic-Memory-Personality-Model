@@ -145,3 +145,50 @@ class HybridTests(unittest.TestCase):
         self.assertFalse(np.allclose(x["DL"], x["FDL"]))
         self.assertFalse(np.allclose(x["FL"], x["FDL"]))
         self.assertFalse(np.allclose(x["FD"], x["FDL"]))
+
+    def test_pool_uses_previous_evidence_and_resets_between_rows(self):
+        p = np.array([[[.9, .1], [.7, .2], [.4, .5]],
+                      [[.1, .9], [.7, .2], [.4, .5]]])
+        valid = np.ones(p.shape[:2], dtype=bool)
+        loss = h.online_pool(-np.log(p), valid)
+        expected = np.array([.88*.7+.12*.2, .12*.7+.88*.2])
+        np.testing.assert_allclose(np.exp(-loss[:, 0]), .5)
+        np.testing.assert_allclose(np.exp(-loss[:, 1]), expected)
+        p[:, 2] = .999
+        np.testing.assert_allclose(h.online_pool(-np.log(p), valid)[:, :2], loss[:, :2])
+
+    def test_pool_no_share_and_uniform_have_closed_forms(self):
+        p = np.array([[[.6,.3,.4], [.9,.2,.8], [.9,.1,.3]]])
+        valid = np.ones((1,3), dtype=bool)
+        bayes = h.online_pool(-np.log(p), valid, 0.)
+        np.testing.assert_allclose(np.exp(-bayes.sum(1)), p.prod(1).mean(1))
+        uniform = h.online_pool(-np.log(p), valid, 1.)
+        np.testing.assert_allclose(np.exp(-uniform), p.mean(2))
+
+    def test_pool_skips_missing_and_stays_finite(self):
+        loss = np.array([[[2000.,2001.],[np.nan,np.nan],[5.,.3]]])
+        actual = h.online_pool(loss, [[1,0,1]])
+        expected = h.online_pool(loss[:, [0,2]], [[1,1]])
+        self.assertTrue(np.isfinite(actual).all())
+        self.assertEqual(actual[0,1], 0.)
+        np.testing.assert_allclose(actual[:, [0,2]], expected)
+        for share in [-1.,1.1,np.nan]:
+            with self.assertRaises(ValueError):
+                h.online_pool(loss, [[1,0,1]], share)
+        with self.assertRaises(ValueError):
+            h.online_pool(loss, [[1,1,1]])
+        with self.assertRaises(ValueError):
+            h.online_pool(loss, [[1,1]])
+
+    def test_pool_tied_experts_with_unequal_people_and_cutoff(self):
+        starts = np.array([[1,2,3],[1,2,0],[1,2,3]])
+        a = np.ones_like(starts)
+        s = h.rep.Sequences(a, a, starts, np.array([0,0,1]))
+        fits = {k:((0,),np.zeros(1)) for k in h.MODELS}
+        r = h.pool_report([s], fits, 100, cutoff=1, seed=2)
+        self.assertEqual((r["people"],r["trials"]), (2,5))
+        self.assertEqual(len(r["baseline_minus_pool"]),13)
+        self.assertTrue(all(d["improved"] == 0 for d in r["baseline_minus_pool"].values()))
+        np.testing.assert_allclose(list(r["loss"].values()), np.log(2), atol=1e-12)
+        with self.assertRaises(ValueError):
+            h.pool_scores(s, fits, 4)

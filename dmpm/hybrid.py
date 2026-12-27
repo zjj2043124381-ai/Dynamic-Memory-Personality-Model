@@ -542,8 +542,7 @@ def _c4_sequences(states, actions, rewards):
     return rep.Sequences(*(np.asarray(col, dtype=int) for col in zip(*rows)))
 
 
-def c4_transfer(development, raw, draws=4999):
-    """Freeze all task parameters on L2017a, then test C4 once. No C4 fitting."""
+def _read_c4(raw):
     import hashlib
     import io
     if hashlib.sha256(raw).hexdigest() != C4_SHA256:
@@ -551,7 +550,12 @@ def c4_transfer(development, raw, draws=4999):
     from scipy.io import loadmat
     keys = ("sta", "cho", "out")
     d = loadmat(io.BytesIO(raw), squeeze_me=True, variable_names=keys)
-    test = _c4_sequences(*(np.stack(d[k]) for k in keys))
+    return _c4_sequences(*(np.stack(d[k]) for k in keys))
+
+
+def c4_transfer(development, raw, draws=4999):
+    """Freeze all task parameters on L2017a, then test C4 once. No C4 fitting."""
+    test = _read_c4(raw)
     x, y = design(development)
     base, _ = train(development, matrix=(x, y))
     gap_fit, options = train(development, matrix=(_on_demand(development, x, WIDTHS)[0], y))
@@ -583,6 +587,83 @@ def c4_transfer(development, raw, draws=4999):
                     for i,k in enumerate(refs)})
 
 
+CORE = ("Q", "Q_asym", "window", "counts")
+MIX_REFS = (*CORE, "FDL", "core", "uniform", "no_share", "L",
+            "mix_L", "mix_FD", "mix_FL", "mix_DL")
+
+
+def online_pool(loss, valid, share=.05):
+    """One row per history, one column per step, last axis over predictors.
+
+    A predictor's loss is -log(p) for the choice actually observed. Score
+    against the OLD simplex before redistributing weight. Unobserved choices
+    do not advance either the evidence or the forgetting clock.
+    """
+    loss = np.asarray(loss, dtype=float)
+    valid = np.asarray(valid, dtype=bool)
+    if loss.ndim != 3 or loss.shape[:2] != valid.shape or not loss.shape[2]:
+        raise ValueError("expected history, time, predictor dimensions")
+    if not 0 <= share <= 1 or not np.isfinite(loss[valid]).all() or (loss[valid] < 0).any():
+        raise ValueError("invalid redistribution rate or observed loss")
+    n, steps, k = loss.shape
+    mass = np.full((n, k), -np.log(k))
+    out = np.zeros(valid.shape)
+    for t in range(steps):
+        ix = valid[:, t]
+        joint = mass[ix] - loss[ix, t]
+        normalizer = np.logaddexp.reduce(joint, axis=1)
+        out[ix, t] = -normalizer
+        if share == 1:
+            continue
+        posterior = joint - normalizer[:, None]
+        if share:
+            posterior = np.logaddexp(np.log1p(-share)+posterior, np.log(share/k))
+        mass[ix] = posterior
+    return out
+
+
+def pool_scores(seq, fits, cutoff):
+    """Aggregate per participant. Reset mixture weights at each context."""
+    x, y = design(seq)
+    keep = seq.position > cutoff
+    valid = seq.position > 0
+    total = np.bincount(seq.owner, weights=keep.sum(axis=1))
+    if cutoff < 0 or not len(total) or (total == 0).any():
+        raise ValueError("no eligible choices for a participant or bad cutoff")
+    losses = {}
+    for key in (*CORE, "L", "FDL", "FD", "FL", "DL"):
+        cols, beta = fits[key]
+        losses[key] = np.logaddexp(0, (1-2*y)*(x[..., cols] @ beta))
+
+    def ensemble(extra=None, share=.05):
+        keys = CORE if extra is None else (*CORE, extra)
+        return online_pool(np.stack([losses[k] for k in keys], axis=-1), valid, share)
+
+    losses["core"] = ensemble()
+    losses["uniform"] = ensemble("FDL", 1.)
+    losses["no_share"] = ensemble("FDL", 0.)
+    for k in ("FDL", "L", "FD", "FL", "DL"):
+        losses["mix_"+k] = ensemble(k)
+    return {key: np.bincount(seq.owner, weights=(val*keep).sum(axis=1))/total
+            for key, val in losses.items()}
+
+
+def pool_report(samples, fits, draws, *, cutoff, seed):
+    """Equally weight samples and then compare participants within sample."""
+    samples = list(samples)
+    scores = [pool_scores(s, fits, cutoff) for s in samples]
+    paired = [np.column_stack([s[k]-s["mix_FDL"] for k in MIX_REFS]) for s in scores]
+    gain, rad = _paired_radius(paired, draws, seed)
+    return dict(people=sum(map(len, paired)), trials=sum(int((s.position > cutoff).sum())
+                for s in samples), draws=draws, seed=seed,
+                loss={k:float(np.mean([s[k].mean() for s in scores])) for k in scores[0]},
+                baseline_minus_pool={k:dict(gain=float(gain[j]),
+                    simultaneous95=[float(gain[j]-rad), float(gain[j]+rad)],
+                    improved=int(sum((g[:, j]>1e-12).sum() for g in paired)),
+                    per_sample=[float(g[:, j].mean()) for g in paired])
+                    for j,k in enumerate(MIX_REFS)})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, nargs="?", help="four partial-feedback MAT files")
@@ -592,7 +673,23 @@ def main():
                         help="optional full participant bootstrap including selection")
     parser.add_argument("--personal", action="store_true", help="nested validation with calibration")
     parser.add_argument("--c4", type=Path, help="C2020d.mat transfer from L2017a only")
+    parser.add_argument("--pool", action="store_true",
+                        help="exploratory online weighting on three archives or --c4")
     args = parser.parse_args()
+    if args.pool:
+        if not args.directory or args.continuous is not None or args.refit or args.personal:
+            parser.error("--pool requires a MAT directory, with optional --c4 and --bootstrap")
+        def read(name):
+            return rep.read_file(name, (args.directory / (name+".mat")).read_bytes())
+        fits, _ = train(read("L2017a"))
+        if args.c4 is not None:
+            result = pool_report([_read_c4(args.c4.read_bytes())], fits, args.bootstrap,
+                                 cutoff=50, seed=289)
+        else:
+            tests = [read(k) for k in ("L2017b", "P2017a", "S2021p")]
+            result = pool_report(tests, fits, args.bootstrap, cutoff=12, seed=288)
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return
     if args.c4 is not None:
         if args.continuous is not None or not args.directory or args.personal or args.refit:
             parser.error("provide only the development directory, --c4 MAT and optional --bootstrap")
