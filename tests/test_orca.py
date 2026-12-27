@@ -134,3 +134,38 @@ class ReviewTests(unittest.TestCase):
                        {"unknown":[("a",)]},{"a":[("x",)]},{"x":["a"]}):
             with self.assertRaises(ValueError):
                 orca.review_plan({"a":(),"x":("a",)}, [], alternatives=groups)
+
+    def test_all_two_root_three_step_plans(self):
+        # Proofs are ORs of ANDs. Translate to the API's AND of ORs, then
+        # check each withdrawal against direct evaluation of the original form.
+        from itertools import combinations, product
+
+        def proofs(i):
+            terms = [(a,) for a in range(i)] + list(combinations(range(i),2))
+            return [(a,) for a in terms] + list(combinations(terms,2))
+
+        graph = {i:() for i in range(5)}
+        total = lost = local_miss = local_extra = reach_extra = 0
+        for plan in product(proofs(2),proofs(3),proofs(4)):
+            choices = {i:tuple(product(*proof)) for i,proof in enumerate(plan,2)}
+            parents = {i:set().union(*proof) for i,proof in enumerate(plan,2)}
+            for revoked in ({0},{1},{0,1}):
+                unavailable, descendants = set(revoked), set(revoked)
+                directly = set(revoked)
+                for i,proof in enumerate(plan,2):
+                    if not any(unavailable.isdisjoint(term) for term in proof):
+                        unavailable.add(i)
+                    if descendants & parents[i]:
+                        descendants.add(i)
+                    if revoked & parents[i]:
+                        directly.add(i)
+                result = orca.review_plan(graph, revoked, alternatives=choices)
+                self.assertEqual(set(result), unavailable)
+                self.assertTrue(unavailable <= descendants)
+                total += 1
+                lost += len(unavailable-revoked)
+                local_miss += len(unavailable-directly)
+                local_extra += len(directly-unavailable)
+                reach_extra += len(descendants-unavailable)
+        self.assertEqual((total,lost,local_miss,local_extra,reach_extra),
+                         (20790,41616,3858,11964,16542))
