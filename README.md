@@ -1,10 +1,16 @@
-# 动态记忆与人格模拟研究 · DMPM
+# DMPM · 动态记忆与人格模拟研究
 
 [简体中文](#quick-zh-hans) · [繁體中文](#quick-zh-hant) · [English](#quick-en) · [日本語](#quick-ja) · [Español](#quick-es)
+
+[**在线研究介绍**](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-zh-Hans) · [繁體中文版](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-zh-Hant) · [English overview](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-en) · [日本語版](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-ja) · [Presentación en español](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-es)
 
 [真人数据验证](PROTOCOL.md#hybrid) · [遗忘与动态更新的收益](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#gains-zh-Hans) · [两次核查实验](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-zh-Hans) · [完整实验室](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/) · [研究方案](PROTOCOL.md)
 
 <a id="quick-zh-hans"></a>
+
+[**阅读研究介绍并操作示例 →**](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-zh-Hans) · 模拟中的 A 最初权重为 0.900。B 与 A 没有关联时，遇见 B 后 A 保持不变。把关联调到 0.20 或 0.95，A 分别变为 0.460 或 0.911。三个结果来自同一个假设规则。
+
+不同的记忆结构可能给出相同预测。目前的证据还不能证明人格或意识由哪种结构产生，也不能据此复制一个人。
 
 **同一件新事，为什么会加深一段旧经历的影响、削弱另一段，同时让其余经历保持原样？** 本项目提出一个可以失败的解释。一个人根据已有记忆判断新事件和旧事的关联。每条旧记忆当前的影响力，既参与这个判断，也决定自己是否被更新。后来的行为读出这些变化。
 
@@ -192,6 +198,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 ## 研究进度与接续
 
+**目前先验证两件事。** 第一，严格隔离开发集参与者后，价值网络是否还会在自己选中的调用上高估收益。标签拟合、阈值选择、最终评分须使用对应的数据分层。新估值器的独立前向复算缺失，旧结论暂不更新。第二，相同的单人成绩和接收率能否预测团队纠错。先用[六人同步反例](PROTOCOL.md#arrival)检查消息到达的相关性，再做带成本的独立核查。没有足够的未入选样本时只报告界。
+
 下表区分真人观察与合成反例。预测增益按对照损失减去候选损失计算，正值表示预测改善。每项比较使用该行链接中注明的对照与分母。
 
 | 检验 | 已复现的结果 | 下一步怎样推翻当前解释 |
@@ -244,13 +252,21 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **仍待复核的两项比较。** 反馈实验的额外贪心基线还缺选取探针、读出时间和同分处理的完整规则。近似算法还缺分桶合并与提前停止的成本明细。这两项不进入精确上下界的计算。跨材料的线索干预还需分别报告全体与条件分母，并在锁定的未见材料上核验误报与检出能力。不能以某个参数点出现显著差异替代整个范围的保证。
 
-**本轮复核。** 2026-12-27，Python 3.12.15 完整环境通过 715 项测试，含命令行与临时目录测试。Python 3.14.9 标准库模式通过 367 项，另 348 项因可选依赖跳过。估值页在 375、1280 像素宽度下逐项核过五种语言与六种设置的 420 个得分。原五种语言界面均在 390 和 1250 像素宽度验证，两次核查实验的网页与 Python 算法对照 672 行，无策略分歧。真人选择页另在 375 和 1280 像素宽度逐行核对了 870 组显示值（7 种检验，另含两组区间切换，5 种语言，2 种宽度）。合成收益面板读取程序穷举的各格期望，在浏览器内计算费用与净收益。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
+**首页核验。** 五种语言各有研究假设、动态权重示例、数据结果与证据限制。四种屏宽共核对 100 个页面状态和 2,020 个示例参数组合。完整实验目录和详细方案保留中文。
+
+**本轮复核。** 2026-12-27，Python 3.12.15 完整环境通过 719 项测试，含命令行与临时目录测试。Python 3.14.9 标准库模式通过 367 项，另 352 项因可选依赖跳过。新增测试分别改变单次选择或反馈，检查之后的请求会不会改变当前路由、同一人的重复记录是否改变人均得分，以及评分是否拒绝错位的试次。多语首页和四个实验面板已在 320、390、768、1280 像素宽度核查，共 100 种语言、页面和宽度组合。估值页在 375、1280 像素宽度下逐项核过五种语言与六种设置的 420 个得分。原五种语言界面均在 390 和 1250 像素宽度验证，两次核查实验的网页与 Python 算法对照 672 行，无策略分歧。真人选择页另在 375 和 1280 像素宽度逐行核对了 870 组显示值（7 种检验，另含两组区间切换，5 种语言，2 种宽度）。合成收益面板读取程序穷举的各格期望，在浏览器内计算费用与净收益。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
 
 **此前复核。** 2026-12-26 在 Python 3.12.15、NumPy 2.5.4、SciPy 1.18.1、openpyxl 3.1.5 环境通过 631 项测试。Python 3.14.9 用 `python -B -S -m unittest discover -s tests` 通过 327 项，另 304 项因可选依赖跳过。合成反例、公开观测和未能复现的比较分开记录。数据出处、运行命令及未通过的假设见[实验方案](PROTOCOL.md)。
 
 <a id="quick-en"></a>
 
 ## English
+
+**How does memory shape the next choice?** A reminder can strengthen the influence of one experience, weaken another or leave both unchanged. We test whether the strength of each memory and the links a person has learned between cues jointly determine which memories change. Could repeated updates help explain stable preferences? We compare competing models on the same tasks and check what they predict about later choices.
+
+[**Read the overview and try the simulation →**](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-en) · In the simulation, cue A starts at 0.900. With no link to B, seeing B leaves A unchanged. Set the link to 0.20 or 0.95 and A moves to 0.460 or 0.911. The same proposed rule produces all three outcomes.
+
+Different memory structures can make the same predictions. The results do not establish how personality or consciousness arises or show that a person can be reproduced.
 
 [When is review worth the cost?](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-en) · At a 5% review rate, lifting a veto on agreement gained 5.24 correct answers per 10,000. Training on the newly eligible cases added 5.22. A simple vote margin matched the final network. [Methods and code](PROTOCOL.md#value-net)
 
@@ -280,6 +296,12 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## 繁體中文
 
+**記憶如何改變下一次選擇？** 同一句提醒，可能加深一段經歷的影響，減弱另一段，也可能完全沒有改變。我們想檢驗舊記憶的強度，以及從過去經驗學到的線索關聯，是否共同決定哪段記憶會被更新。 這樣的更新一再發生，能否逐漸形成穩定的偏好？我們用後續行為檢驗預測，讓不同機制在相同任務上競爭。
+
+[**閱讀研究介紹並操作範例 →**](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-zh-Hant) · 在模擬中，A 的初始權重為 0.900。B 與 A 沒有關聯時，遇到 B 之後 A 不變。把關聯強度調為 0.20 或 0.95，A 的權重分別變成 0.460 或 0.911。三個結果來自同一條假設規則。
+
+不同的記憶結構可能給出相同預測。目前的證據還不能證明人格或意識由哪種結構產生，也不能據此複製一個人。
+
 [再讀四票值得嗎？](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-zh-Hant) · 限制 5% 的題目可以複核。解除末兩票相同就不查的限制後，每萬題多答對 5.24 題，加入這類訓練樣本再增加 5.22 題。簡單票差規則與增量網路打平。[方法與程式](PROTOCOL.md#value-net)
 
 [6,000 次真人選擇的時序檢驗](PROTOCOL.md#retrieval-value) · 相同讀取次數下，估值網路未能穩定勝過隨機、線性與簡單不確定性規則。
@@ -308,6 +330,12 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## 日本語
 
+**記憶は次の選択をどう変えるか** 同じきっかけでも、ある経験の影響は強まり、別の経験の影響は弱まります。変わらないこともあります。元の記憶の強さと、過去に学んだ手がかり同士の関係が、どの記憶を更新するかを決めるという仮説を検証します。 更新の積み重ねから安定した好みが生まれるのでしょうか。同じ課題で複数のモデルを比較し、その後の選択を予測します。
+
+[**研究紹介とシミュレーション →**](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-ja) · シミュレーションで A の重みは最初 0.900 です。B と無関係なら B を見ても A は変わりません。関連の強さを 0.20 または 0.95 にすると、同じ更新規則で A の重みはそれぞれ 0.460、0.911 になります。
+
+異なる記憶構造でも同じ予測ができます。この結果から人格や意識を生む構造は特定できず、個人を再現できるとも言えません。
+
 [あと4票を読む価値はあるか](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-ja) · 再確認率5%では、最後の2票が一致した問題も対象にすると1万問あたり5.24問、その例を学習に加えるとさらに5.22問改善しました。票差だけの規則も最終モデルと同点です。[方法とコード](PROTOCOL.md#value-net)
 
 [実際の選択6,000件を順に評価](PROTOCOL.md#retrieval-value) · 同じ呼び出し回数で、無作為、線形モデル、不確実性の規則に対する優位は確認できませんでした。
@@ -335,6 +363,12 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-es"></a>
 
 ## Español
+
+**¿Cómo influye la memoria en la próxima decisión?** Un recordatorio puede reforzar la influencia de una experiencia, debilitar la de otra o dejar ambas intactas. Estudiamos si la intensidad de cada recuerdo y las asociaciones aprendidas entre pistas determinan qué recuerdos se actualizan. ¿Pueden estas actualizaciones repetidas explicar preferencias estables? Comparamos varios modelos en las mismas tareas y evaluamos sus predicciones sobre decisiones posteriores.
+
+[**Leer la presentación y probar la simulación →**](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-es) · El peso inicial de A en la simulación es 0,900. Si no hay vínculo con B, ver B deja intacto el peso de A. Con vínculos de 0,20 y 0,95 cambia a 0,460 y 0,911 respectivamente. La misma regla hipotética produce los tres resultados.
+
+Distintas estructuras de memoria pueden producir las mismas predicciones. Estos resultados no explican aún el origen de la personalidad ni de la conciencia, ni demuestran que sea posible reproducir a una persona.
 
 [¿Compensa revisar cuatro votos más?](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-es) · Al revisar el 5%, eliminar el veto por coincidencia de los dos últimos votos sumó 5,24 aciertos por 10.000. Incluir esos casos en el entrenamiento añadió 5,22. El margen de votos igualó a la red final. [Método y código](PROTOCOL.md#value-net)
 

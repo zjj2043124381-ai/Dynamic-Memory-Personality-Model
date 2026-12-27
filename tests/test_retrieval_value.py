@@ -34,6 +34,55 @@ class RetrievalTests(unittest.TestCase):
         np.testing.assert_allclose(fields[..., -2], .5)
         np.testing.assert_allclose(fields[..., -1], 0)
 
+    def test_single_field_timing_and_positive_controls(self):
+        base = make(5, 24)
+        short, full, target = v._matrix(base)
+        for t in (0, 9, 21, 23):
+            for key in ("action", "reward"):
+                with self.subTest(t=t, key=key):
+                    changed = v.h.rep.Sequences(*(z.copy() for z in base))
+                    field = getattr(changed, key)
+                    field[:, t] = (3 if key == "action" else 0)-field[:, t]
+                    x, z, y = v._matrix(changed)
+                    expected = target.copy()
+                    if key == "action":
+                        expected[:, t] = 1-target[:, t]
+                    np.testing.assert_array_equal(y, expected)
+                    for a, b in ((short, x), (full, z)):
+                        np.testing.assert_array_equal(a[:, :t+1], b[:, :t+1])
+                        if t+1 < a.shape[1]:
+                            self.assertFalse(np.array_equal(a[:, t+1], b[:, t+1]))
+
+    def test_routing_prefix_independent_of_future_offers(self):
+        offers = np.array(list(product([0, 1], repeat=6)))
+        for k in range(7):
+            for fill in (False, True):
+                decisions = v.route(offers, k, fill=fill)
+                for t in range(1, 6):
+                    later = offers.copy()
+                    later[:, t:] = 1-later[:, t:]
+                    np.testing.assert_array_equal(
+                        decisions[:, :t], v.route(later, k, fill=fill)[:, :t])
+
+    def test_person_weighting_is_not_history_weighting(self):
+        train, test = make(10, 24), make(3, 100, 3)
+        duplicate = v.h.rep.Sequences(*(z[[0, 0, 1, 2]].copy() for z in test))
+        a, b = (v.study(train, sample, draws=150) for sample in (test, duplicate))
+        self.assertEqual((a["test_events"], b["test_events"]), (150, 200))
+        self.assertEqual((a["test_people"], b["test_people"]), (3, 3))
+        self.assertEqual(b["policies"]["fill_random"]["calls"], 40)
+        for name, row in a["policies"].items():
+            for key in ("raw", "charged"):
+                self.assertAlmostEqual(row[key], b["policies"][name][key], places=12)
+        for name, row in a["comparisons"].items():
+            self.assertAlmostEqual(row["gain"], b["comparisons"][name]["gain"], places=12)
+
+    def test_repeated_or_missing_scheduled_position(self):
+        train, test = make(10, 24), make(3, 100, 3)
+        test.position[0, 80] = 80
+        with self.assertRaisesRegex(ValueError, "100 scheduled"):
+            v.study(train, test, draws=150)
+
     def test_chronological_and_forced_budgets(self):
         offered = [[1, 0, 1, 1, 1], [0, 0, 0, 0, 0]]
         np.testing.assert_equal(v.route(offered, 2),

@@ -349,6 +349,62 @@ html { scroll-padding-top:12px }
 #rtGainView .rtNotes{margin-bottom:24px}
 #rtGainView :is(td,th){font-size:clamp(.8rem,1.2vw,.93rem)}
 #rtGainRows tr:nth-child(6){background:#e7f2ed}
+#routeView .hmBrand{display:flex;align-items:center;gap:10px;color:var(--ink);font:700 18px/1 ui-monospace,monospace;letter-spacing:.08em;text-decoration:none}
+#routeView .rtBar{margin-bottom:18px}
+#rtHomeView[hidden]{display:none}
+#rtHomeTitle:focus{outline:none}
+#rtHomeView{overflow-wrap:break-word}
+.hmLead{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(28px,5vw,75px);padding:14px 0 44px}
+.hmPitch,.hmDemo{min-width:0}
+#rtHomeView .hmEyebrow{letter-spacing:.075em;color:var(--cool);font-size:.85rem;line-height:1.4;font-weight:650}
+#routeView #rtHomeTitle{margin:16px 0 22px;font-size:clamp(34px,4.45vw,58px);line-height:1.15;letter-spacing:-.032em;text-wrap:balance}
+#routeView .hmPitch p{margin-bottom:15px;font-size:clamp(1rem,1.47vw,1.12rem);line-height:1.68}
+.hmLinks{display:flex;gap:14px 22px;align-items:center;flex-wrap:wrap;margin-top:24px}
+.hmLinks a{font-size:.95rem}
+.hmLinks .hmCTA{background:var(--ink);color:white;font-weight:600;text-decoration:none;border-radius:8px;padding:11px 17px}
+.hmCTA:hover{background:var(--cool)}
+.hmDemo{background:#153d40;color:#fff;border-radius:20px;padding:clamp(18px,2.4vw,30px)}
+#rtHomeView .hmDemo .hmEyebrow{color:#9fdfce}
+#routeView .hmDemo p{color:#f4faf7;font-size:.95rem;line-height:1.55;margin:10px 0 16px}
+.hmStats{display:flex;flex-wrap:wrap;align-items:center;gap:4px clamp(10px,2.2vw,28px)}
+.hmStats span{font-size:.82rem;color:#c0d9d5}
+.hmStats b{display:block;font-size:clamp(24px,2.6vw,34px);line-height:1.24;letter-spacing:-.015em}
+#rtNewA,.hmStats strong,#rtHomeOutput{color:#ffcc94}
+.hmStats strong{margin-left:auto;font-size:.95rem}
+.hmPlot{width:100%;height:auto;display:block;margin:10px 0 0}
+.hmDemo label{display:flex;gap:12px;justify-content:space-between;font-weight:500;font-size:.92rem;line-height:1.42}
+.hmDemo input{display:block;accent-color:#ffcc94;cursor:pointer;width:100%;margin:7px 0 10px;height:26px}
+.hmLevels{display:flex;gap:8px;flex-wrap:wrap}
+.hmLevels button{font-size:.9rem;border:1px solid #719695;line-height:1.3;border-radius:7px;padding:8px 10px;flex:1 0 auto}
+.hmLevels button:hover{border-color:white}
+.hmLevels button[aria-pressed="true"]{color:#153d40;background:#d5f4e9;border-color:#d5f4e9;font-weight:650}
+#routeView #rtHomeCaption{font-size:.82rem;margin:12px 0 0;color:#c7dcd9}
+.hmMethods,.hmEvidence{border-top:1px solid #bdcec7;padding:30px 0}
+#routeView #rtHomeView h2{font-size:clamp(1.3rem,2.5vw,1.85rem);margin:0 0 20px;letter-spacing:-.02em}
+#rtHomeSteps{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);padding:0;gap:clamp(22px,4vw,52px);margin:0}
+#rtHomeSteps h3,.hmRow h3{font-size:1.03rem;line-height:1.38;margin:0 0 8px}
+#rtHomeSteps h3 span{color:var(--warm);font-size:.88rem;margin-right:10px;font-weight:600}
+.hmRow{display:grid;grid-template-columns:minmax(150px,1fr) 2.45fr minmax(110px,.85fr);gap:20px;align-items:baseline;padding:20px 0;border-top:1px solid var(--line)}
+.hmRow a{justify-self:end}
+#routeView .hmLimit{color:var(--ink);padding:14px 18px;border-left:3px solid var(--cool);background:var(--tint);margin:8px 0 22px;max-width:none}
+@media(max-width:840px){
+ .hmLead{grid-template-columns:1fr;gap:24px;padding-top:12px}
+ .hmDemo{max-width:640px;width:100%;justify-self:center}
+ #rtHomeSteps,.hmRow{grid-template-columns:1fr}
+ .hmRow{gap:8px}.hmRow h3{margin:0}.hmRow a{justify-self:start}
+ #routeView #rtHomeTitle{text-wrap:pretty;max-width:22em}
+}
+@media(max-width:600px){
+ #routeView .rtBar{gap:14px;margin-bottom:14px}
+ #routeView .rtLinks{gap:6px 12px;font-size:.9rem}
+ #rtTabs{gap:6px;margin-bottom:12px}
+ #rtTabs a{font-size:.9rem;padding:5px 8px}
+ .hmLead{padding:10px 0 28px}
+ #rtHomeView .hmEyebrow{letter-spacing:.035em}
+ .hmPitch .hmLinks{margin-top:16px}
+ #routeView #rtHomeTitle{font-size:clamp(29px,8vw,37px);line-height:1.19;margin:12px 0}
+ .hmStats{gap:6px 12px}.hmStats span{font-size:.77rem}
+}
 </style>
 </head>
 <body>
@@ -362,14 +418,14 @@ html { scroll-padding-top:12px }
     </svg>
     DMPM <span>动态记忆研究</span>
   </div>
-  <nav aria-label="项目资料"><a href="#evidence">验证结果</a><a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md">研究方案 ↗</a></nav>
+  <nav aria-label="项目资料"><a href="#about-zh-Hans">研究介绍</a><a href="#evidence">验证结果</a><a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md">研究方案 ↗</a></nav>
 </header>
 <main>
   <div class="intro">
     <div class="kicker">DYNAMIC MEMORY · 记忆与预测</div>
     <h1>记忆会怎样改变下一次选择？</h1>
     <p>调整时间、提醒和记忆结构，观察同一段经历如何给出不同预测。下方可切换公开实验的计分条件，检验这些预测有多少依据。</p>
-    <div class="studyNav" role="navigation" aria-label="遗忘与协作实验语言"><b>遗忘与协作 · Lab</b> <a href="#value-zh-Hans">估值网络</a> <a href="#human-zh-Hans">真人数据</a> <a href="#gains-zh-Hans">收益与代价</a> <a lang="zh-Hans" hreflang="zh-Hans" href="#lab-zh-Hans">简体中文</a> <a lang="zh-Hant" hreflang="zh-Hant" href="#lab-zh-Hant">繁體中文</a> <a lang="en" hreflang="en" href="#lab-en">English</a> <a lang="ja" hreflang="ja" href="#lab-ja">日本語</a> <a lang="es" hreflang="es" href="#lab-es">Español</a></div>
+    <div class="studyNav" role="navigation" aria-label="遗忘与协作实验语言"><a href="#about-zh-Hans">研究介绍 · Overview</a> <a href="#value-zh-Hans">估值网络</a> <a href="#human-zh-Hans">真人数据</a> <a href="#gains-zh-Hans">收益与代价</a> <a lang="zh-Hans" hreflang="zh-Hans" href="#lab-zh-Hans">简体中文</a> <a lang="zh-Hant" hreflang="zh-Hant" href="#lab-zh-Hant">繁體中文</a> <a lang="en" hreflang="en" href="#lab-en">English</a> <a lang="ja" hreflang="ja" href="#lab-ja">日本語</a> <a lang="es" hreflang="es" href="#lab-es">Español</a></div>
     <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#updates">新事与旧迹 ↓</a><a href="#recovery">弱记忆恢复 ↓</a><a href="#information">选读与采纳 ↓</a><a href="#feedback">指定与自主 ↓</a><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a><a href="#validity">人格测量 ↓</a></div>
   </div>
   <section id="updates" aria-labelledby="updateTitle">
@@ -1580,14 +1636,67 @@ function repeatSource(n, reverse, recovery) {
 
 <div id="routeView" hidden role="main" aria-labelledby="rtTitle">
   <div class="rtBar">
-    <a href="#updates" data-rt="1"></a>
+    <a id="rtBrand" class="hmBrand" href="#about-zh-Hans"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+      <rect width="34" height="34" rx="10" fill="#153d40"/>
+      <path d="M6 8Q11 25 28 26" stroke="#f4b689" stroke-width="2" fill="none"/>
+      <path d="M6 16Q15 18 28 20" stroke="#a3e4cc" stroke-width="2" fill="none"/>
+      <circle cx="12.3" cy="17.4" r="2.6" fill="#fff"/>
+    </svg> DMPM</a>
     <div id="rtLanguages" class="rtLinks" role="navigation"><a lang="zh-Hans" hreflang="zh-Hans" href="#lab-zh-Hans">简体中文</a> <a lang="zh-Hant" hreflang="zh-Hant" href="#lab-zh-Hant">繁體中文</a> <a lang="en" hreflang="en" href="#lab-en">English</a> <a lang="ja" hreflang="ja" href="#lab-ja">日本語</a> <a lang="es" hreflang="es" href="#lab-es">Español</a></div>
   </div>
-  <div id="rtTabs">
+  <div id="rtTabs" role="navigation">
+    <a id="rtHomeLink"></a>
     <a id="rtValueLink" data-v="0"></a>
     <a id="rtHumanLink" data-h="0"></a>
     <a id="rtGainLink" data-g="0"></a>
     <a id="rtLabLink" data-g="1"></a>
+  </div>
+  <div id="rtHomeView" hidden>
+    <div class="hmLead">
+      <div class="hmPitch">
+        <div class="hmEyebrow" data-home="title"></div>
+        <h1 tabindex="-1" id="rtHomeTitle" data-home="headline"></h1>
+        <p data-home="lead"></p>
+        <p data-home="why"></p>
+        <div class="hmLinks">
+          <a id="rtHomeCode" class="hmCTA"><span data-home="code"></span> ↗</a>
+          <a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md" data-home="plan"></a>
+        </div>
+      </div>
+      <div class="hmDemo" role="group" aria-labelledby="hmDemoTitle">
+        <div class="hmEyebrow" id="hmDemoTitle" data-home="demo"></div>
+        <p data-home="example"></p>
+        <div class="hmStats" aria-live="polite" aria-atomic="true">
+          <div><span data-home="old"></span><b id="rtOldA"></b></div>
+          <span aria-hidden="true">→</span>
+          <div><span data-home="now"></span><b id="rtNewA"></b></div>
+          <strong id="rtTrend"></strong>
+        </div>
+        <svg class="hmPlot" viewBox="0 0 384 114" aria-hidden="true" focusable="false">
+          <path d="M34 12H372M34 54H372M34 96H372" stroke="#ffffff33" fill="none"/>
+          <g fill="#c5dfd9" font-size="11"><text x="1" y="16">1.0</text><text x="1" y="58">0.65</text><text x="1" y="100">0.3</text></g>
+          <path d="M34 24H372" stroke="#e9fcfb" stroke-dasharray="4 5" opacity=".75"/>
+          <path id="rtWeightCurve" stroke="#8be1c3" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+          <path id="rtWeightGuide" stroke="#ffcc94" stroke-width="1.25"/>
+          <circle id="rtWeightPoint" r="5.5" stroke="#173c40" fill="#ffcc94" stroke-width="2"/>
+        </svg>
+        <label for="rtHomeBridge"><span data-home="link"></span><output id="rtHomeOutput" for="rtHomeBridge"></output></label>
+        <input id="rtHomeBridge" type="range" min="0" max="1" step="0.01" value="0.2" aria-describedby="rtHomeCaption">
+        <div class="hmLevels"><button type="button" data-example="0"></button><button type="button" data-example="0.2"></button><button type="button" data-example="0.95"></button></div>
+        <p id="rtHomeCaption" data-home="caption"></p>
+      </div>
+    </div>
+    <div class="hmMethods">
+      <h2 data-home="method"></h2>
+      <ol id="rtHomeSteps"></ol>
+    </div>
+    <div class="hmEvidence">
+      <h2 data-home="findings"></h2>
+      <div class="hmRow"><h3 data-home="human"></h3><p data-home="humanText"></p><a id="rtToPeople"><span data-home="open"></span> →</a></div>
+      <div class="hmRow"><h3 data-home="review"></h3><p data-home="reviewText"></p><a id="rtToVotes"><span data-home="open"></span> →</a></div>
+      <p class="hmLimit" data-home="limits"></p>
+      <a href="#updates" data-home="more"></a>
+    </div>
   </div>
   <div id="rtValueView" hidden>
     <div class="kicker">CIFAR-10H · 6 → 10</div>
@@ -2180,11 +2289,327 @@ function repeatSource(n, reverse, recovery) {
     }
   }
   for(const name of ["Alloc","Cap","Price"])by(name).addEventListener("change",showValue)
+  const overview={
+  "zh-Hans": {
+    "home": "研究介绍",
+    "title": "动态记忆与人格模拟",
+    "headline": "记忆怎样改变下一次选择？",
+    "lead": "同样一句提醒，可能强化一段经历的影响，削弱另一段，也可能什么都没改变。我们想检验，旧记忆的强度和从以往经历中学到的线索关系，能否共同决定哪些记忆会被更新。",
+    "why": "如果这种更新反复发生，能否逐渐形成稳定的偏好？我们用后续行为检验预测，也让不同机制在同一组任务上竞争。",
+    "demo": "动手试试 · 模拟",
+    "example": "你在路口 A 走对了一次。后来，你把 A 和标志 B 联系起来。今天只看见 B，却走错了。A 对下一次选择的影响会变吗？",
+    "link": "A 与 B 的关联记忆强度",
+    "levels": [
+      "无关联",
+      "弱关联",
+      "强关联"
+    ],
+    "old": "A 原权重",
+    "now": "更新后",
+    "change": [
+      "减弱",
+      "不变",
+      "增强"
+    ],
+    "caption": "虚线是原权重。曲线来自一种假设的更新规则，未测量人的记忆。",
+    "method": "我们怎样检验这个想法",
+    "stages": [
+      [
+        "读取",
+        "一条旧线索可能改变你是否愿意看新信息，也会影响你先向谁求证。"
+      ],
+      [
+        "更新",
+        "把来源、关联程度和旧权重分开。重复转述同一件事，能带来多少新证据？"
+      ],
+      [
+        "遗忘与恢复",
+        "暂时想不起来和永久丢失，可能在今天给出相同答案。换个时间再提示，比较两者能否恢复。"
+      ]
+    ],
+    "findings": "目前的证据",
+    "open": "打开实验",
+    "human": "真人选择 · 20 人",
+    "humanText": "用另外 50 人的数据开发模型，再按时间顺序预测 6,000 次选择。在相同调用预算下，估值网络未能稳定胜过简单的不确定性规则。",
+    "review": "真实投票 · 模拟复核",
+    "reviewText": "用 511,000 份真人投票回放。只让 5% 的题再读四票，估值网络和简单票差规则每万题都净增约 32 个正确答案。",
+    "limits": "不同的记忆结构可能给出相同预测。目前的证据还不能证明人格或意识由哪种结构产生，也不能据此复制一个人。",
+    "code": "源码与复现",
+    "plan": "研究方案（中文）",
+    "more": "全部实验（中文）",
+    "back": "回到研究介绍",
+    "nav": "研究和实验",
+    "readme": "阅读研究介绍并操作示例"
+  },
+  "zh-Hant": {
+    "home": "研究介紹",
+    "title": "動態記憶與人格模擬",
+    "headline": "記憶如何改變下一次選擇？",
+    "lead": "同一句提醒，可能加深一段經歷的影響，減弱另一段，也可能完全沒有改變。我們想檢驗舊記憶的強度，以及從過去經驗學到的線索關聯，是否共同決定哪段記憶會被更新。",
+    "why": "這樣的更新一再發生，能否逐漸形成穩定的偏好？我們用後續行為檢驗預測，讓不同機制在相同任務上競爭。",
+    "demo": "動手試試 · 模擬",
+    "example": "你在路口 A 走對過一次。後來，你把 A 和標誌 B 聯繫起來。今天只看到 B，卻走錯了。A 對下次選擇的影響會變嗎？",
+    "link": "A 與 B 的關聯記憶強度",
+    "levels": [
+      "無關聯",
+      "弱關聯",
+      "強關聯"
+    ],
+    "old": "A 原權重",
+    "now": "更新後",
+    "change": [
+      "減弱",
+      "不變",
+      "增強"
+    ],
+    "caption": "虛線代表原權重。曲線來自假設的更新規則，沒有測量人的記憶。",
+    "method": "如何檢驗這個想法",
+    "stages": [
+      [
+        "讀取",
+        "舊線索可能改變你是否願意閱讀新資訊，也會影響你先向誰求證。"
+      ],
+      [
+        "更新",
+        "把來源、關聯程度和原有權重分開。同一件事被反覆轉述，能提供多少新證據？"
+      ],
+      [
+        "遺忘與恢復",
+        "一時想不起來與永久遺失，今天可能給出相同答案。隔一段時間再提供提示，觀察兩者能否恢復。"
+      ]
+    ],
+    "findings": "目前的證據",
+    "open": "開啟實驗",
+    "human": "真人選擇 · 20 人",
+    "humanText": "用另外 50 人的資料開發模型，再按時間順序預測 6,000 次選擇。在相同的呼叫次數下，估值網路未能穩定勝過簡單的不確定性規則。",
+    "review": "真人投票 · 模擬複核",
+    "reviewText": "用 511,000 份真人投票重播決策。只讓 5% 的題目再讀四票，估值網路和簡單票差規則每萬題都淨增約 32 個正確答案。",
+    "limits": "不同的記憶結構可能給出相同預測。目前的證據還不能證明人格或意識由哪種結構產生，也不能據此複製一個人。",
+    "code": "原始碼與重現",
+    "plan": "研究方案（簡體中文）",
+    "more": "全部實驗（簡體中文）",
+    "back": "回到研究介紹",
+    "nav": "研究與實驗",
+    "readme": "閱讀研究介紹並操作範例"
+  },
+  "en": {
+    "home": "Overview",
+    "title": "Dynamic memory and personality",
+    "headline": "How does memory shape the next choice?",
+    "lead": "A reminder can strengthen the influence of one experience, weaken another or leave both unchanged. We test whether the strength of each memory and the links a person has learned between cues jointly determine which memories change.",
+    "why": "Could repeated updates help explain stable preferences? We compare competing models on the same tasks and check what they predict about later choices.",
+    "demo": "Try a simulation",
+    "example": "You once took the right turn at junction A. Later you associated A with sign B. Today you see only B and take a wrong turn. How much should that change the influence of A?",
+    "link": "Strength of the memory linking A and B",
+    "levels": [
+      "No link",
+      "Weak link",
+      "Strong link"
+    ],
+    "old": "Initial weight of A",
+    "now": "Updated weight",
+    "change": [
+      "Weaker",
+      "Unchanged",
+      "Stronger"
+    ],
+    "caption": "The dashed line marks the initial weight. The curve illustrates a proposed rule. It does not measure a person’s memory.",
+    "method": "How we test the idea",
+    "stages": [
+      [
+        "Retrieval",
+        "An old cue may affect whether you seek new information and whom you ask first."
+      ],
+      [
+        "Updating",
+        "We separate the source of a report, its relevance and the initial memory strength. How much evidence does a retelling add?"
+      ],
+      [
+        "Forgetting and recovery",
+        "An inaccessible memory and a deleted one may lead to the same answer today. A later reminder can reveal a difference."
+      ]
+    ],
+    "findings": "Evidence so far",
+    "open": "Explore the experiment",
+    "human": "Human choices · 20 participants",
+    "humanText": "We developed the models on 50 other people and predicted 6,000 choices in order. With equal lookup budgets, a learned value network did not reliably beat a simple uncertainty rule.",
+    "review": "Human votes · simulated review",
+    "reviewText": "We replayed 511,000 votes. Reading four more votes on 5% of items yielded about 32 more correct answers per 10,000 for both the value network and a simple vote margin.",
+    "limits": "Different memory structures can make the same predictions. The results do not establish how personality or consciousness arises or show that a person can be reproduced.",
+    "code": "Code and replication",
+    "plan": "Protocol in Chinese",
+    "more": "All experiments in Chinese",
+    "back": "Research overview",
+    "nav": "Research and experiments",
+    "readme": "Read the overview and try the simulation"
+  },
+  "ja": {
+    "home": "研究紹介",
+    "title": "動的記憶とパーソナリティのモデル化",
+    "headline": "記憶は次の選択をどう変えるか",
+    "lead": "同じきっかけでも、ある経験の影響は強まり、別の経験の影響は弱まります。変わらないこともあります。元の記憶の強さと、過去に学んだ手がかり同士の関係が、どの記憶を更新するかを決めるという仮説を検証します。",
+    "why": "更新の積み重ねから安定した好みが生まれるのでしょうか。同じ課題で複数のモデルを比較し、その後の選択を予測します。",
+    "demo": "シミュレーション",
+    "example": "以前、交差点 A で正しい道を選びました。後に A と標識 B を結び付けて覚えました。今日は B だけを見て道を間違えました。A の影響はどう変わるでしょうか。",
+    "link": "A と B を結ぶ記憶の強さ",
+    "levels": [
+      "関連なし",
+      "弱い関連",
+      "強い関連"
+    ],
+    "old": "A の元の重み",
+    "now": "更新後",
+    "change": [
+      "弱まる",
+      "変化なし",
+      "強まる"
+    ],
+    "caption": "破線は元の重みです。曲線は仮説上の更新規則を示し、人の記憶の実測値ではありません。",
+    "method": "仮説の検証方法",
+    "stages": [
+      [
+        "検索",
+        "過去の手がかりは、新たな情報を求めるか、誰に先に聞くかに影響するかもしれません。"
+      ],
+      [
+        "更新",
+        "情報源、関連の度合い、元の記憶の強さを区別します。同じ話を聞き直すと証拠はどれだけ増えるでしょうか。"
+      ],
+      [
+        "忘却と回復",
+        "今は思い出せない記憶も、消えた記憶も、同じ答えを生むことがあります。後で再び手がかりを示して違いを調べます。"
+      ]
+    ],
+    "findings": "これまでの結果",
+    "open": "実験を見る",
+    "human": "人の選択 · 20人",
+    "humanText": "別の50人のデータでモデルを開発し、6,000件の選択を時系列順に予測しました。呼び出し回数が同じ場合、価値ネットワークが単純な不確実性の規則を安定して上回る証拠は得られませんでした。",
+    "review": "人の投票 · 再確認のシミュレーション",
+    "reviewText": "51万1千票を使い、問題の5%だけで4票を追加しました。価値ネットワークでも票差による単純な規則でも、正解数は1万問あたり約32問増えました。",
+    "limits": "異なる記憶構造でも同じ予測ができます。この結果から人格や意識を生む構造は特定できず、個人を再現できるとも言えません。",
+    "code": "コードと再現方法",
+    "plan": "研究計画（中国語）",
+    "more": "全実験（中国語）",
+    "back": "研究紹介に戻る",
+    "nav": "研究と実験",
+    "readme": "研究紹介とシミュレーション"
+  },
+  "es": {
+    "home": "Presentación",
+    "title": "Memoria dinámica y personalidad",
+    "headline": "¿Cómo influye la memoria en la próxima decisión?",
+    "lead": "Un recordatorio puede reforzar la influencia de una experiencia, debilitar la de otra o dejar ambas intactas. Estudiamos si la intensidad de cada recuerdo y las asociaciones aprendidas entre pistas determinan qué recuerdos se actualizan.",
+    "why": "¿Pueden estas actualizaciones repetidas explicar preferencias estables? Comparamos varios modelos en las mismas tareas y evaluamos sus predicciones sobre decisiones posteriores.",
+    "demo": "Prueba la simulación",
+    "example": "Una vez acertaste al girar en el cruce A. Después lo asociaste con la señal B. Hoy solo ves B y te equivocas de camino. ¿Cuánto debería cambiar la influencia de A?",
+    "link": "Intensidad del recuerdo que une A y B",
+    "levels": [
+      "Sin vínculo",
+      "Débil",
+      "Fuerte"
+    ],
+    "old": "Peso inicial de A",
+    "now": "Nuevo peso",
+    "change": [
+      "Disminuye",
+      "Sin cambio",
+      "Aumenta"
+    ],
+    "caption": "La línea discontinua indica el peso inicial. La curva ilustra una regla propuesta. No mide la memoria de una persona.",
+    "method": "Cómo ponemos a prueba la idea",
+    "stages": [
+      [
+        "Recuperación",
+        "Una pista anterior puede influir en si buscas más información y en a quién consultas primero."
+      ],
+      [
+        "Actualización",
+        "Separamos la fuente, la relevancia y la intensidad inicial del recuerdo. ¿Qué aporta escuchar de nuevo la misma historia?"
+      ],
+      [
+        "Olvido y recuperación",
+        "Un recuerdo inaccesible y uno borrado pueden producir la misma respuesta hoy. Una pista posterior permite comprobar si hay una diferencia."
+      ]
+    ],
+    "findings": "Qué muestran los datos",
+    "open": "Explorar el experimento",
+    "human": "Decisiones humanas · 20 personas",
+    "humanText": "Desarrollamos los modelos con otras 50 personas y predijimos 6.000 decisiones en orden temporal. Con el mismo número de consultas, la red de valor no superó de forma concluyente a una regla de incertidumbre.",
+    "review": "Votos humanos · revisión simulada",
+    "reviewText": "Usamos 511.000 votos. Al leer cuatro votos más en el 5% de las imágenes, tanto la red de valor como el margen de votos sumaron unos 32 aciertos por cada 10.000 imágenes.",
+    "limits": "Distintas estructuras de memoria pueden producir las mismas predicciones. Estos resultados no explican aún el origen de la personalidad ni de la conciencia, ni demuestran que sea posible reproducir a una persona.",
+    "code": "Código y reproducción",
+    "plan": "Protocolo en chino",
+    "more": "Todos los experimentos en chino",
+    "back": "Volver a la presentación",
+    "nav": "Investigación y experimentos",
+    "readme": "Leer la presentación y probar la simulación"
+  }
+}
+  function preferredLocale(){
+    for(const tag of [...(navigator.languages||[]),navigator.language||""]){
+      if(/^zh(?:-|$)/i.test(tag))
+        return /-(hant|tw|mo|hk)(?:-|$)/i.test(tag)?"zh-Hant":"zh-Hans"
+      const base=tag.toLowerCase().split("-")[0]
+      if(languageNames.includes(base))return base
+    }
+    return "zh-Hans"
+  }
+  const pageDescription=document.querySelector('meta[name="description"]')
+  const baseDescription=pageDescription.content
+  const presets=Array.from(root.querySelectorAll("[data-example]"))
+  const yWeight=w=>12+(1-w)*120
+  function showBridge(){
+    const w=overview[current], b=Number(by("HomeBridge").value)
+    const val=traceExperiment12(.9,b,false).after
+    const fmt=(n,k)=>n.toLocaleString(current,{minimumFractionDigits:k,maximumFractionDigits:k})
+    by("OldA").textContent=fmt(.9,3)
+    by("NewA").textContent=fmt(val,3)
+    by("Trend").textContent=w.change[val<.9?0:val>.9?2:1]
+    by("HomeOutput").textContent=fmt(b,2)
+    const x=34+338*b, y=yWeight(val)
+    by("WeightGuide").setAttribute("d","M"+x+" 96V"+y)
+    by("WeightPoint").setAttribute("cx",x)
+    by("WeightPoint").setAttribute("cy",y)
+    for(const [j,button] of presets.entries()){
+      button.textContent=w.levels[j]
+      button.setAttribute("aria-pressed",String(Number(button.dataset.example)===b))
+    }
+  }
+  function showOverview(){
+    const w=overview[current]
+    for(const el of root.querySelectorAll("[data-home]"))el.textContent=w[el.dataset.home]
+    by("HomeCode").href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model#quick-"+current.toLowerCase()
+    by("ToPeople").href="#human-"+current
+    by("ToVotes").href="#value-"+current
+    by("HomeSteps").replaceChildren(...w.stages.map(([heading,detail],i)=>{
+      const li=document.createElement("li"),h=document.createElement("h3")
+      const no=document.createElement("span"),p=document.createElement("p")
+      no.setAttribute("aria-hidden","true")
+      no.textContent="0"+(i+1)
+      h.append(no,heading)
+      p.textContent=detail
+      li.append(h,p)
+      return li
+    }))
+    const curve=Array.from({length:101},(_,j)=>{
+      const y=yWeight(traceExperiment12(.9,j/100,false).after)
+      return (j===0?"M":"L")+(34+338*j/100)+" "+y.toFixed(3)
+    }).join(" ")
+    by("WeightCurve").setAttribute("d",curve)
+    showBridge()
+  }
+  by("HomeBridge").addEventListener("input",showBridge)
+  for(const b of presets)b.addEventListener("click",()=>{
+    by("HomeBridge").value=b.dataset.example
+    showBridge()
+  })
   function navigate(){
-    const tag=location.hash.slice(1)
+    const tag=location.hash.slice(1)||("about-"+preferredLocale())
+    const home=tag.startsWith("about-")
     const human=tag.startsWith("human-"), gain=tag.startsWith("gains-")
     const value=tag.startsWith("value-")
-    const path=value?"value-":human?"human-":gain?"gains-":"lab-"
+    const path=home?"about-":value?"value-":human?"human-":gain?"gains-":"lab-"
     const lang=languageNames.find(name=>path+name===tag)
     const wasOpen=!root.hidden
     if(!lang&&!wasOpen)return
@@ -2193,43 +2618,52 @@ function repeatSource(n, reverse, recovery) {
     document.documentElement.lang=lang||"zh-CN"
     if(!lang){
       document.title=defaultTitle
+      pageDescription.content=baseDescription
       window.dispatchEvent(new Event("resize"))
       const back=document.getElementById(tag)
       if(back)back.scrollIntoView()
       return
     }
     current=lang
-    const words=dict[lang], g=gainWords[lang]
-    const switched=by("ValueView").hidden===value||by("GainView").hidden===gain||by("HumanView").hidden===human
+    const words=dict[lang], g=gainWords[lang], w=overview[lang]
+    const anchor=home?"HomeTitle":value?"ValueTitle":human?"HumanTitle":gain?"GainTitle":"Title"
+    const switched=root.getAttribute("aria-labelledby")!=="rt"+anchor
+    by("HomeView").hidden=!home
+    by("HomeLink").textContent=w.home
+    by("Brand").href="#about-"+lang
+    by("Brand").setAttribute("aria-label","DMPM · "+w.back)
+    by("Tabs").setAttribute("aria-label",w.nav)
     by("ValueView").hidden=!value
     for(const el of root.querySelectorAll("[data-v]"))el.textContent=reviewWords[lang][Number(el.dataset.v)]
     by("HumanView").hidden=!human
     by("HumanLink").textContent=humanWords[lang][0]
     by("GainView").hidden=!gain
-    by("Checks").hidden=gain||human||value
-    root.setAttribute("aria-labelledby",value?"rtValueTitle":human?"rtHumanTitle":gain?"rtGainTitle":"rtTitle")
+    by("Checks").hidden=home||gain||human||value
+    root.setAttribute("aria-labelledby","rt"+anchor)
     for(const el of root.querySelectorAll("[data-g]"))el.textContent=g[Number(el.dataset.g)]
     for(const [j,o] of Array.from(by("World").options).entries())o.textContent=g[5][j]
-    for(const [name,prefix] of [["ValueLink","value-"],["HumanLink","human-"],["GainLink","gains-"],["LabLink","lab-"]]){
+    for(const [name,prefix] of [["HomeLink","about-"],["ValueLink","value-"],["HumanLink","human-"],["GainLink","gains-"],["LabLink","lab-"]]){
       by(name).href="#"+prefix+lang
       if(path===prefix)by(name).setAttribute("aria-current","page")
       else by(name).removeAttribute("aria-current")
     }
     for(const el of root.querySelectorAll("[data-rt]"))el.textContent=words[+el.dataset.rt]
     by("Languages").setAttribute("aria-label",words[30])
-    for(const anchor of by("Languages").querySelectorAll("a")){
-      anchor.href="#"+path+anchor.lang
-      if(anchor.lang===lang)anchor.setAttribute("aria-current","page")
-      else anchor.removeAttribute("aria-current")
+    for(const link of by("Languages").querySelectorAll("a")){
+      link.href="#"+path+link.lang
+      if(link.lang===lang)link.setAttribute("aria-current","page")
+      else link.removeAttribute("aria-current")
     }
-    document.title=(value?reviewWords[lang][1]:human?humanWords[lang][1]:gain?g[2]:words[3])+" · DMPM"
-    if(value)showValue()
+    pageDescription.content=w.lead
+    document.title=(home?w.title:value?reviewWords[lang][1]:human?humanWords[lang][1]:gain?g[2]:words[3])+" · DMPM"
+    if(home)showOverview()
+    else if(value)showValue()
     else if(human)showHuman()
     else if(gain)showGains()
     else renderTable()
     if(!wasOpen||switched){
       window.scrollTo(0,0)
-      by(value?"ValueTitle":human?"HumanTitle":gain?"GainTitle":"Title").focus({preventScroll:true})
+      if(location.hash)by(anchor).focus({preventScroll:true})
     }
   }
   by("Reset").addEventListener("click",()=>{
