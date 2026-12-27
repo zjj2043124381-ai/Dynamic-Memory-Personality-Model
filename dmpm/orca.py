@@ -122,20 +122,32 @@ def summarize(types, draws=4999, seed=292):
                              float(g+radius)]) for k,g in zip(rivals,gain)})
 
 
-def review_plan(dependencies, changed):
-    """Invalidate changed artifacts and all descendants in dependency order.
+def review_plan(dependencies, changed, *, alternatives=None):
+    """Flag changed artifacts and unsupported descendants in dependency order.
 
-    Keys include inputs. Missing edges cannot be inferred. A listed item still
-    needs review; computing a plan never certifies an artifact as valid.
+    Keys include inputs. Each required parent must be current. For every
+    alternative group at least one pre-certified substitute must be current.
+    Missing edges cannot be inferred. Planning does not certify any evidence.
     """
-    graph = {name: set(parents) for name,parents in dependencies.items()}
-    stale = set(changed)
-    unknown = stale.union(*graph.values()).difference(graph)
-    if unknown:
+    def names(items):
+        if isinstance(items, (str,bytes)):
+            raise ValueError("use a collection of names")
+        return set(items)
+
+    required = {k:names(v) for k,v in dependencies.items()}
+    choices = {k:tuple(names(group) for group in groups)
+               for k,groups in (alternatives or {}).items()}
+    if not choices.keys() <= required.keys() or any(
+            not groups or not all(groups) for groups in choices.values()):
+        raise ValueError("unknown target or empty group of alternatives")
+    graph = {k:parents.union(*choices.get(k,())) for k,parents in required.items()}
+    stale = names(changed)
+    if stale.union(*graph.values()).difference(graph):
         raise ValueError("unknown dependency or changed artifact")
     steps = []
     for name in TopologicalSorter(graph).static_order():
-        if name in stale or graph[name] & stale:
+        unsupported = any(group <= stale for group in choices.get(name,()))
+        if name in stale or required[name] & stale or unsupported:
             stale.add(name)
             steps.append(name)
     return tuple(steps)

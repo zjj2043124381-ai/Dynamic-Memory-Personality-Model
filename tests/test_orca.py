@@ -111,3 +111,26 @@ class ReviewTests(unittest.TestCase):
                 orca.review_plan(graph, ["a"])
         with self.assertRaises(ValueError):
             orca.review_plan({"x":[]}, ["missing"])
+
+    def test_preapproved_backup_preserves_only_supported_work(self):
+        graph = {"a":(), "b":(), "u":("a",), "v":(), "w":("u","v"), "t":("v",)}
+        groups = {"v":[("a","b")]}
+        self.assertEqual(orca.review_plan(graph, ["a"], alternatives=groups),
+                         ("a","u","w"))
+        self.assertEqual(set(orca.review_plan(graph, ["a","b"], alternatives=groups)),
+                         set(graph))
+        self.assertEqual(set(orca.review_plan(graph, ["v"], alternatives=groups)),
+                         {"v","w","t"})
+
+    def test_multiple_groups_and_mandatory_inputs(self):
+        graph = {"a":(), "b":(), "c":(), "d":(), "e":(), "out":("e",)}
+        choices = {"out":[("a","b"),("c","d")]}
+        for bad in (["e"],["a","b"],["c","d"]):
+            self.assertIn("out", orca.review_plan(graph,bad,alternatives=choices))
+        self.assertNotIn("out",orca.review_plan(graph,["a","d"],alternatives=choices))
+
+    def test_bad_alternatives_fail_closed(self):
+        for groups in ({"x":[()]},{"x":[]},{"x":[("outside",)]},
+                       {"unknown":[("a",)]},{"a":[("x",)]},{"x":["a"]}):
+            with self.assertRaises(ValueError):
+                orca.review_plan({"a":(),"x":("a",)}, [], alternatives=groups)
