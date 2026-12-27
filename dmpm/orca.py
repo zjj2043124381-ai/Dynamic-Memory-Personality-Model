@@ -1,0 +1,154 @@
+"""Replay an agreement-based review policy on recorded human votes.
+
+This is an ORCA-inspired routing test, not a language-model run. The caller
+provides the public CIFAR-10H releases; no files are fetched or written here.
+"""
+import argparse
+from collections import Counter
+import csv
+from fractions import Fraction
+from graphlib import TopologicalSorter
+import hashlib
+import io
+import json
+from math import comb
+from pathlib import Path
+import zipfile
+
+DIGESTS = ("9b36b4550349af56c79083356312eb4af856cc5fd3caf1f669d40b9d0bbb69ff",
+           "4b0283f9b2ae72a616eeb4a2a38474cc2a238eb041bfb8df5ead3a8a47f35aa3")
+METRICS = ("one", "six", "stop_on_agreement", "agree", "wrong_agreement",
+           "missed_repair", "avoided_regression")
+
+
+def vote_types(counts, raw):
+    """Only use the raw table for reference labels, never as unfiltered votes."""
+    import numpy as np
+
+    for content, expected in zip((counts, raw), DIGESTS):
+        if hashlib.sha256(content).hexdigest() != expected:
+            raise ValueError("unexpected CIFAR-10H version")
+    a = np.load(io.BytesIO(counts), allow_pickle=False)
+    if (a.shape != (10000, 10) or (a < 0).any() or a.sum(axis=1).min() < 6
+            or not np.array_equal(a, a.astype(int))):
+        raise ValueError("invalid vote table")
+    truth = {}
+    with zipfile.ZipFile(io.BytesIO(raw)) as z, z.open("cifar10h-raw.csv") as f:
+        for r in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig")):
+            if int(r["is_attn_check"]):
+                continue
+            i, y = int(r["cifar10_test_test_idx"]), int(r["true_label"])
+            if not 0 <= y < 10 or truth.setdefault(i,y) != y:
+                raise ValueError("conflicting reference")
+    if set(truth) != set(range(len(a))):
+        raise ValueError("unmatched reference")
+    # The first count denotes the reference. All other categories are exchangeable.
+    return Counter((int(row[truth[i]]), *sorted(
+        (int(v) for j,v in enumerate(row) if j != truth[i] and v), reverse=True))
+        for i,row in enumerate(a))
+
+
+def _panels(votes, left=6, prefix=(), ways=1):
+    if not left:
+        yield prefix, ways
+    elif votes:
+        for k in range(max(0, left-sum(votes[1:])), min(votes[0],left)+1):
+            yield from _panels(votes[1:], left-k, prefix+(k,), ways*comb(votes[0],k))
+
+
+def exact(votes):
+    """Expectation over distinct ballot positions, not independent draws.
+
+    Condition on the unordered panel. Its first two ballots are a random
+    ordered pair among 30. A tie has a uniform random winner. All labels
+    have equal voting weight; the reference is used only for scoring.
+    """
+    if (not votes or any(type(v) is not int or v < 0 for v in votes)
+            or sum(votes) < 6):
+        raise ValueError("need at least six nonnegative integer ballots in total")
+    n = sum(votes)
+    total = comb(n,6)
+    full = early = agree = wrong = missed = saved = Fraction(0)
+    for panel, ways in _panels(votes):
+        lead = max(panel)
+        hit = Fraction(int(panel[0] == lead), panel.count(lead))
+        same = Fraction(sum(v*(v-1) for v in panel),30)
+        good = Fraction(panel[0]*(panel[0]-1),30)
+        prob = Fraction(ways,total)
+        full += prob*hit
+        early += prob*(good + (1-same)*hit)
+        agree += prob*same
+        wrong += prob*(same-good)
+        missed += prob*(same-good)*hit
+        saved += prob*good*(1-hit)
+    return (Fraction(votes[0],n), full, early, agree, wrong, missed, saved)
+
+
+def summarize(types, draws=4999, seed=292):
+    """Paired bootstrap of images. Use fixed counts, no resampling of workers."""
+    import numpy as np
+
+    if not types or draws < 100 or any(type(n) is not int or n < 1 for n in types.values()):
+        raise ValueError("expected vote types with positive counts and >=100 draws")
+    keys = sorted(types)
+    count = np.array([types[k] for k in keys])
+    n = int(count.sum())
+    a = np.array([exact(k) for k in keys], dtype=float)
+
+    def stats(freq):
+        means = (freq/n) @ a
+        one, six, early, agree = means[..., :4].T
+        reads = 6-4*agree
+        # Budget-matched lotteries. Recalculate the mixing rates in each draw.
+        random_26 = one + (six-one)*(reads-2)/4
+        random_16 = one + (six-one)*(reads-1)/5
+        extra = np.stack((reads,random_26,random_16),axis=-1)
+        gaps = np.stack((early-one,early-six,early-random_26,early-random_16),axis=-1)
+        return np.concatenate((means, extra), axis=-1), gaps
+
+    base, gain = stats(count)
+    rng = np.random.default_rng(seed)
+    dev = []
+    for start in range(0,draws,128):
+        freq = rng.multinomial(n,count/n,size=min(draws-start,128))
+        delta = stats(freq)[1]-gain
+        dev.extend(np.abs(delta).max(axis=1))
+    radius = float(np.quantile(dev,.95))
+    names = (*METRICS,"reads","random_26","random_16")
+    rivals = ("one","six","random_26","random_16")
+    return dict(images=n, ballots=sum(sum(k)*types[k] for k in keys), types=len(keys),
+                draws=draws, seed=seed, means=dict(zip(names,base.tolist())),
+                early_minus={k:dict(gain=float(g), simultaneous95=[float(g-radius),
+                             float(g+radius)]) for k,g in zip(rivals,gain)})
+
+
+def review_plan(dependencies, changed):
+    """Invalidate changed artifacts and all descendants in dependency order.
+
+    Keys include inputs. Missing edges cannot be inferred. A listed item still
+    needs review; computing a plan never certifies an artifact as valid.
+    """
+    graph = {name: set(parents) for name,parents in dependencies.items()}
+    stale = set(changed)
+    unknown = stale.union(*graph.values()).difference(graph)
+    if unknown:
+        raise ValueError("unknown dependency or changed artifact")
+    steps = []
+    for name in TopologicalSorter(graph).static_order():
+        if name in stale or graph[name] & stale:
+            stale.add(name)
+            steps.append(name)
+    return tuple(steps)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("counts", type=Path, help="cifar10h-counts.npy")
+    parser.add_argument("raw", type=Path, help="cifar10h-raw.zip")
+    args = parser.parse_args()
+    types = vote_types(args.counts.read_bytes(), args.raw.read_bytes())
+    print(json.dumps(summarize(types), indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()

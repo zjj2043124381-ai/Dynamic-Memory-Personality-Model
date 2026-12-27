@@ -8,6 +8,8 @@
 
 **同一件新事，为什么会加深一段旧经历的影响、削弱另一段，同时让其余经历保持原样？** 本项目提出一个可以失败的解释。一个人根据已有记忆判断新事件和旧事的关联。每条旧记忆当前的影响力，既参与这个判断，也决定自己是否被更新。后来的行为读出这些变化。
 
+**六个智能体需要每次都上场吗？** [ORCA 与协作复核](PROTOCOL.md#orca)比较先分工、分歧再查和按依赖退回。用 10,000 张图片的 511,000 份真人判断回放，先看两票，只有分歧才补四票。平均读 2.31 票，正确率 98.45%。六票全读为 98.59%，同预算随机读取为 96.11% 或 95.49%。两份同源回复可能一起出错，真实模型的成本和纠错率仍待实测。[代码](dmpm/orca.py) · [测试](tests/test_orca.py)
+
 **三种机制合用能否胜过强化学习？** [真人选择与逐项消融](PROTOCOL.md#hybrid)比较可恢复抑制、动态改权和受保护的情境统计。开发组 50 人，三份外部档案共 198 份参与者记录、17,195 次评分。组合平均损失 0.476628，Q 学习 0.481038，普通滑窗加情境统计 0.475274。把训练人群也纳入 999 次重新拟合后，尚无同时战胜各强基线的证据。另一项 230 人任务里，仅在短窗缺少旧选项时读取长期统计，个人校准后的点估计改善，但仍未胜过只用短期抑制与改权。两项研究不能证明人格或意识形成机制。
 
 [查看真人预测对比](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#human-zh-Hans) · [冻结迁移检验](PROTOCOL.md#c4-test)的 20 人、6,000 次预测中，三机制组合胜过对称 Q 和滑窗。对非对称 Q 的优势不确定，情境计数的平均损失更低。
@@ -190,6 +192,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 | 检验 | 已复现的结果 | 下一步怎样推翻当前解释 |
 | --- | --- | --- |
+| [ORCA 与按需复审](PROTOCOL.md#orca) | 真人投票回放较每题读六票少读 61.57%，命中率下降 0.134 个百分点 | 保留一致题随机审计，匹配实际成本，区分同源伪一致、异构模型和熟悉证据带来的收益 |
 | [三种机制的组合](PROTOCOL.md#c4-test) | 冻结的 C4 共 6,000 次预测。优于对称 Q 和滑窗，未同时胜过非对称 Q 与情境计数，移除长期统计使结果变差 | 保留失败例，改在未见的固定期、反转和旧规律回归任务上测量恢复所需时间 |
 | [允许对手自行调权](PROTOCOL.md#pool-test) | 四个对手已经可以按过往表现调权，增加三机制只带来 +0.000073 和 +0.000734 的平均增益，均未排除零 | 固定模型数、存储和调参预算，比较替代第五项、延迟反馈及强度触发的回流 |
 | [反馈变号与六种记忆规则](PROTOCOL.md#forgetting) | 198 份记录，17,195 次选择。六种概率平均相对近期基线，按档等权改善 0.002914，按人等权反而损失 0.000172 | 先冻结目标人群和基准，再换一批未见材料及参与者。六种规则没有六份独立证据 |
@@ -225,7 +228,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **反馈实验的外推边界。** [配对敏感性检验](PROTOCOL.md#coupling)固定 48 份合成脚本，只改变两路行动的随机配对方式。纠错后预计有 34.32 至 46.40 对仍会分开。两路都没有错误事件、但各自随机行动时，也有 42.85 对。下一步让同一开局对应两种未揭示的后续情境，并对照同样随机条件下从未发生错误的两条路径。
 
-**当前交接，2026-12-27。** 三机制的完整消融、C4 迁移及联合调权代码与测试已接入。程序和独立逐条算法已核对所选参数下的预测。独立重做开发选档、在新反转任务上复现和受限通信下的验证仍待完成。合成实验中保留全部历史、按时间衰减和按情境查找各有获胜条件。真人选择预测中，变号衰减相对同质量对照未显示稳定改善。下一项主检验是“过去对来源的判断，能否预报一个人接下来选择哪条证据，并改变阅读后的信念”。按下列顺序接续。
+**当前交接，2026-12-27。** 三机制的完整消融、C4 迁移、联合调权和 ORCA 复核回放已接入。程序和独立逐条算法已核对所选参数下的预测。独立重做开发选档、在新反转任务上复现和受限通信下的验证仍待完成。合成实验中保留全部历史、按时间衰减和按情境查找各有获胜条件。真人选择预测中，变号衰减相对同质量对照未显示稳定改善。下一项主检验是“过去对来源的判断，能否预报一个人接下来选择哪条证据，并改变阅读后的信念”。按下列顺序接续。
 
 1. **先划清能验证的部分。** [真人阅读](PROTOCOL.md#restudy)有选择、时长与简答成绩，[重复判断](PROTOCOL.md#repetition)有真假评分。两份资料的参与者和任务不同，不可以拼成同一个人的连续经历。[合成作者](PROTOCOL.md#writing)只检查信息隔离和评分，不作为本人预测效果的实证。
 2. **锁定下一次预测。** 在揭示新证据前，冻结每人的历史版本、可用来源、阅读成本和两条候选问题。将同源复述或独立复核、是否先询问态度分别随机分配。保留随机指定阅读的对照组。先报选择，再报信念变化与延迟行动。比较[固定旧迹](PROTOCOL.md#fixed-readout)、[提问顺序](PROTOCOL.md#prior-probe)、完整历史重演和动态写回，保留同一时间和来源预算。优先在[未见来源](PROTOCOL.md#source-holdout)及新材料上评分，按初始分配作主分析。主动打开者的结果另列为描述，避免把自选差异解释成阅读效果。
@@ -235,13 +238,15 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **仍待复核的两项比较。** 反馈实验的额外贪心基线还缺选取探针、读出时间和同分处理的完整规则。近似算法还缺分桶合并与提前停止的成本明细。这两项不进入精确上下界的计算。跨材料的线索干预还需分别报告全体与条件分母，并在锁定的未见材料上核验误报与检出能力。不能以某个参数点出现显著差异替代整个范围的保证。
 
-**本轮复核。** 2026-12-27，Python 3.12.15 完整环境通过 683 项测试，含命令行与临时目录测试。Python 3.14.9 标准库模式通过 357 项，另 326 项因可选依赖跳过。五种语言界面均在 390 和 1250 像素宽度验证，两次核查实验的网页与 Python 算法对照 672 行，无策略分歧。真人选择页另在 375 和 1280 像素宽度逐行核对了 870 组显示值（7 种检验，另含两组区间切换，5 种语言，2 种宽度）。合成收益面板读取程序穷举的各格期望，在浏览器内计算费用与净收益。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
+**本轮复核。** 2026-12-27，Python 3.12.15 完整环境通过 691 项测试，含命令行与临时目录测试。Python 3.14.9 标准库模式通过 363 项，另 328 项因可选依赖跳过。五种语言界面均在 390 和 1250 像素宽度验证，两次核查实验的网页与 Python 算法对照 672 行，无策略分歧。真人选择页另在 375 和 1280 像素宽度逐行核对了 870 组显示值（7 种检验，另含两组区间切换，5 种语言，2 种宽度）。合成收益面板读取程序穷举的各格期望，在浏览器内计算费用与净收益。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
 
 **此前复核。** 2026-12-26 在 Python 3.12.15、NumPy 2.5.4、SciPy 1.18.1、openpyxl 3.1.5 环境通过 631 项测试。Python 3.14.9 用 `python -B -S -m unittest discover -s tests` 通过 327 项，另 304 项因可选依赖跳过。合成反例、公开观测和未能复现的比较分开记录。数据出处、运行命令及未通过的假设见[实验方案](PROTOCOL.md)。
 
 <a id="quick-en"></a>
 
 ## English
+
+[ORCA-inspired review](PROTOCOL.md#orca) · On 10,000 CIFAR-10H images, asking for four additional votes only when the first two disagree costs 2.31 votes per item on average. Expected accuracy is 98.45% versus 98.59% with six votes. This is a replay of human judgments. It does not measure agent latency or training effects.
 
 [Human choices and model comparisons](PROTOCOL.md#hybrid) · The combined model did not reliably beat Q-learning, recent windows and context counts together. In 198 held-out participant records, the window plus context summary had lower mean loss than the full update rule. Analysis and commands are in Chinese.
 
@@ -265,6 +270,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## 繁體中文
 
+[ORCA 與協作複核](PROTOCOL.md#orca) · 以 CIFAR-10H 一萬張圖片的真人判斷回放。前兩票不同才讀取另外四票，平均每題 2.31 票，命中率 98.45%。六票全讀為 98.59%。尚未測量實際模型成本。
+
 [真人選擇與模型比較](PROTOCOL.md#hybrid) · 三種機制合用，仍未穩定勝過 Q 學習、滑動視窗及情境計數。三份外部資料共 198 份參與紀錄，滑動視窗加上情境摘要的平均誤差更低。
 
 [比較真人預測](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#human-zh-Hant) · [凍結後的遷移檢驗](PROTOCOL.md#c4-test)涵蓋 20 人的 6,000 次預測。三者合用勝過對稱 Q 與滑動視窗，對非對稱 Q 的優勢仍不確定。情境計數的平均損失略低。
@@ -286,6 +293,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-ja"></a>
 
 ## 日本語
+
+[ORCA を参考にした再確認](PROTOCOL.md#orca) · CIFAR-10H の1万枚に対する人の回答を再集計しました。最初の2票が割れたときだけ4票を追加すると平均2.31票で正答率98.45%です。常に6票では98.59%でした。実際のモデルの費用は未測定です。
 
 [実際の選択データとモデル比較](PROTOCOL.md#hybrid) · 三つの仕組みを併用しても、Q 学習、移動窓、文脈別の集計すべてに対する安定した優位性は確認できませんでした。外部データ 198 人分では、移動窓と文脈別集計を組み合わせた方が平均損失は小さくなりました。検証手順は中国語です。
 
@@ -309,6 +318,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## Español
 
+[Revisión inspirada en ORCA](PROTOCOL.md#orca) · En 10.000 imágenes de CIFAR-10H, consultar cuatro votos adicionales solo si discrepan los dos primeros requiere 2,31 votos de media. El acierto esperado es del 98,45 % frente al 98,59 % con seis votos. Son juicios humanos y no miden el coste de los agentes.
+
 [Elecciones humanas y comparación de modelos](PROTOCOL.md#hybrid) · La combinación no superó de manera consistente al aprendizaje Q, las ventanas móviles y los recuentos por contexto. En los 198 registros de participantes externos, la ventana con el resumen contextual tuvo menor pérdida media. El protocolo se explica en chino.
 
 [Comparar predicciones](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#human-es) · En la [prueba con parámetros fijados](PROTOCOL.md#c4-test) de 6.000 elecciones de 20 personas, la combinación superó al aprendizaje Q simétrico y a la ventana móvil. La diferencia frente al Q asimétrico fue incierta. El recuento por contexto tuvo una pérdida media algo menor.
@@ -328,5 +339,7 @@ python -B -m unittest tests.test_routing tests.test_coordination
 ```
 
 ## 许可与数据
+
+[CIFAR-10H](https://github.com/jcpeterson/cifar-10h) 由 Peterson 等发布，数据遵循 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。本仓库仅提供复算程序和研究汇总，不分发图像或标注记录。
 
 项目原创代码按 [MIT](LICENSE) 开放。各数据集适用原许可。详见[数据出处与使用范围](PROTOCOL.md#sources)。仓库不提供个人记录、私密对话或账号日志。

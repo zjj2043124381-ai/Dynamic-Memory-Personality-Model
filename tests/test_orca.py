@@ -1,0 +1,113 @@
+"""Check the finite population calculation against ordered ballot enumeration."""
+from collections import Counter
+import csv
+from fractions import Fraction as F
+import hashlib
+from io import BytesIO, StringIO
+from itertools import permutations
+import unittest
+from unittest.mock import patch
+import zipfile
+
+from dmpm import orca
+
+
+def brute(votes):
+    pool = [j for j,n in enumerate(votes) for _ in range(n)]
+    # Identical values remain distinct positions in permutations.
+    total = 0
+    sums = [F(0)]*7
+    for p in permutations(pool,6):
+        freq = Counter(p)
+        k = max(freq.values())
+        win = F(int(freq[0] == k), sum(x == k for x in freq.values()))
+        same = p[0] == p[1]
+        right = p[0] == 0
+        sums[0] += right
+        sums[1] += win
+        sums[2] += right if same else win
+        sums[3] += same
+        sums[4] += same and not right
+        sums[5] += (same and not right)*win
+        sums[6] += (same and right)*(1-win)
+        total += 1
+    return tuple(a/total for a in sums)
+
+
+class ReviewTests(unittest.TestCase):
+    def test_enumerate_distinct_positions(self):
+        for votes in [(2,2,2),(4,2,1),(0,3,3),(1,1,1,1,1,1),(3,2,1,1)]:
+            self.assertEqual(orca.exact(votes), brute(votes))
+
+    def test_a_failed_consensus_and_a_harmful_review(self):
+        one, six, early, agree, wrong, missed, saved = orca.exact((4,2))
+        self.assertEqual((one,six,early,agree), (F(2,3),1,F(14,15),F(7,15)))
+        self.assertEqual((wrong,missed,saved),(F(1,15),F(1,15),0))
+        a = orca.exact((2,4))
+        self.assertEqual(a[6],F(1,15))
+        self.assertEqual(a[2]-a[1],a[6]-a[5])
+
+    def test_voting_action_does_not_use_the_reference(self):
+        p = (3,2,2,1)
+        results = [orca.exact(p[j:]+p[:j]) for j in range(len(p))]
+        for k in range(3):
+            self.assertEqual(sum(row[k] for row in results),1)
+        self.assertEqual(len(set(row[3] for row in results)),1)
+
+    def test_invalid_votes(self):
+        for p in [(),(5,),(-1,8),(4,3.0),(7,True)]:
+            with self.assertRaises(ValueError):
+                orca.exact(p)
+
+    def test_release_digest(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest("requires NumPy")
+        with self.assertRaises(ValueError):
+            orca.vote_types(b"invalid",b"")
+
+    def test_join_and_matched_cost(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("requires NumPy")
+        counts = np.zeros((10000,10), dtype=int)
+        counts[:,1:3] = (4,2)
+        buf = BytesIO()
+        np.save(buf,counts)
+        txt = StringIO()
+        writer = csv.writer(txt)
+        writer.writerow(["cifar10_test_test_idx","is_attn_check","true_label"])
+        writer.writerow([-1,1,42])
+        writer.writerows((i,0,1) for i in reversed(range(len(counts))))
+        raw = BytesIO()
+        with zipfile.ZipFile(raw,"w") as z:
+            z.writestr("cifar10h-raw.csv",txt.getvalue())
+        files = buf.getvalue(),raw.getvalue()
+        with patch.object(orca,"DIGESTS",tuple(hashlib.sha256(b).hexdigest() for b in files)):
+            types = orca.vote_types(*files)
+        self.assertEqual(types, Counter({(4,2):10000}))
+        result = orca.summarize(types,100)
+        m = result["means"]
+        self.assertAlmostEqual(m["reads"],6-4*7/15)
+        self.assertAlmostEqual(m["random_16"],2/3+(m["reads"]-1)/15)
+        self.assertAlmostEqual(m["random_26"],2/3+(m["reads"]-2)/12)
+        for row in result["early_minus"].values():
+            self.assertAlmostEqual(row["gain"],row["simultaneous95"][0])
+
+    def test_invalidate_only_descendants(self):
+        graph = {"votes":(), "reference":(), "calls":("votes",),
+                 "score":("votes","reference"), "interval":("score",),
+                 "claim":("interval","calls")}
+        self.assertEqual(orca.review_plan(graph, ["reference"]),
+                         ("reference","score","interval","claim"))
+        self.assertEqual(set(orca.review_plan(graph, ["votes"])), set(graph)-{"reference"})
+        self.assertFalse(orca.review_plan(graph, []))
+
+    def test_refuse_missing_parents_or_cycles(self):
+        for graph in ({"a":["b"]}, {"a":["b"],"b":["a"]}):
+            with self.assertRaises(ValueError):
+                orca.review_plan(graph, ["a"])
+        with self.assertRaises(ValueError):
+            orca.review_plan({"x":[]}, ["missing"])
