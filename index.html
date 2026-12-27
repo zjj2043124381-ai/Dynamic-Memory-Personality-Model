@@ -326,6 +326,23 @@ html { scroll-padding-top:12px }
 #rtResults .rtDown{color:#8b300e;background:#fff1df;font-weight:700}
 #rtSampleNote{font-size:.94rem;line-height:1.65}
 @media(max-width:600px){#rtResults table{font-size:.83rem}}
+#rtCostControls label[hidden]{display:none}
+.valueLegend{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid var(--ink);padding:10px 0}
+.valueLegend span{text-align:right;font-size:.9rem}
+#rtScoreRows>div{display:grid;grid-template-columns:minmax(155px,34%) minmax(90px,1fr) 6em;gap:14px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0;font-size:.95rem}
+#rtScoreRows b{text-align:right;font-variant-numeric:tabular-nums}
+#rtScoreRows i{position:relative;display:block;height:12px;border-radius:3px;background:var(--tint)}
+#rtScoreRows i span{position:absolute;top:0;bottom:0;background:var(--cool);border-radius:3px}
+#rtScoreRows i em{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--ink)}
+#rtScoreRows div[data-active]{font-weight:700}
+#rtScoreRows div[data-active] i span{background:var(--ink)}
+#rtScoreRows div[data-negative] i span{background:#b94e24}
+#rtScoreRows div[data-negative] b{color:#973e18}
+@media(max-width:600px){
+  #rtScoreRows>div{grid-template-columns:1fr auto;gap:7px;font-size:.88rem}
+  #rtScoreRows i{grid-column:1/-1;grid-row:2;height:8px}
+  #rtScoreRows b{grid-row:1;grid-column:2}
+}
 #rtTabs{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:18px}
 #rtTabs a{font-weight:650;padding:6px 12px;text-decoration:none;border-radius:6px}
 #rtTabs a[aria-current]{background:var(--ink);color:white}
@@ -352,7 +369,7 @@ html { scroll-padding-top:12px }
     <div class="kicker">DYNAMIC MEMORY · 记忆与预测</div>
     <h1>记忆会怎样改变下一次选择？</h1>
     <p>调整时间、提醒和记忆结构，观察同一段经历如何给出不同预测。下方可切换公开实验的计分条件，检验这些预测有多少依据。</p>
-    <div class="studyNav" role="navigation" aria-label="遗忘与协作实验语言"><b>遗忘与协作 · Lab</b> <a href="#human-zh-Hans">真人数据</a> <a href="#gains-zh-Hans">收益与代价</a> <a lang="zh-Hans" hreflang="zh-Hans" href="#lab-zh-Hans">简体中文</a> <a lang="zh-Hant" hreflang="zh-Hant" href="#lab-zh-Hant">繁體中文</a> <a lang="en" hreflang="en" href="#lab-en">English</a> <a lang="ja" hreflang="ja" href="#lab-ja">日本語</a> <a lang="es" hreflang="es" href="#lab-es">Español</a></div>
+    <div class="studyNav" role="navigation" aria-label="遗忘与协作实验语言"><b>遗忘与协作 · Lab</b> <a href="#value-zh-Hans">估值网络</a> <a href="#human-zh-Hans">真人数据</a> <a href="#gains-zh-Hans">收益与代价</a> <a lang="zh-Hans" hreflang="zh-Hans" href="#lab-zh-Hans">简体中文</a> <a lang="zh-Hant" hreflang="zh-Hant" href="#lab-zh-Hant">繁體中文</a> <a lang="en" hreflang="en" href="#lab-en">English</a> <a lang="ja" hreflang="ja" href="#lab-ja">日本語</a> <a lang="es" hreflang="es" href="#lab-es">Español</a></div>
     <div class="studyNav" role="navigation" aria-label="定位证据"><a href="#updates">新事与旧迹 ↓</a><a href="#recovery">弱记忆恢复 ↓</a><a href="#information">选读与采纳 ↓</a><a href="#feedback">指定与自主 ↓</a><a href="#corrections">改口与撤回 ↓</a><a href="#chatEvidence">真人协商 ↓</a><a href="#transfer">跨任务检验 ↓</a><a href="#choices">二选任务 ↓</a><a href="#ratings">重复自评 ↓</a><a href="#personal">个人更新 ↓</a><a href="#validity">人格测量 ↓</a></div>
   </div>
   <section id="updates" aria-labelledby="updateTitle">
@@ -1567,9 +1584,40 @@ function repeatSource(n, reverse, recovery) {
     <div id="rtLanguages" class="rtLinks" role="navigation"><a lang="zh-Hans" hreflang="zh-Hans" href="#lab-zh-Hans">简体中文</a> <a lang="zh-Hant" hreflang="zh-Hant" href="#lab-zh-Hant">繁體中文</a> <a lang="en" hreflang="en" href="#lab-en">English</a> <a lang="ja" hreflang="ja" href="#lab-ja">日本語</a> <a lang="es" hreflang="es" href="#lab-es">Español</a></div>
   </div>
   <div id="rtTabs">
+    <a id="rtValueLink" data-v="0"></a>
     <a id="rtHumanLink" data-h="0"></a>
     <a id="rtGainLink" data-g="0"></a>
     <a id="rtLabLink" data-g="1"></a>
+  </div>
+  <div id="rtValueView" hidden>
+    <div class="kicker">CIFAR-10H · 6 → 10</div>
+    <h1 id="rtValueTitle" tabindex="-1" data-v="1"></h1>
+    <p data-v="2"></p>
+    <div class="rtGrid">
+      <div class="rtSettings" id="rtCostControls">
+        <label><span data-v="3"></span><select id="rtAlloc">
+          <option value="cap" data-v="4"></option><option value="price" data-v="5"></option>
+        </select></label>
+        <label id="rtCapLabel"><span data-v="6"></span><select id="rtCap">
+          <option value="1">1%</option><option value="2">2%</option><option value="5" selected>5%</option>
+        </select></label>
+        <label id="rtPriceLabel" hidden><span data-v="7"></span><select id="rtPrice">
+          <option value="0.02">0.02</option><option value="0.06">0.06</option><option value="0.1" selected>0.10</option>
+        </select><span class="rtSmall" data-v="8"></span></label>
+      </div>
+      <div>
+        <div class="rtNumbers" aria-live="polite" aria-atomic="true">
+          <div><span id="rtScoreName"></span><strong id="rtScore"></strong></div>
+          <div><span data-v="10"></span><strong id="rtRead"></strong></div>
+        </div>
+        <p class="rtSmall" id="rtCostNote"></p>
+      </div>
+    </div>
+    <div class="valueLegend"><b data-v="13"></b><span data-v="34"></span></div>
+    <div id="rtScoreRows"></div>
+    <p class="rtSmall" data-v="35"></p>
+    <p data-v="30"></p>
+    <a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/PROTOCOL.md#value-net" data-v="31"></a>
   </div>
   <div id="rtHumanView" hidden>
     <div class="kicker">DMPM · F + D + L</div>
@@ -2091,10 +2139,52 @@ function repeatSource(n, reverse, recovery) {
     })
   }
   for(const name of ["Sample","Fit"])by(name).addEventListener("change",showHuman)
+  const reviewWords={"zh-Hans":["估值网络","再听四个意见，值得吗？","先看六票，决定要不要再读四票。每题以得票最多的答案作答。下图比较每万题相对只看六票的净收益。","分配方式","限复核题数","按复核费用","允许复核的题目比例","每次追加四票的价格","价格用答对一题的价值来衡量。","净增正确数","平均每题读票","增量网络与票差规则之差","校准后，增量网络减风险网络","比较策略","硬性排除末两票一致的题","解除限制，模型不变","开放后继续训练","定向普查 21 个偏置","优先查票差小的题","预测六票答错概率","按票型查表","随机抽查","增量网络","风险网络","票型查表","增量网络 · 已校准","风险网络 · 已校准","票型查表 · 已校准","最后两票相同，前六票却可能打成平手。优先看整体票差，就能找到很多被硬规则挡住的题。5% 预算下，简单票差与增量网络打平。","风险高的题有些很难纠正。用验证集选择复核阈值后，风险网络与增量网络之间的差距明显缩小。这里的净收益已扣费。","以 CIFAR-10H 的 10,000 张图片和 511,000 份真人投票精确加权。顺序为模拟。网络预测复核能改善多少，结果不代表真人记忆或智能体实测。","复现方法、消融与限制","复核率","增量网络","每万题净收益","0 代表与只看六票相同"],"zh-Hant":["估值網路","再聽四個意見，值得嗎？","先看六票，再決定要不要多看四票。每題採用票數最多的答案。下圖比較每萬題相對於只看六票的淨收益。","分配方式","限制複核題數","依複核費用決定","允許複核的題目比例","每次追加四票的價格","價格以答對一題的價值衡量。","淨增答對題數","每題平均讀票","增量網路與票差規則之差","校準後，增量網路減風險網路","比較策略","排除末兩票一致的題目","解除限制，模型不變","開放後繼續訓練","定向檢查 21 個偏移量","優先查票差小的題目","預測六票答錯機率","依票型查表","隨機抽查","增量網路","風險網路","票型查表","增量網路 · 已校準","風險網路 · 已校準","票型查表 · 已校準","最後兩票相同，前六票仍可能平手。檢查整體票差，就能找到許多被硬規則排除的題目。5% 預算下，票差與增量網路打平。","答錯機率高的題目有些很難修正。用驗證集選取複核門檻後，兩個網路的差距明顯縮小。淨收益已扣費。","以 CIFAR-10H 的 10,000 張圖片與 511,000 份真人投票精確加權。順序為模擬。網路預測複核能改善多少，結果不代表真人記憶或智能體實測。","重現方法、消融與限制","複核率","增量網路","每萬題淨收益","0 代表與只看六票相同"],"en":["Value network","Are four more opinions worth it?","Choose the most popular answer after six votes. Should you read four more? Compare net gains per 10,000 images against stopping at six.","Allocation","Cap the number of reviews","Set a price per review","Share of images reviewed","Price of four extra votes","One unit is the value of one correct answer.","Additional correct answers","Votes per image","Gain model minus vote margin","Tuned gain model minus tuned risk model","Review policies","Ban reviews when the last two agree","Lift the ban, keep the model","Continue training after lifting the ban","Search all 21 offsets","Smallest vote margin first","Predict the risk of a wrong answer","Look up the count pattern","Random review","Gain model","Risk model","Count lookup","Gain model · tuned","Risk model · tuned","Count lookup · tuned","The last two votes can agree even when the first six tie. The overall vote margin catches many of these cases. At 5%, it matches the gain model.","Some mistakes are hard to fix. Choosing both thresholds on a validation set closes much of the gap. Prices are deducted from the gains.","Exact replay of 511,000 human votes on 10,000 CIFAR-10H images. Order is simulated. The model predicts the benefit of review. Human memory and agent performance were not measured.","Methods, ablations and limits","Review rate","Gain model","Net gain per 10,000","Zero means the same score as stopping at six"],"ja":["価値ネットワーク","あと4票を読む価値はあるか","6票の最多得票で答えを決め、必要なら4票を追加します。6票で終了した場合に比べ、1万問あたりどれだけ改善するかを示します。","配分方法","再確認の件数を制限","再確認の費用で判断","再確認する割合","4票の追加費用","1問正解する価値を1とします。","正解数の純増","1問あたりの票数","増分モデルと票差ルールの差","調整後の増分モデルとリスクモデルの差","再確認の方針","最後の2票が一致したら除外","制限のみを解除","解除後に追加学習","21の補正値を全探索","票差の小さい順","誤答確率を予測","票数パターンで検索","無作為抽出","増分モデル","リスクモデル","票数表","増分モデル・調整済み","リスクモデル・調整済み","票数表・調整済み","最後の2票が同じでも、6票全体では同票の場合があります。全体の票差を使うと見逃しを減らせます。5%では増分モデルと同点です。","誤りやすくても修正が難しい問題があります。検証用データで閾値を選ぶと、両モデルの差は縮まります。費用は差し引いてあります。","CIFAR-10H の画像1万枚と人による51万1千票を正確に重み付けしました。順序は模擬です。人の記憶やエージェントの実績を測ったものではありません。","再現方法と限界","再確認率","増分モデル","1万問あたりの純増","0は6票で終了した場合と同じ得点"],"es":["Red de valor","¿Vale la pena leer cuatro votos más?","Tras seis votos se elige la respuesta más votada. Compara la ganancia neta por cada 10.000 imágenes frente a detenerse en seis.","Asignación","Limitar las revisiones","Fijar un precio por revisión","Porcentaje de imágenes revisadas","Precio de cuatro votos más","Una unidad equivale a un acierto.","Aciertos adicionales","Votos por imagen","Ganancia frente al margen de votos","Ganancia frente al riesgo, ambos calibrados","Estrategias","Excluir si coinciden los dos últimos","Quitar el veto sin reentrenar","Continuar el entrenamiento","Probar los 21 ajustes","Priorizar el margen más pequeño","Predecir el riesgo de error","Consultar el patrón de votos","Revisión aleatoria","Modelo de ganancia","Modelo de riesgo","Tabla de votos","Ganancia calibrada","Riesgo calibrado","Tabla calibrada","Los dos últimos votos pueden coincidir incluso si hay empate entre los seis. El margen permite detectar muchos de esos casos. Al 5% iguala al modelo de ganancia.","Algunos errores son difíciles de corregir. Ajustar los umbrales con datos de validación reduce la diferencia. Las ganancias ya descuentan el coste.","Se ponderaron exactamente 511.000 votos humanos sobre 10.000 imágenes de CIFAR-10H. El orden es simulado. No se midieron la memoria de las personas ni el rendimiento de agentes.","Métodos, ablaciones y límites","Tasa de revisión","Modelo de ganancia","Ganancia neta por 10.000","Cero equivale a detenerse en seis"]}
+  const valueData={"1":[[18.07291665,0.01],[23.11944194,0.01],[23.16647839,0.01],[23.16647839,0.01],[23.02788546,0.01],[23.16647839,0.01],[23.11062733,0.01],[0.32121436,0.01]],"2":[[20.82832828,0.02],[26.80953308,0.02],[29.20514621,0.02],[29.20485467,0.02],[29.14238592,0.02],[29.20514621,0.02],[29.20514621,0.02],[0.64242873,0.02]],"5":[[21.57168895,0.05],[26.80953308,0.05],[32.02901131,0.05],[32.02901131,0.05],[32.02901131,0.05],[32.02901131,0.05],[32.02901131,0.05],[1.60607182,0.05]],"0.02":[[23.48671509,0.042055131],[13.31281905,0.094043087],[25.30429805,0.017790055],[25.30429805,0.017790055],[25.30429805,0.017790055],[25.30429805,0.017790055]],"0.06":[[17.68022671,0.018962506],[4.03759631,0.046580885],[18.12508837,0.017769813],[18.18827622,0.017790055],[18.18827622,0.017790055],[18.18827622,0.017790055]],"0.1":[[11.69105956,0.015525865],[-10.41027958,0.042343995],[13.21286722,0.009113169],[13.3873142,0.009517966],[13.35773711,0.00946421],[13.30264594,0.009443968]]}
+  function showValue(){
+    const w=reviewWords[current], price=by("Alloc").value==="price"
+    by("CapLabel").hidden=price
+    by("PriceLabel").hidden=!price
+    const list=valueData[by(price?"Price":"Cap").value]
+    const main=price?3:2, [score,share]=list[main]
+    const number=(n,d=2)=>n.toLocaleString(current,{minimumFractionDigits:d,maximumFractionDigits:d})
+    const signed=(n,d=2)=>(n>0?"+":"")+number(n,d)
+    by("ScoreName").textContent=w[(price?25:33)]+" · "+w[price?34:9]
+    by("Score").textContent=signed(score)
+    by("Read").textContent=number(6+share*4,3)
+    by("CostNote").textContent=w[price?12:11]+"  "+signed(score-list[4][0],3)+(current==="es"||current==="en"?". ":"。")+w[price?29:28]
+    const min=price?-12:0, max=price?28:34
+    const loc=n=>(n-min)/(max-min)*100+"%"
+    const host=by("ScoreRows")
+    host.replaceChildren()
+    for(const [i,[gain,rate]] of list.entries()){
+      const row=document.createElement("div"), name=document.createElement("span")
+      name.textContent=w[(price?22:14)+i]
+      if(price){
+        const ratio=document.createElement("small")
+        ratio.textContent=" · "+w[32]+" "+number(rate*100)+"%"
+        name.append(ratio)
+      }
+      const track=document.createElement("i"), bar=document.createElement("span")
+      const zero=document.createElement("em"), total=document.createElement("b")
+      if(i===main)row.dataset.active=""
+      if(gain<0)row.dataset.negative=""
+      track.setAttribute("aria-hidden","true")
+      bar.style.left=loc(Math.min(0,gain))
+      bar.style.width=Math.abs(gain)/(max-min)*100+"%"
+      zero.style.left=loc(0)
+      track.append(bar,zero)
+      total.textContent=signed(gain,4)
+      row.append(name,track,total)
+      host.append(row)
+    }
+  }
+  for(const name of ["Alloc","Cap","Price"])by(name).addEventListener("change",showValue)
   function navigate(){
     const tag=location.hash.slice(1)
     const human=tag.startsWith("human-"), gain=tag.startsWith("gains-")
-    const path=human?"human-":gain?"gains-":"lab-"
+    const value=tag.startsWith("value-")
+    const path=value?"value-":human?"human-":gain?"gains-":"lab-"
     const lang=languageNames.find(name=>path+name===tag)
     const wasOpen=!root.hidden
     if(!lang&&!wasOpen)return
@@ -2110,15 +2200,17 @@ function repeatSource(n, reverse, recovery) {
     }
     current=lang
     const words=dict[lang], g=gainWords[lang]
-    const switched=by("GainView").hidden===gain||by("HumanView").hidden===human
+    const switched=by("ValueView").hidden===value||by("GainView").hidden===gain||by("HumanView").hidden===human
+    by("ValueView").hidden=!value
+    for(const el of root.querySelectorAll("[data-v]"))el.textContent=reviewWords[lang][Number(el.dataset.v)]
     by("HumanView").hidden=!human
     by("HumanLink").textContent=humanWords[lang][0]
     by("GainView").hidden=!gain
-    by("Checks").hidden=gain||human
-    root.setAttribute("aria-labelledby",human?"rtHumanTitle":gain?"rtGainTitle":"rtTitle")
+    by("Checks").hidden=gain||human||value
+    root.setAttribute("aria-labelledby",value?"rtValueTitle":human?"rtHumanTitle":gain?"rtGainTitle":"rtTitle")
     for(const el of root.querySelectorAll("[data-g]"))el.textContent=g[Number(el.dataset.g)]
     for(const [j,o] of Array.from(by("World").options).entries())o.textContent=g[5][j]
-    for(const [name,prefix] of [["HumanLink","human-"],["GainLink","gains-"],["LabLink","lab-"]]){
+    for(const [name,prefix] of [["ValueLink","value-"],["HumanLink","human-"],["GainLink","gains-"],["LabLink","lab-"]]){
       by(name).href="#"+prefix+lang
       if(path===prefix)by(name).setAttribute("aria-current","page")
       else by(name).removeAttribute("aria-current")
@@ -2130,13 +2222,14 @@ function repeatSource(n, reverse, recovery) {
       if(anchor.lang===lang)anchor.setAttribute("aria-current","page")
       else anchor.removeAttribute("aria-current")
     }
-    document.title=(human?humanWords[lang][1]:gain?g[2]:words[3])+" · DMPM"
-    if(human)showHuman()
+    document.title=(value?reviewWords[lang][1]:human?humanWords[lang][1]:gain?g[2]:words[3])+" · DMPM"
+    if(value)showValue()
+    else if(human)showHuman()
     else if(gain)showGains()
     else renderTable()
     if(!wasOpen||switched){
       window.scrollTo(0,0)
-      by(human?"HumanTitle":gain?"GainTitle":"Title").focus({preventScroll:true})
+      by(value?"ValueTitle":human?"HumanTitle":gain?"GainTitle":"Title").focus({preventScroll:true})
     }
   }
   by("Reset").addEventListener("click",()=>{

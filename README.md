@@ -8,6 +8,8 @@
 
 **同一件新事，为什么会加深一段旧经历的影响、削弱另一段，同时让其余经历保持原样？** 本项目提出一个可以失败的解释。一个人根据已有记忆判断新事件和旧事的关联。每条旧记忆当前的影响力，既参与这个判断，也决定自己是否被更新。后来的行为读出这些变化。
 
+**值得再读四票吗？** 在[估值网络实验](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-zh-Hans)里，先看六票，只让 5% 的题追加复核。每万题中，解除“末两票一致就不查”的限制多答对 5.24 题，增加该类训练样例又多答对 5.22 题。最后与简单票差规则打平。切换复核费用，比较错率、纠错收益和阈值校准。[精确回放与代码](PROTOCOL.md#value-net)
+
 **六个智能体需要每次都上场吗？** [ORCA 与协作复核](PROTOCOL.md#orca)比较先分工、分歧再查和按依赖退回。用 10,000 张图片的 511,000 份真人判断回放，先看两票，只有分歧才补四票。平均读 2.31 票，正确率 98.45%。六票全读为 98.59%，同预算随机读取为 96.11% 或 95.49%。在 6,930 种构造依赖图中，复核代码区分必选输入与可替代证据，正确找出了 41,616 次需要重核的下游状态。该检验假设依赖已经写全。两份同源回复可能一起出错，真实模型的费用和纠错率仍待实测。[代码](dmpm/orca.py) · [测试](tests/test_orca.py)
 
 **三种机制合用能否胜过强化学习？** [真人选择与逐项消融](PROTOCOL.md#hybrid)比较可恢复抑制、动态改权和受保护的情境统计。开发组 50 人，三份外部档案共 198 份参与者记录、17,195 次评分。组合平均损失 0.476628，Q 学习 0.481038，普通滑窗加情境统计 0.475274。把训练人群也纳入 999 次重新拟合后，尚无同时战胜各强基线的证据。另一项 230 人任务里，仅在短窗缺少旧选项时读取长期统计，个人校准后的点估计改善，但仍未胜过只用短期抑制与改权。两项研究不能证明人格或意识形成机制。
@@ -192,6 +194,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 | 检验 | 已复现的结果 | 下一步怎样推翻当前解释 |
 | --- | --- | --- |
+| [估值、搜索与复核](PROTOCOL.md#value-net) | 5% 预算下增量网络、风险网络和票差规则均净增 32.03 题／万题。校准能大幅降低过度复核 | 以真实时序、相同事前信息和成本检验取回长期记忆的增益，单列未审样本与来源重复 |
 | [ORCA 与按需复审](PROTOCOL.md#orca) | 真人投票回放较每题读六票少读 61.57%，命中率下降 0.134 个百分点 | 保留一致题随机审计，匹配实际成本，区分同源伪一致、异构模型和熟悉证据带来的收益 |
 | [三种机制的组合](PROTOCOL.md#c4-test) | 冻结的 C4 共 6,000 次预测。优于对称 Q 和滑窗，未同时胜过非对称 Q 与情境计数，移除长期统计使结果变差 | 保留失败例，改在未见的固定期、反转和旧规律回归任务上测量恢复所需时间 |
 | [允许对手自行调权](PROTOCOL.md#pool-test) | 四个对手已经可以按过往表现调权，增加三机制只带来 +0.000073 和 +0.000734 的平均增益，均未排除零 | 固定模型数、存储和调参预算，比较替代第五项、延迟反馈及强度触发的回流 |
@@ -238,13 +241,15 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **仍待复核的两项比较。** 反馈实验的额外贪心基线还缺选取探针、读出时间和同分处理的完整规则。近似算法还缺分桶合并与提前停止的成本明细。这两项不进入精确上下界的计算。跨材料的线索干预还需分别报告全体与条件分母，并在锁定的未见材料上核验误报与检出能力。不能以某个参数点出现显著差异替代整个范围的保证。
 
-**本轮复核。** 2026-12-27，Python 3.12.15 完整环境通过 695 项测试，含命令行与临时目录测试。Python 3.14.9 标准库模式通过 367 项，另 328 项因可选依赖跳过。五种语言界面均在 390 和 1250 像素宽度验证，两次核查实验的网页与 Python 算法对照 672 行，无策略分歧。真人选择页另在 375 和 1280 像素宽度逐行核对了 870 组显示值（7 种检验，另含两组区间切换，5 种语言，2 种宽度）。合成收益面板读取程序穷举的各格期望，在浏览器内计算费用与净收益。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
+**本轮复核。** 2026-12-27，Python 3.12.15 完整环境通过 708 项测试，含命令行与临时目录测试。Python 3.14.9 标准库模式通过 367 项，另 341 项因可选依赖跳过。估值页在 375、1280 像素宽度下逐项核过五种语言与六种设置的 420 个得分。原五种语言界面均在 390 和 1250 像素宽度验证，两次核查实验的网页与 Python 算法对照 672 行，无策略分歧。真人选择页另在 375 和 1280 像素宽度逐行核对了 870 组显示值（7 种检验，另含两组区间切换，5 种语言，2 种宽度）。合成收益面板读取程序穷举的各格期望，在浏览器内计算费用与净收益。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
 
 **此前复核。** 2026-12-26 在 Python 3.12.15、NumPy 2.5.4、SciPy 1.18.1、openpyxl 3.1.5 环境通过 631 项测试。Python 3.14.9 用 `python -B -S -m unittest discover -s tests` 通过 327 项，另 304 项因可选依赖跳过。合成反例、公开观测和未能复现的比较分开记录。数据出处、运行命令及未通过的假设见[实验方案](PROTOCOL.md)。
 
 <a id="quick-en"></a>
 
 ## English
+
+[When is review worth the cost?](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-en) · At a 5% review rate, lifting a veto on agreement gained 5.24 correct answers per 10,000. Training on the newly eligible cases added 5.22. A simple vote margin matched the final network. [Methods and code](PROTOCOL.md#value-net)
 
 [ORCA-inspired review](PROTOCOL.md#orca) · On 10,000 CIFAR-10H images, asking for four additional votes only when the first two disagree costs 2.31 votes per item on average. Expected accuracy is 98.45% versus 98.59% with six votes. This is a replay of human judgments. It does not measure agent latency or training effects.
 
@@ -270,6 +275,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## 繁體中文
 
+[再讀四票值得嗎？](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-zh-Hant) · 限制 5% 的題目可以複核。解除末兩票相同就不查的限制後，每萬題多答對 5.24 題，加入這類訓練樣本再增加 5.22 題。簡單票差規則與增量網路打平。[方法與程式](PROTOCOL.md#value-net)
+
 [ORCA 與協作複核](PROTOCOL.md#orca) · 以 CIFAR-10H 一萬張圖片的真人判斷回放。前兩票不同才讀取另外四票，平均每題 2.31 票，命中率 98.45%。六票全讀為 98.59%。尚未測量實際模型成本。
 
 [真人選擇與模型比較](PROTOCOL.md#hybrid) · 三種機制合用，仍未穩定勝過 Q 學習、滑動視窗及情境計數。三份外部資料共 198 份參與紀錄，滑動視窗加上情境摘要的平均誤差更低。
@@ -294,6 +301,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## 日本語
 
+[あと4票を読む価値はあるか](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-ja) · 再確認率5%では、最後の2票が一致した問題も対象にすると1万問あたり5.24問、その例を学習に加えるとさらに5.22問改善しました。票差だけの規則も最終モデルと同点です。[方法とコード](PROTOCOL.md#value-net)
+
 [ORCA を参考にした再確認](PROTOCOL.md#orca) · CIFAR-10H の1万枚に対する人の回答を再集計しました。最初の2票が割れたときだけ4票を追加すると平均2.31票で正答率98.45%です。常に6票では98.59%でした。実際のモデルの費用は未測定です。
 
 [実際の選択データとモデル比較](PROTOCOL.md#hybrid) · 三つの仕組みを併用しても、Q 学習、移動窓、文脈別の集計すべてに対する安定した優位性は確認できませんでした。外部データ 198 人分では、移動窓と文脈別集計を組み合わせた方が平均損失は小さくなりました。検証手順は中国語です。
@@ -317,6 +326,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-es"></a>
 
 ## Español
+
+[¿Compensa revisar cuatro votos más?](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-es) · Al revisar el 5%, eliminar el veto por coincidencia de los dos últimos votos sumó 5,24 aciertos por 10.000. Incluir esos casos en el entrenamiento añadió 5,22. El margen de votos igualó a la red final. [Método y código](PROTOCOL.md#value-net)
 
 [Revisión inspirada en ORCA](PROTOCOL.md#orca) · En 10.000 imágenes de CIFAR-10H, consultar cuatro votos adicionales solo si discrepan los dos primeros requiere 2,31 votos de media. El acierto esperado es del 98,45 % frente al 98,59 % con seis votos. Son juicios humanos y no miden el coste de los agentes.
 
