@@ -2,11 +2,13 @@
 
 [简体中文](#quick-zh-hans) · [繁體中文](#quick-zh-hant) · [English](#quick-en) · [日本語](#quick-ja) · [Español](#quick-es)
 
-[遗忘与动态更新的收益](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#gains-zh-Hans) · [两次核查实验](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-zh-Hans) · [完整实验室](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/) · [研究方案](PROTOCOL.md)
+[真人数据验证](PROTOCOL.md#hybrid) · [遗忘与动态更新的收益](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#gains-zh-Hans) · [两次核查实验](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-zh-Hans) · [完整实验室](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/) · [研究方案](PROTOCOL.md)
 
 <a id="quick-zh-hans"></a>
 
 **同一件新事，为什么会加深一段旧经历的影响、削弱另一段，同时让其余经历保持原样？** 本项目提出一个可以失败的解释。一个人根据已有记忆判断新事件和旧事的关联。每条旧记忆当前的影响力，既参与这个判断，也决定自己是否被更新。后来的行为读出这些变化。
+
+**三种机制合用能否胜过强化学习？** [真人选择与逐项消融](PROTOCOL.md#hybrid)比较可恢复抑制、动态改权和受保护的情境统计。开发组 50 人，三份外部档案共 198 份参与者记录、17,195 次评分。组合平均损失 0.476628，Q 学习 0.481038，普通滑窗加情境统计 0.475274。把训练人群也纳入 999 次重新拟合后，尚无同时战胜各强基线的证据。另一项 230 人任务里，仅在短窗缺少旧选项时读取长期统计，个人校准后的点估计改善，但仍未胜过只用短期抑制与改权。两项研究不能证明人格或意识形成机制。
 
 **已实现的部分。** [动态记忆模型](PROTOCOL.md#plasticity)分别存储原始经历、持久权重和当下能否提取。当前事件没有直接提到某段旧事，另一条同时关联两者的经历也能让它被更新。合成例中，对同一条初始权重 0.90 的旧记忆，仅把关联经历的权重设为 0、0.20、0.95，结果就分别是 **0.90、0.46、0.91146**。七天后只把这条旧迹换回原值，模型给出的行动概率差分别为 0、−9.47、+0.18 个百分点。这些是程序内的干预结果。
 
@@ -227,13 +229,15 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **仍待复核的两项比较。** 反馈实验的额外贪心基线还缺选取探针、读出时间和同分处理的完整规则。近似算法还缺分桶合并与提前停止的成本明细。这两项不进入精确上下界的计算。跨材料的线索干预还需分别报告全体与条件分母，并在锁定的未见材料上核验误报与检出能力。不能以某个参数点出现显著差异替代整个范围的保证。
 
-**本轮复核。** 2026-12-27，Python 3.12.15 完整环境通过 666 项测试，含命令行与临时目录测试。Python 3.14.9 标准库模式通过 357 项，另 309 项因可选依赖跳过。五种语言界面均在 390 和 1250 像素宽度验证，两次核查实验的网页与 Python 算法对照 672 行，无策略分歧。新收益面板读取程序穷举的各格期望，在浏览器内计算费用与净收益。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
+**本轮复核。** 2026-12-27，Python 3.12.15 完整环境通过 678 项测试，含命令行与临时目录测试。Python 3.14.9 标准库模式通过 357 项，另 321 项因可选依赖跳过。五种语言界面均在 390 和 1250 像素宽度验证，两次核查实验的网页与 Python 算法对照 672 行，无策略分歧。新收益面板读取程序穷举的各格期望，在浏览器内计算费用与净收益。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
 
 **此前复核。** 2026-12-26 在 Python 3.12.15、NumPy 2.5.4、SciPy 1.18.1、openpyxl 3.1.5 环境通过 631 项测试。Python 3.14.9 用 `python -B -S -m unittest discover -s tests` 通过 327 项，另 304 项因可选依赖跳过。合成反例、公开观测和未能复现的比较分开记录。数据出处、运行命令及未通过的假设见[实验方案](PROTOCOL.md)。
 
 <a id="quick-en"></a>
 
 ## English
+
+[Human choices and model comparisons](PROTOCOL.md#hybrid) · The combined model did not reliably beat Q-learning, recent windows and context counts together. In 198 held-out participant records, the window plus context summary had lower mean loss than the full update rule. Analysis and commands are in Chinese.
 
 [Open the interactive experiment](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-en) · [Forgetting and updating](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#gains-en) · [Model](dmpm/routing.py) · [Tests](tests/test_routing.py) · [Full protocol in Chinese](PROTOCOL.md#routing)
 
@@ -253,6 +257,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## 繁體中文
 
+[真人選擇與模型比較](PROTOCOL.md#hybrid) · 三種機制合用，仍未穩定勝過 Q 學習、滑動視窗及情境計數。三份外部資料共 198 份參與紀錄，滑動視窗加上情境摘要的平均誤差更低。
+
 [開啟互動實驗](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-zh-Hant) · [遺忘與動態更新的收益](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#gains-zh-Hant) · [程式](dmpm/routing.py) · [測試](tests/test_routing.py) · [完整研究方案（簡體中文）](PROTOCOL.md#routing)
 
 **記憶改變了，還是使用記憶的方式改變了？** DMPM 將事件、持續影響力及當下能否取用分開。不同的內部機制可以給出相同預測。研究以後續行為檢驗假說，模擬結果和真人觀察分開報告。
@@ -271,6 +277,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## 日本語
 
+[実際の選択データとモデル比較](PROTOCOL.md#hybrid) · 三つの仕組みを併用しても、Q 学習、移動窓、文脈別の集計すべてに対する安定した優位性は確認できませんでした。外部データ 198 人分では、移動窓と文脈別集計を組み合わせた方が平均損失は小さくなりました。検証手順は中国語です。
+
 [実験を開く](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-ja) · [忘却と更新の効果](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#gains-ja) · [モデル](dmpm/routing.py) · [テスト](tests/test_routing.py) · [研究計画の全文（中国語）](PROTOCOL.md#routing)
 
 **記憶が変わったのか、記憶の使い方が変わったのか。** DMPM は過去の出来事、持続的な影響、その時点での取り出しやすさを区別します。異なる仕組みでも同じ予測が得られます。将来の行動で仮説を検証し、シミュレーションと人の観測結果を分けて報告します。
@@ -288,6 +296,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-es"></a>
 
 ## Español
+
+[Elecciones humanas y comparación de modelos](PROTOCOL.md#hybrid) · La combinación no superó de manera consistente al aprendizaje Q, las ventanas móviles y los recuentos por contexto. En los 198 registros de participantes externos, la ventana con el resumen contextual tuvo menor pérdida media. El protocolo se explica en chino.
 
 [Abrir el experimento](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-es) · [Beneficios y costes del olvido](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#gains-es) · [Modelo](dmpm/routing.py) · [Pruebas](tests/test_routing.py) · [Protocolo completo en chino](PROTOCOL.md#routing)
 
