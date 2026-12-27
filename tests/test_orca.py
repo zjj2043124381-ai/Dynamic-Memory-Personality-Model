@@ -35,6 +35,46 @@ def brute(votes):
 
 
 class ReviewTests(unittest.TestCase):
+    def test_joint_audit_uses_physical_roots(self):
+        self.assertEqual(orca._audit_draw(513), (
+            (4, True), (26, True), (8, True), (38, True), (30, False),
+            (2, True), (34, True), (1, True), (33, True), (28, True)))
+        counts = orca.audit_phase_counts([513, 513])
+        self.assertEqual(len(counts), 40)
+        self.assertEqual(sum(counts), 18)
+        self.assertEqual((counts[30], counts[4], counts[39]), (0, 2, 0))
+
+    def test_joint_audit_against_three_explicit_streams(self):
+        # Separate recurrences and float midpoints verify the optimized draw.
+        def uniforms(state):
+            for _ in range(40):
+                state = (1664525 * state + 1013904223) % 2**32
+                yield (state + .5) / 2**32
+
+        def permute(state):
+            values = list(range(40))
+            for size, u in zip(range(40, 1, -1), uniforms(state)):
+                j = int(u * size)
+                values[j], values[size-1] = values[size-1], values[j]
+            return values
+
+        for phase in (513, 2561, 92828161, 2**32-1535):
+            order = permute(phase + 2**30)
+            response = list(uniforms(phase + 2**31))
+            roots = permute(phase + 3 * 2**30)
+            expected = tuple((roots[i], response[i] < .75) for i in order[:10])
+            self.assertEqual(orca._audit_draw(phase), expected)
+
+    def test_joint_audit_direction_under_assumed_weights(self):
+        # Exact joint counts from audit_phase_counts(), a slow enumeration.
+        joint = (417297, 416132, 374801)
+        nominal = 2**21 * F(1, 4) * F(3, 4)
+        gains = (2, 2, -1)
+        weighted = sum(x*n for x, n in zip(gains, joint)) / (80*nominal)
+        self.assertEqual(weighted, F(1292057, 31457280))
+        self.assertGreater(weighted, F(1, 25))
+        self.assertLess(F(sum(gains), 80), F(1, 25))
+
     def test_enumerate_distinct_positions(self):
         for votes in [(2,2,2),(4,2,1),(0,3,3),(1,1,1,1,1,1),(3,2,1,1)]:
             self.assertEqual(orca.exact(votes), brute(votes))

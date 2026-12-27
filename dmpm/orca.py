@@ -153,6 +153,43 @@ def review_plan(dependencies, changed, *, alternatives=None):
     return tuple(steps)
 
 
+def _audit_draw(phase):
+    """One synthetic 40-root audit. The coupled streams are intentional here."""
+    modulus = 1 << 32
+    step = modulus // 4
+    # Each decision has two opportunities. Select ten anonymized positions
+    # and map the response *at that position* back to its physical root.
+    order = list(range(40))
+    roots = order.copy()
+    response = []
+    state = phase
+    for i in range(39, -1, -1):
+        state = (1664525*state + 1013904223) % modulus
+        # The multiplier is 1 mod 4, so the three offsets never change.
+        response.append((state + 2*step) % modulus < 3*step)
+        if i:
+            # Floor of (i+1) times the midpoint uniform, in integer arithmetic.
+            j = ((2*((state+step) % modulus)+1)*(i+1)) >> 33
+            k = ((2*((state+3*step) % modulus)+1)*(i+1)) >> 33
+            order[i], order[j] = order[j], order[i]
+            roots[i], roots[k] = roots[k], roots[i]
+    return tuple((roots[pos], response[pos]) for pos in order[:10])
+
+
+def audit_phase_counts(phases=range(513, 1 << 32, 2048)):
+    """Exact joint review and response counts for a synthetic failure case.
+
+    By default enumerate all 2**21 initial states congruent to 513 mod 2048.
+    These deterministic counts describe this design only. The human vote
+    replay and its bootstrap never use this deliberately dependent sampler.
+    """
+    counts = [0]*40
+    for phase in phases:
+        for root, responded in _audit_draw(phase):
+            counts[root] += responded
+    return tuple(counts)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("counts", type=Path, help="cifar10h-counts.npy")
