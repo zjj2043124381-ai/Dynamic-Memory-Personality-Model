@@ -95,3 +95,39 @@ class TestTwoStep(unittest.TestCase):
             t.forecast(np.eye(3), np.zeros(3), np.eye(3))
         with self.assertRaises(ValueError):
             t.evaluate(np.ones((3, 2, 3)), np.ones((4, 2, 3)), np.ones((4, 2, 3)), np.array([1, 1, 2, 2]))
+
+    def test_phased_prefix_and_time(self):
+        rng = np.random.default_rng(9)
+        p, q = rng.uniform(.01, .99, size=(2, 31, 63))
+        y = rng.choice([-1., 1.], p.shape)
+        losses = t.phased(p, q, y)
+        bound = np.log(4./3.)*np.linspace(.5, 1., p.shape[1])
+        self.assertLessEqual(float(((losses-t.score(p, y)).cumsum(1)-bound).max()), 1e-10)
+        np.testing.assert_allclose(t.phased(p, p, y), t.score(p, y))
+        y[:, 9:] *= -1.
+        np.testing.assert_allclose(t.phased(p, q, y)[:, :9], losses[:, :9])
+        with self.assertRaises(ValueError):
+            t.phased(p, q, y[:, :1])
+        with self.assertRaises(ValueError):
+            t.phased(p, q, y*0)
+
+    def test_protection_does_not_disable_fresh_evidence(self):
+        a = np.full((2, 300), .5)
+        b = np.full_like(a, .99)
+        y = -np.ones_like(a)
+        y[:, -1] = 1.
+        g = t.score(a, y)
+        old = t.v.guarded_path(a, b, y, .5)[0]
+        later = t.phased(a, b, y)
+        np.testing.assert_allclose(old[:, -1], g[:, -1], atol=1.e-12, rtol=0.)
+        self.assertTrue(np.all(later[:, -1] < g[:, -1]))
+        self.assertEqual(t.coverage(g, later, t.score(b, y))["different"], 600)
+
+    def test_paired_contrasts_and_single_arm(self):
+        a = np.ones((4, 300))
+        b = a-np.arange(4)[:, None]/100.
+        self.assertAlmostEqual(t.paired_gain(a, b)["mean"], .015)
+        self.assertEqual(t.paired_gain(b, a)["improved"], 0)
+        r = t.summary(a, b, np.zeros(4))
+        self.assertEqual(r["arms"], [r["net"]])
+        self.assertEqual(t.coverage(a, b, b), {"different": 900, "restricted": 0})

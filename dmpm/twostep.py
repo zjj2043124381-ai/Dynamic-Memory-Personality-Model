@@ -48,7 +48,7 @@ def decode(raw, expected=300):
     return np.array(events, float).reshape(expected, 3)
 
 
-def load(raw):
+def load(raw, *, reverse=False):
     h = hashlib.sha256()
     names = {}
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
@@ -71,7 +71,7 @@ def load(raw):
                 raise ValueError("unexpected cohort")
             for person in people:
                 third = decode(z.read(names[group, person, "3"]))
-                if k == 0:
+                if (k == 0 and not reverse) or (k != 0 and reverse):
                     train.append(third)
                 else:
                     old.append(third)
@@ -179,17 +179,53 @@ def summary(base, losses, groups):
                 tail=float(np.sort(by_person)[:len(groups)//4].mean()),
                 worst=float(by_person.min()), early=float(gains[:, :20].mean()),
                 later=float(gains[:, 20:].mean()), worst_prefix=float(gains.cumsum(1).min()),
-                arms=[float(by_person[groups == k].mean()) for k in (1, 2)])
+                arms=[float(by_person[groups == k].mean()) for k in np.unique(groups)])
 
 
-def evaluate(train, old, new, groups):
+def phased(shared, personal, y):
+    """Same total risk allowance. Hold half back and release it uniformly."""
+    if shared.shape != personal.shape or shared.shape != y.shape or y.ndim != 2 or y.shape[1] < 2:
+        raise ValueError("need matching fixed-length paths")
+    if not np.isin(y, [-1, 1]).all():
+        raise ValueError("incomplete response")
+    initial = np.log(4./3.)/2.
+    balance = np.full(len(y), initial)
+    release = initial/(y.shape[1]-1)
+    out = np.empty_like(shared, dtype=float)
+    for t in range(y.shape[1]):
+        if t:
+            balance += release
+        p, q = shared[:, t], personal[:, t]
+        w = v.retention_weight(p, q, balance, .5)
+        out[:, t] = p+w*(q-p)
+        balance += score(p, y[:, t])-score(out[:, t], y[:, t])
+        if balance.min() < -1.e-10:
+            raise ArithmeticError("phase overdraft")
+        balance = np.maximum(balance, 0.)
+    return score(out, y)
+
+
+def paired_gain(loss0, loss1):
+    """Average individual contrasts, including ties and harms."""
+    d = (loss0-loss1).mean(1)
+    return dict(mean=float(d.mean()), interval=interval(d), improved=int((d > 0).sum()))
+
+
+def coverage(base, guarded, unrestricted):
+    return dict(different=int((np.abs(guarded-base)>1.e-12).sum()),
+                restricted=int((np.abs(guarded-unrestricted)>1.e-12).sum()))
+
+
+def evaluate(train, old, new, groups, *, probe=False):
     if (old.shape != new.shape or old.shape[1:] != (300, 3) or
-            train.shape[1:] != (300, 3) or len(old) != len(groups) or set(groups) != {1, 2}):
+            train.shape[1:] != (300, 3) or len(old) != len(groups) or
+            (set(groups) != {1, 2} and not (probe and set(groups) == {0}))):
         raise ValueError("invalid panel")
     panels = [[before(row) for row in section] for section in (train, old, new)]
     n = len(old)
     out = dict(people=n, forecasts=n*300, charge=v.COST)
     y = new[..., 0]
+    tested = {}
     for model in v.MODELS:
         tx, ox, nx = (np.stack([item[model] for item in panel]) for panel in panels)
         shared = r.ridge(tx, train[..., 0], np.zeros(tx.shape[-1]), 3.)
@@ -215,14 +251,27 @@ def evaluate(train, old, new, groups):
                           persistent=summary(l0, score(full, y), groups),
                           early_only=summary(l0, score(np.where(np.arange(300) < 20, full, base), y), groups),
                           recover=summary(l0, restored, groups))
+        if probe:
+            drip = phased(base, full, y)
+            reserve = np.log(4./3.)*np.linspace(.5, 1., y.shape[1])
+            if np.max((drip-l0).cumsum(1)-reserve) > 1.e-9:
+                raise ArithmeticError("phased prefix exceeded")
+            out[model].update(phased=summary(l0, drip, groups), vs_half=paired_gain(half, drip),
+                              half_access=coverage(l0, half, score(full, y)),
+                              phased_access=coverage(l0, drip, score(full, y)))
+            tested[model] = half
+    if probe:
+        out["linked_vs"] = {m: paired_gain(tested[m], tested["linked"]) for m in ("Q", "window")}
     return out
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("archive")
-    data = load(Path(p.parse_args().archive).read_bytes())
-    print(json.dumps(evaluate(*data), sort_keys=True, allow_nan=False))
+    p.add_argument("--site", choices=("Lisbon", "NY"), help="add the budget timing test for this target site")
+    args = p.parse_args()
+    data = load(Path(args.archive).read_bytes(), reverse=args.site == "NY")
+    print(json.dumps(evaluate(*data, probe=bool(args.site)), sort_keys=True, allow_nan=False))
 
 
 if __name__ == "__main__":
