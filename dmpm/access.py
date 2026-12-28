@@ -348,6 +348,86 @@ def diagnostics(archive, mat):
     return out
 
 
+def changing(archive):
+    """Stress domain. Estimate a local transition direction with past observations."""
+    _, panel_rows, _ = ts.load_changing(archive)
+    out = []
+    for person in panel_rows:
+        sessions = []
+        for raw in person:  # visits 2, 3, 4
+            a, state, reward = raw.T
+            seen = a*state
+            running = np.r_[0., seen.cumsum()]
+            j = np.arange(len(a)-1)
+            direction = np.where(running[j]-running[np.maximum(0, j-25)] < 0, -1., 1.)
+            rows = np.column_stack((reward[:-1], seen[:-1]*direction, a[:-1] == a[1:]))
+            if sessions:
+                out.append((sessions[-1][-LEN:], rows[:LEN]))
+            sessions.append(rows)
+    return out
+
+
+def bounded(train, test, visits, blocks=3):
+    """Restrict the amount moved, with and without a fold-disagreement penalty."""
+    if blocks not in (2, 3, 4) or len(test[0]) % visits:
+        raise ValueError("invalid budget or cohort")
+    x, past, _ = train
+    z, g, _ = test
+    n = len(z)//visits
+    value = (g-READ).cumsum(1)/6
+    def predict(mask):
+        gain = ridge(x[mask, 0], past[mask, 1:]-READ, z[:, 0])
+        return np.column_stack((np.zeros(len(z)), gain.cumsum(1)))
+    full = predict(np.ones(len(x), bool))
+    folds = [predict(np.arange(len(x)) % 4 != k) for k in range(4)]
+    conservative = np.min([f-f[:, blocks-1, None] for f in folds], axis=0)
+    i = np.arange(len(z))
+    equal = value[:, blocks-1]
+    width = slice(blocks-2, blocks+1)
+    results = {}
+    for key in ("free", "bounded", "guarded", "probe"):
+        assigned = np.empty(len(z), int)
+        for j in range(visits):
+            ids = i[j::visits]
+            if key == "free":
+                assigned[ids] = allocate(full[ids], blocks*n)
+            elif key == "probe":
+                # Exactly half give a block to the other half. No future inputs.
+                order = np.argsort(z[ids, 0, 0], kind="stable")
+                take = np.full(n, blocks-1, int)
+                take[order[:n//2]] -= 1
+                take[order[n-n//2:]] += 1
+                assigned[ids] = take
+            else:
+                scores = conservative if key == "guarded" else full
+                # Three feasible lengths. Move the lower bound into the index.
+                assigned[ids] = allocate(scores[ids, width], 2*n)+(blocks-2)
+            if int((assigned[ids]+1).sum()) != blocks*n:
+                raise ArithmeticError("overspend")
+        net = value[i, assigned]-CHECK/6
+        diff = (net-equal).reshape(n, visits)
+        per = diff.mean(1)
+        results[key] = dict(mean=float(per.mean()), wins=int((per > 0).sum()),
+                            worst=float(per.min()), tail=v.tail(per),
+                            by_visit=diff.mean(0).tolist(),
+                            counts=np.bincount(assigned, minlength=6).tolist())
+    return results
+
+
+def robustness(archive, mat):
+    common, people = development(archive)
+    cohorts = {"external": (external(table(mat)), 4), "changing": (changing(archive), 2)}
+    result = {}
+    for k, length in (("prefix", LEN), ("window", BLOCK)):
+        dev = panel(people, common, length)
+        result[k] = {}
+        for name, (people_now, times) in cohorts.items():
+            sample = panel(people_now, common, length)
+            result[k][name] = {str(budget): bounded(dev, sample, times, budget)
+                               for budget in (2, 3, 4)}
+    return result
+
+
 def study(archive, mat):
     prior, train = development(archive)
     rows = table(mat)
@@ -363,8 +443,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("table", type=Path)
-    parser.add_argument("--audit", action="store_true", help="fixed totals and other archives")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--bounded", action="store_true", help="caps on personal reallocations")
+    mode.add_argument("--audit", action="store_true", help="fixed totals and other archives")
     args = parser.parse_args()
-    run = diagnostics if args.audit else study
+    run = robustness if args.bounded else diagnostics if args.audit else study
     print(json.dumps(run(args.archive.read_bytes(), args.table.read_bytes()),
                      sort_keys=True, allow_nan=False))

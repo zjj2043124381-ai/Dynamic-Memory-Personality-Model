@@ -155,3 +155,35 @@ class Access(unittest.TestCase):
             self.assertAlmostEqual(r["mean"], 0.)
         with self.assertRaises(ValueError):
             a.donor_audit(pairs[:2], np.full(4, .5), 25, visits=2)
+
+    def test_reallocation_caps_and_exact_totals(self):
+        sample = (self.z, self.g, np.ones(20))
+        alt = (self.z, -self.g, np.ones(20))
+        for blocks in (2, 3, 4):
+            results = a.bounded(sample, sample, 4, blocks)
+            flipped = a.bounded(sample, alt, 4, blocks)
+            for k, row in results.items():
+                self.assertEqual(sum(row["counts"]), 20)
+                self.assertEqual(sum((i+1)*v for i, v in enumerate(row["counts"])), 20*blocks)
+                if k != "free":
+                    self.assertEqual(sum(row["counts"][blocks-2:blocks+1]), 20)
+                self.assertEqual(flipped[k]["counts"], row["counts"])
+                self.assertAlmostEqual(flipped[k]["mean"]+row["mean"], -2*a.CHECK/6)
+            self.assertEqual(results["free"]["counts"],
+                             a.capacity_curve(sample, sample)[str(blocks)]["counts"])
+
+    def test_bound_does_not_get_free_checks_when_everyone_is_equal(self):
+        # Zero NET value per extra read isolates the judgment fee per person.
+        data = (self.z, np.full_like(self.g, a.READ), np.ones(20))
+        for row in a.bounded(data, data, 4).values():
+            self.assertAlmostEqual(row["mean"], -a.CHECK/6)
+            self.assertEqual(row["wins"], 0)
+        with self.assertRaises(ValueError):
+            a.bounded(data, data, 4, 1)
+
+    def test_zero_gross_transfers_fees_between_people(self):
+        data = (self.z, self.g*0, np.ones(20))
+        results = a.bounded(data, data, 4)
+        self.assertGreater(results["probe"]["wins"], 0)
+        for row in results.values():
+            self.assertAlmostEqual(row["mean"], -a.CHECK/6)
