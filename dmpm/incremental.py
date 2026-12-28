@@ -89,13 +89,13 @@ def inputs(info, first):
     return np.concatenate((info, probe[..., None]), axis=-1)
 
 
-def targets(gross):
+def targets(gross, restart=RESUME):
     """For prior OFF then ON, return missed upside and realized downside."""
-    d = gross[..., None]-READ-np.array([RESUME, 0.])
+    d = gross[..., None]-READ-np.array([restart, 0.])
     return np.stack((np.maximum(d, 0.), np.maximum(-d, 0.)), axis=-1)
 
 
-def fit(info, gross):
+def fit(info, gross, *, probe=None, restart=RESUME):
     """Fit two costs for each previous access state with shared hidden units.
 
     The hidden representation and training inputs are shared across both states.
@@ -103,8 +103,8 @@ def fit(info, gross):
     """
     if info.shape[:2] != gross[:, 1:].shape or not np.isfinite(gross).all():
         raise ValueError("unaligned examples")
-    x = inputs(info, gross[:, 0]).reshape(-1, info.shape[-1]+1)
-    y = targets(gross[:, 1:]).reshape(-1, 4)
+    x = inputs(info, gross[:, 0] if probe is None else probe).reshape(-1, info.shape[-1]+1)
+    y = targets(gross[:, 1:], restart).reshape(-1, 4)
     mu, sd = x.mean(0), np.maximum(x.std(0), 1.e-7)
     x = np.clip((x-mu)/sd, -3., 3.)
     scale = max(1.e-6, np.sqrt((y*y).mean()))
@@ -270,10 +270,167 @@ def study(raw):
     return {k: evaluate(frames["lisbon" if k == "ny" else "ny"], v) for k, v in frames.items()}
 
 
+# Stage two. Keep the per-choice price but make only one decision per 50 trials.
+STEP = 2*W
+PRICE = np.array([0., READ, READ])
+
+
+def next_visit(raw):
+    """S2 -> S3. No S3 choices set any weights or cutoffs."""
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        fixed = ts.verified_members(z, ts.ENTRY, ts.CONTENT)
+        slow = ts.verified_members(z, b.PATTERN, b.SLOW)
+        def read(keys, label, count, length):
+            people = sorted({k[-2] for k in keys if k[:-2] == label}, key=int)
+            if len(people) != count:
+                raise ValueError("unexpected cohort")
+            group = []
+            for p in people:
+                old = z.read(keys[label+(p, "2")])
+                n = old.count(b" :trial-")
+                if n not in ({150} if length == 150 else {300, 310}):
+                    raise ValueError("history length")
+                past = ts.decode(old, n)[:length][-N:]
+                group.append((past, ts.decode(z.read(keys[label+(p, "3")]), length)))
+            return group
+        arms = [read(fixed, (k,), n, 300) for k, n in zip(ts.GROUPS, ts.COUNTS)]
+        return {"ny": arms[0], "lisbon": arms[1]+arms[2], "slow": read(slow, (), 20, N)}
+
+
+def dose_frame(priors, pairs, models=MODELS):
+    """Calculate paid archive effects at two strengths under equal information."""
+    frames = {k: [] for k in models}
+    past = []
+    for old, current in pairs:
+        past.append(signals(old, current)[1::2])
+        h, x = l.designs(old, models), l.designs(current, models)
+        y = current[:, 0]
+        for k in models:
+            center = priors[k]
+            full = ts.r.ridge(h[k], old[:, 0], center, 10.)
+            p = ts.forecast(x[k], y, np.stack([center, (center+full)/2, full]))
+            baseline = ts.score(p[0], y).reshape(-1, STEP).mean(1)
+            z = np.concatenate([b.protected(np.vstack([p[:, j:j+N], p[0, j:j+N]]),
+                                             y[j:j+N])[1][:, :3]
+                                for j in range(0, len(y), N)])
+            frames[k].append((baseline, z.reshape(-1, 2, 3).mean(1)))
+    return np.stack(past), {k: tuple(np.stack(r) for r in zip(*v)) for k, v in frames.items()}
+
+
+def dose_gain(g, a, metered=True):
+    if (a.shape != g.shape[:-1] or g.shape[-1] != 3 or not np.isin(a, [0, 1, 2]).all()
+            or not np.issubdtype(a.dtype, np.integer)):
+        raise ValueError("bad access plan")
+    gross = b.pick(g, a)
+    return payoff(gross, a > 0, metered, resume=RESUME/2, check=CHECK/2)
+
+
+def fixed_plan(g):
+    """Single strength and cutoff selected without seeing the evaluation people."""
+    score = (g-PRICE).mean(0).cumsum(0)
+    end, strength = np.unravel_index(score.argmax(), score.shape)
+    return (end+1)*(strength > 0), int(strength)
+
+
+def follow(scores, pilot, *, reopen=True):
+    """Choose from estimated one-block returns conditional on the preceding action.
+
+    An action must not see later summaries. Only the next *observed* decision
+    incorporates the next completed block.
+    """
+    if (scores.ndim != 4 or scores.shape[2:] != (2, 2)
+            or not np.isfinite(scores).all() or pilot not in (1, 2)):
+        raise ValueError("invalid marginal values")
+    n, count = scores.shape[:2]
+    path = np.full((n, count+1), pilot, dtype=int)
+    for j in range(count):
+        was = (path[:, j] > 0).astype(int)
+        val = scores[np.arange(n), j, was]
+        chosen = np.column_stack((np.zeros(n), val)).argmax(-1)
+        path[:, j+1] = chosen if reopen else chosen*was
+    return path
+
+
+def dose_plans(x, g, z, probe, pilot):
+    """Access and intensity from the same paid probe, including the second head."""
+    estimates = []
+    for level in (1, 2):
+        model = fit(x, g[..., level], probe=g[:, 0, pilot], restart=RESUME/2)
+        costs, _ = estimate(z, probe, model)
+        estimates.append(costs[..., 0]-costs[..., 1])
+    net = np.stack(estimates, axis=-1)
+    n, count = net.shape[:2]
+    t = np.arange(count+1)
+    stop, strength = fixed_plan(g[:, :count+1])
+    avg = (g[:, 1:count+1, 1:]-READ).mean(0)
+    clock = np.broadcast_to(avg[None, :, None, :]-np.array([RESUME/2, 0.])[None, :, None],
+                            net.shape)
+    def cutoff(j, d):
+        return np.broadcast_to(d*(t < j), (n, count+1))
+    return {"dynamic": (follow(net, pilot), True),
+            "lockout": (follow(net, pilot, reopen=False), True),
+            "clock": (follow(clock, pilot), False),
+            "cut": (cutoff(stop, strength), False),
+            "same50": (cutoff(1, pilot), False),
+            "original50": (cutoff(1, 1), False),
+            "always": (cutoff(count+1, pilot), False),
+            "common": (cutoff(0, 0), False)}
+
+
+def visit_report(train, test, models=MODELS):
+    x, source = train
+    z, target = test
+    losses, fixed_losses, selection, out = {}, {}, {}, {}
+    for k in models:
+        pre, g = source[k]
+        public, current = target[k]
+        count = public.shape[1]
+        pilot = 1+int(g[:, 0, 1:].mean(0).argmax())
+        stop, strength = fixed_plan(g[:, :count])
+        dev_path = np.broadcast_to(strength*(np.arange(count) < stop), (len(g), count))
+        selection[k] = float((pre[:, :count]-dose_gain(g[:, :count], dev_path, False)).mean())
+        plans = dose_plans(x, g, z, current[:, 0, pilot], pilot)
+        net = {name: dose_gain(current, a, bill) for name, (a, bill) in plans.items()}
+        losses[k] = (public-net["dynamic"]).mean(1)
+        fixed_losses[k] = (public-net["cut"]).mean(1)
+        out[k] = dict(loss=float(losses[k].mean()), fixed=float(fixed_losses[k].mean()),
+                      pilot=pilot, strength=strength, stop=int(stop*STEP))
+        if k == "linked":
+            actions = plans["dynamic"][0]
+            scores = {name: gains.mean(1) for name, gains in net.items()}
+            read = actions > 0
+            again = ~read[:, :-1] & read[:, 1:]
+            drop = read[:, :-1] & ~read[:, 1:]
+            realized = b.pick(current, actions)[:, 1:]-READ-RESUME/2*again
+            alt = np.max(current[:, 1:, 1:]-READ, axis=2)
+            usage = dict(counts=np.bincount(actions.ravel(), minlength=3).tolist(),
+                         resumed=int(again.sum()), harmed=int((again & (realized < 0.)).sum()),
+                         suspended=int(drop.sum()), missed=int((drop & (alt > 0.)).sum()))
+    winner = min(selection, key=selection.get)
+    dynamic = scores["dynamic"]
+    for k in models:
+        out[k]["delta"] = b.contrast(losses[k]-losses["linked"], FAMILY)
+    policy = {k: dict(net=float(v.mean()), tail=tail(v), advantage=b.contrast(dynamic-v, FAMILY),
+                      wins=int((dynamic > v).sum())) for k, v in scores.items()}
+    return dict(n=len(z), usage=usage, models=out, policies=policy, fixed_winner=winner,
+                vs_fixed=b.contrast(fixed_losses[winner]-losses["linked"], FAMILY))
+
+
+def second(raw):
+    shared, early = cohorts(raw)
+    prior = l.common_coefficients(shared)
+    training = {k: dose_frame(prior, early[k]) for k in ("ny", "lisbon")}
+    return {k: visit_report(training["lisbon" if k == "ny" else "ny"], dose_frame(prior, pairs))
+            for k, pairs in next_visit(raw).items()}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("archive", type=Path)
-    print(json.dumps(study(ap.parse_args().archive.read_bytes()), allow_nan=False, sort_keys=True))
+    ap.add_argument("--next-visit", action="store_true", help="test strength and timing at visit 3")
+    args = ap.parse_args()
+    run = second if args.next_visit else study
+    print(json.dumps(run(args.archive.read_bytes()), allow_nan=False, sort_keys=True))
 
 
 if __name__ == "__main__":

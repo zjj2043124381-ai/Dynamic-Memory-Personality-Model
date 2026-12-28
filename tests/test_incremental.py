@@ -101,3 +101,51 @@ class AccessCosts(unittest.TestCase):
             v.payoff(np.zeros((1, 6)), np.zeros((1, 6)))
         with self.assertRaises(ValueError):
             v.payoff(np.full((1, 6), np.nan), np.ones((1, 6), bool))
+
+    def test_fixed_plan_is_joint_strength_time_search(self):
+        g = np.zeros((4, 3, 3))
+        g[..., 1] = [.004, -.006, -.004]
+        g[..., 2] = [.003, .004, -.006]
+        self.assertEqual(v.fixed_plan(g), (2, 2))
+        self.assertEqual(v.fixed_plan(np.zeros_like(g)), (0, 0))
+
+    def test_price_is_per_choice_and_per_event(self):
+        g = np.zeros((1, 6, 3))
+        a = np.array([[1, 2, 0, 0, 2, 1]])
+        actual = v.dose_gain(g, a)
+        self.assertAlmostEqual(actual.sum()*50, -4*50*v.READ-25*v.RESUME-5*25*v.CHECK)
+        with self.assertRaises(ValueError):
+            v.dose_gain(g, a.astype(float))
+
+    def test_recovery_and_strength_do_not_peek_at_next_block(self):
+        q = np.zeros((1, 4, 2, 2))
+        q[0, 0, 1, 1] = .1
+        q[0, 2, 0, 0] = .2
+        np.testing.assert_array_equal(v.follow(q, 1), [[1, 2, 0, 1, 0]])
+        np.testing.assert_array_equal(v.follow(q, 1, reopen=False), [[1, 2, 0, 0, 0]])
+        q[0, 3] = 6.
+        np.testing.assert_array_equal(v.follow(q, 1), [[1, 2, 0, 1, 1]])
+
+    def test_dose_has_identical_reference_and_no_duplicate_usable_outcomes(self):
+        p = {"linked": np.zeros(13)}
+        ex = [(self.old, self.stream)]
+        x, g = v.replay(p, ex, ("linked",))
+        z, ys = v.dose_frame(p, ex, ("linked",))
+        loss, gross = ys["linked"]
+        np.testing.assert_array_equal(z, x[:, 1::2])
+        np.testing.assert_allclose(loss, g["linked"][0].reshape(1, 6, 2).mean(2), atol=1e-9)
+        np.testing.assert_allclose(gross[:, :, 1], g["linked"][1].reshape(1, 6, 2).mean(2), atol=1e-9)
+        np.testing.assert_array_equal(gross[:, :, 0], 0.)
+
+    def test_next_visit_plans_are_independent_of_future_outcomes(self):
+        x = self.rng.normal(size=(10, 5, 4))
+        g = self.rng.normal(0., .002, (10, 6, 3))
+        g[..., 0] = 0.
+        z = x[:3, :2]
+        r = v.dose_plans(x, g, z, np.zeros(3), 2)
+        for a, _ in r.values():
+            self.assertEqual(a.shape, (3, 3))
+        np.testing.assert_array_equal(r["dynamic"][0][:, 0], 2)
+        np.testing.assert_array_equal(r["same50"][0][:, 0], 2)
+        np.testing.assert_array_equal(r["original50"][0][:, 0], 1)
+        np.testing.assert_allclose(v.targets(np.array([.001]), .000125)[0, 0], [0., .000125])
