@@ -1,4 +1,4 @@
-"""Transfer test on the fixed two-step task of Castro-Rodrigues et al. (2022).
+"""Transfer test on the two-step task of Castro-Rodrigues et al. (2022).
 
 The CLI takes the authors' ZIP, verifies selected file contents and emits
 aggregates only. No extraction, networking, per-person reports or cached fits.
@@ -48,22 +48,27 @@ def decode(raw, expected=300):
     return np.array(events, float).reshape(expected, 3)
 
 
-def load(raw, *, reverse=False):
+def verified_members(z, entry, digest):
     h = hashlib.sha256()
     names = {}
+    for path in sorted(z.namelist()):
+        name = path.partition("/")[2]
+        match = entry.fullmatch(name)
+        if not match:
+            continue
+        key = match.groups()
+        if key in names or z.getinfo(path).file_size > 1_000_000:
+            raise ValueError("duplicate or excessive member")
+        names[key] = path
+        h.update(name.encode()+b"\0"+hashlib.sha256(z.read(path)).digest())
+    if h.hexdigest() != digest:
+        raise ValueError("expected the pinned healthy two-step event logs")
+    return names
+
+
+def load(raw, *, reverse=False):
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
-        for path in sorted(z.namelist()):
-            name = path.partition("/")[2]
-            match = ENTRY.fullmatch(name)
-            if not match:
-                continue
-            key = match.groups()
-            if key in names or z.getinfo(path).file_size > 1_000_000:
-                raise ValueError("duplicate or excessive member")
-            names[key] = path
-            h.update(name.encode()+b"\0"+hashlib.sha256(z.read(path)).digest())
-        if h.hexdigest() != CONTENT:
-            raise ValueError("expected the pinned healthy fixed-task event logs")
+        names = verified_members(z, ENTRY, CONTENT)
         train, old, new, arm = [], [], [], []
         for k, (group, count) in enumerate(zip(GROUPS, COUNTS)):
             people = sorted({p for g, p, _ in names if g == group}, key=int)
@@ -265,13 +270,107 @@ def evaluate(train, old, new, groups, *, probe=False):
     return out
 
 
+SWITCH_CONTENT = "b3497cd804133f2a6fadc37bccf7ded165883cbe6b1efa6d24b7f890c9144d8e"
+SWITCH_ENTRY = re.compile(r"data/healthy-volunteers_changing(-task_debrief|_no-debrief)_LS/(\d+)_session([1-4])_log")
+SCREEN_PRICE = .0001
+
+
+def load_changing(raw):
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        fixed = verified_members(z, ENTRY, CONTENT)
+        ny = sorted({p for g, p, _ in fixed if g == GROUPS[0]}, key=int)
+        train = np.stack([decode(z.read(fixed[GROUPS[0], p, "3"])) for p in ny])
+        names = verified_members(z, SWITCH_ENTRY, SWITCH_CONTENT)
+        panels, groups = [], []
+        for k, (label, n) in enumerate((("-task_debrief", 16), ("_no-debrief", 26)), 1):
+            ids = sorted({p for g, p, _ in names if g == label}, key=int)
+            if len(ids) != n:
+                raise ValueError("unexpected changing cohort")
+            for p in ids:
+                panels.append([decode(z.read(names[label, p, j])) for j in "234"])
+                groups.append(k)
+    return train, np.array(panels), np.array(groups)
+
+
+def screen_report(previous, current, groups, draws=9999):
+    """Selection uses the completed previous session only. Groups are for evaluation."""
+    if (previous.ndim != 1 or previous.shape != current.shape or previous.shape != groups.shape
+            or not np.isfinite([previous, current]).all() or len(previous) < 4):
+        raise ValueError("incomplete comparison")
+    d = previous > 0
+    net = d*current-SCREEN_PRICE
+    strata = [np.flatnonzero(groups == k) for k in np.unique(groups)]
+    rate = np.empty_like(current, dtype=float)
+    arms = []
+    for ids in strata:
+        rate[ids] = d[ids].mean()
+        arms.append(dict(n=len(ids), opened=int(d[ids].sum()), net=float(net[ids].mean()),
+                         always=float(current[ids].mean())))
+    random = rate*current-SCREEN_PRICE
+    rng = np.random.Generator(np.random.PCG64(SEED))
+    hits = 0
+    observed = float((d*current).sum())
+    for _ in range(draws):
+        shuffled = np.empty_like(d)
+        for ids in strata:
+            shuffled[ids] = rng.permutation(d[ids])
+        hits += int((shuffled*current).sum() >= observed)
+
+    def contrast(delta):
+        half = student.ppf(1-.05/6., len(delta)-1)*delta.std(ddof=1)/np.sqrt(len(delta))
+        return [float(delta.mean()), float(delta.mean()-half), float(delta.mean()+half)]
+
+    def stats(y):
+        return dict(net=float(y.mean()), improved=int((y > 0).sum()),
+                    tail=float(np.sort(y)[:len(y)//4].mean()), worst=float(y.min()))
+
+    return dict(arms=arms, opened=int(d.sum()), false_open=int((d & (current <= 0)).sum()),
+                missed=int((~d & (current > 0)).sum()), screen=stats(net), always=stats(current),
+                fixed_fee=stats(net-(~d)*v.COST), random_mean=float(random.mean()),
+                price_vs_always=float((d*current-current).mean()),
+                vs_shared=contrast(net), vs_always=contrast(net-current),
+                vs_random=contrast(net-random), hits=hits, p=(1+hits)/(draws+1))
+
+
+def transfer_gain(x0, y0, x1, y1, common):
+    prior = .5*(common + r.ridge(x0, y0, common, 10.))
+    b, q = forecast(x1, y1, np.stack([common, prior]))
+    loss, _ = v.guarded_path(b[None], q[None], y1[None], .5)
+    return (score(b, y1)-loss[0]).mean()-v.COST
+
+
+def screen(train, panel, groups):
+    if train.shape != (27, 300, 3) or panel.shape != (42, 3, 300, 3) or groups.shape != (42,):
+        raise ValueError("wrong cohorts")
+    base = [before(row) for row in train]
+    data = [[before(row) for row in sessions] for sessions in panel]
+    results = dict(people=len(groups), predictions=panel.shape[0]*panel.shape[2],
+                   charge=v.COST, screening=SCREEN_PRICE)
+    for model in v.MODELS:
+        tx = np.stack([values[model] for values in base])
+        common = r.ridge(tx, train[..., 0], np.zeros(tx.shape[-1]), 3.)
+        gains = np.empty((2, len(panel)))
+        for j in range(2):
+            for i, sessions in enumerate(data):
+                y = panel[i, :, :, 0]
+                gains[j, i] = transfer_gain(sessions[j][model], y[j], sessions[j+1][model], y[j+1], common)
+        results[model] = screen_report(gains[0], gains[1], groups)
+    return results
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("archive")
-    p.add_argument("--site", choices=("Lisbon", "NY"), help="add the budget timing test for this target site")
+    options = p.add_mutually_exclusive_group()
+    options.add_argument("--screen", action="store_true", help="test selective transfer on the changing task")
+    options.add_argument("--site", choices=("Lisbon", "NY"), help="add the budget timing test for this target site")
     args = p.parse_args()
-    data = load(Path(args.archive).read_bytes(), reverse=args.site == "NY")
-    print(json.dumps(evaluate(*data, probe=bool(args.site)), sort_keys=True, allow_nan=False))
+    raw = Path(args.archive).read_bytes()
+    if args.screen:
+        out = screen(*load_changing(raw))
+    else:
+        out = evaluate(*load(raw, reverse=args.site == "NY"), probe=bool(args.site))
+    print(json.dumps(out, sort_keys=True, allow_nan=False))
 
 
 if __name__ == "__main__":

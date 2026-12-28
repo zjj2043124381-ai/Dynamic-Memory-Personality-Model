@@ -131,3 +131,29 @@ class TestTwoStep(unittest.TestCase):
         r = t.summary(a, b, np.zeros(4))
         self.assertEqual(r["arms"], [r["net"]])
         self.assertEqual(t.coverage(a, b, b), {"different": 900, "restricted": 0})
+
+    def test_screening_does_not_peek_or_hide_fees(self):
+        previous = np.array([.4, -.3, .1, 0.])
+        current = np.array([.02, .01, -.01, -.02])
+        groups = np.array([1, 1, 2, 2])
+        d = t.screen_report(previous, current, groups, draws=35)
+        self.assertEqual((d["opened"], d["false_open"], d["missed"]), (2, 1, 1))
+        self.assertAlmostEqual(d["screen"]["net"], .0025-t.SCREEN_PRICE)
+        self.assertAlmostEqual(d["fixed_fee"]["net"], d["screen"]["net"]-.5*t.v.COST)
+        self.assertAlmostEqual(d["random_mean"], -t.SCREEN_PRICE)
+        alt = t.screen_report(previous, -current, groups, draws=35)
+        self.assertEqual([g["opened"] for g in d["arms"]], [g["opened"] for g in alt["arms"]])
+        self.assertEqual(d, t.screen_report(previous, current, groups, draws=35))
+
+    def test_exchange_within_arms_and_no_transfer(self):
+        y = np.array([1., 2., 20., 40.])
+        d = t.screen_report(np.array([1., 1., 0., 0.]), y, np.array([1, 1, 2, 2]), draws=23)
+        self.assertAlmostEqual(d["random_mean"], .75-t.SCREEN_PRICE)
+        self.assertEqual(d["p"], 1.)
+        a = np.zeros((20, 4))
+        b = np.ones(20)
+        self.assertAlmostEqual(t.transfer_gain(a, b, a, b, np.zeros(4)), -t.v.COST)
+        with self.assertRaises(ValueError):
+            t.screen_report(y, y[:-1], np.array([1, 1, 2, 2]), draws=23)
+        with self.assertRaises(ValueError):
+            t.screen(np.zeros(5), a, b)
