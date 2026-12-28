@@ -174,3 +174,55 @@ class RevisitTests(unittest.TestCase):
         loss[0, 0, 4] = 0.
         with self.assertRaises(ValueError):
             v.protected_summary(loss)
+
+    def test_worst_case_constraint_both_responses_and_saturation(self):
+        p = np.array([.2, .3, .4, .9, .99])
+        q = np.array([.2, .1, .6, .1, .999])
+        b = .05
+        for fraction in (.5, 1.):
+            w = v.retention_weight(p, q, b, fraction)
+            mix = p+w*(q-p)
+            ratio = np.minimum(mix/p, (1-mix)/(1-p))
+            self.assertTrue((np.log(ratio) >= -fraction*b-1e-10).all())
+            np.testing.assert_allclose(np.log(ratio[w<1.]), -fraction*b)
+            np.testing.assert_allclose(w, v.retention_weight(1-p, 1-q, b, fraction))
+        self.assertEqual(v.retention_weight(.3, .7, 0., 1.), 0.)
+        self.assertEqual(v.retention_weight(.2, .2, 0., 1.), 1.)
+        for args in [(0, .5, .1, .5), (.5, .5, -.1, 1.), (.5, .5, .1, 1.1)]:
+            with self.assertRaises(ValueError):
+                v.retention_weight(*args)
+
+    def test_guard_does_not_see_current_answer(self):
+        rng = np.random.default_rng(410)
+        p, q = rng.uniform(.001, .999, size=(2, 6, 160))
+        y = rng.choice([-1, 1], size=p.shape)
+        y[:, 12] = 0
+        for f in (.5, 1.):
+            loss, w = v.guarded_path(p, q, y, f)
+            other = y.copy()
+            other[:, 20:] *= -1
+            _, z = v.guarded_path(p, q, other, f)
+            np.testing.assert_array_equal(w[:, :21], z[:, :21])
+            self.assertTrue((loss[:, 12] == 0.).all())
+            gain = -np.log(np.where(y > 0, p, np.where(y < 0, 1-p, 1))) - loss
+            self.assertTrue((gain.cumsum(1) >= np.log(.75)-1e-10).all())
+
+    def test_guard_compares_at_fixed_cost_and_denominator(self):
+        p = np.full((4, 2, 160), .25)
+        y = np.ones((4, 160))
+        y[:, ::2] = 0.
+        got = v.guarded_summary(p, y)
+        for value in got.values():
+            self.assertAlmostEqual(value["net"], -.002)
+            self.assertEqual(value["wins"], 0)
+            self.assertAlmostEqual(value["fee_limit"], 0.)
+
+    def test_current_choice_cannot_change_its_forecast(self):
+        rng = np.random.default_rng(83)
+        x = rng.normal(size=(30, 3))
+        y = rng.choice([-1., 1.], size=30)
+        priors = rng.normal(size=(2, 3))
+        p = v.online_row(x, y, priors, probabilities=True)
+        y[8:] = 0
+        q = v.online_row(x, y, priors, probabilities=True)
+        np.testing.assert_array_equal(p[:, :9], q[:, :9])

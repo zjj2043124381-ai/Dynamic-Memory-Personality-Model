@@ -151,15 +151,16 @@ def mix_losses(losses, mask):
     return mix, weights
 
 
-def online_row(x, y, priors):
+def online_row(x, y, priors, *, probabilities=False):
     """Refit each donor and the common comparator on the identical past only."""
     out = np.zeros((len(priors), len(y)))
     for t, target in enumerate(y):
-        if not target:
+        if not target and not probabilities:
             continue
         for j, prior in enumerate(priors):
             beta = r.ridge(x[:t], y[:t], prior, 5.)
-            out[j, t] = r.nll(target, x[t] @ beta)
+            z = x[t] @ beta
+            out[j, t] = np.clip(r.expit(z), 1e-6, 1.-1e-6) if probabilities else r.nll(target, z)
     return out
 
 
@@ -201,7 +202,69 @@ def protected_summary(loss):
     return result
 
 
-def protect(train, previous, current):
+def retention_weight(shared, personal, balance, fraction):
+    """Largest allowed personal share for either possible binary response.
+
+    No current answer is an input. Reserve a fixed fraction of the remaining
+    log-score budget. Equal forecasts use a weight of one by convention.
+    """
+    if not 0 < fraction <= 1:
+        raise ValueError("invalid spending fraction")
+    p, q, b = np.broadcast_arrays(shared, personal, balance)
+    if not ((p > 0) & (p < 1) & (q > 0) & (q < 1) & np.isfinite(b) & (b >= 0)).all():
+        raise ValueError("invalid probability or balance")
+    risk = np.maximum((p-q)/p, (q-p)/(1.-p))
+    available = -np.expm1(-fraction*b)
+    return np.minimum(1., np.divide(available, risk, out=np.ones_like(risk), where=risk > 0))
+
+
+def guarded_path(shared, personal, y, fraction):
+    """Exploratory gate with the same worst-case bound as the mixture."""
+    if shared.shape != personal.shape or shared.shape != y.shape or not np.isin(y, [-1, 0, 1]).all():
+        raise ValueError("misaligned outcomes")
+    reserve = -np.log(PRIOR[0])
+    balance = np.full(len(y), reserve)
+    losses = np.zeros_like(shared, dtype=float)
+    weights = np.zeros_like(losses)
+    for t in range(y.shape[1]):
+        p = shared[:, t]
+        w = retention_weight(p, personal[:, t], balance, fraction)
+        q = p + w*(personal[:, t]-p)
+        weights[:, t] = w
+        # Only now use the answer to credit or debit the account.
+        target = y[:, t]
+        def score(prob):
+            return np.where(target > 0, np.log(prob), np.where(target < 0, np.log1p(-prob), 0.))
+        losses[:, t] = -score(q)
+        balance += score(q) - score(p)
+        if np.any(balance < -1e-11):
+            raise ArithmeticError("per-person protection failed")
+        balance = np.maximum(0., balance)
+    return losses, weights
+
+
+def guarded_summary(prob, y):
+    """Scored only after the primary exercise. No retuning on these records."""
+    n, slots = y.shape
+    counts = np.count_nonzero(y, axis=1)
+    if prob.shape != (n, 2, slots) or not counts.all() or n < 4:
+        raise ValueError("expected paired nonempty streams")
+    personal, shared = prob[:, 0], prob[:, 1]
+    base = -np.where(y > 0, np.log(shared), np.where(y < 0, np.log1p(-shared), 0.)).sum(1)
+    out = {}
+    for key, fraction in (("full_budget", 1.), ("half_budget", .5)):
+        losses, w = guarded_path(shared, personal, y, fraction)
+        total = base - losses.sum(1) - COST*slots
+        net = total/counts
+        out[key] = dict(net=float(net.mean()), wins=int((net > 0).sum()),
+                        worst_total=float(total.min()), worst=float(net.min()),
+                        bottom_quarter=float(np.sort(net)[:n//4].mean()),
+                        fee_limit=float(COST+net.mean()/(slots/counts).mean()),
+                        share=float(np.mean(w)), full=int((w == 1).sum()))
+    return out
+
+
+def protect(train, previous, current, *, explore=False):
     """Training visitors never appear among the tested profile owners."""
     if (previous.shape != current.shape or current.shape[1:] != (160, 3)
             or train.shape[1:] != (160, 3)):
@@ -216,6 +279,10 @@ def protect(train, previous, current):
         priors = np.vstack([*profiles, shared])
         loss = np.stack([online_row(x, y, priors) for x, y in zip(cx, current[..., 0])])
         output[model] = protected_summary(loss)
+        if explore:
+            p = np.stack([online_row(x, y, priors[[i, -1]], probabilities=True)
+                          for i, (x, y) in enumerate(zip(cx, current[..., 0]))])
+            output[model]["explore"] = guarded_summary(p, current[..., 0])
     return output
 
 
@@ -223,11 +290,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive")
     parser.add_argument("--protect", action="store_true", help="Score protected, online transfer on the complementary group")
+    parser.add_argument("--explore", action="store_true", help="Include two post-hoc risk gates with --protect")
     args = parser.parse_args()
+    if args.explore and not args.protect:
+        parser.error("--explore requires --protect")
     first = r.load_panel(args.archive)
     if args.protect:
         result = protect(first, r.load_panel(args.archive, holdout_history=True),
-                         r.load_panel(args.archive, test=True))
+                         r.load_panel(args.archive, test=True), explore=args.explore)
     else:
         result = evaluate(first, r.load_panel(args.archive, revisit=True))
     print(json.dumps(result, sort_keys=True, allow_nan=False))

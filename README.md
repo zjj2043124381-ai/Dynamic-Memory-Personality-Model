@@ -10,6 +10,8 @@
 
 **[跨周个性化](REVERSAL.md#personal-results)**　24 人一周后再次参加任务。沿用个人行为参数并重置牌面证据，前 80 槽有 21 人在扣除假设费用后预测改善，后半程平均额外收益接近零。Q 学习和滑窗也能获益。
 
+[另一组 16 人](REVERSAL.md#transfer-risk-results)中，统一策略每步都能校准时，保守混合扣费后均值略低于零。按剩余风险预算调权的探索方案恢复正均值，仍需独立验证。
+
 [**阅读研究介绍并操作示例 →**](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-zh-Hans) · 模拟中的 A 最初权重为 0.900。B 与 A 没有关联时，遇见 B 后 A 保持不变。把关联调到 0.20 或 0.95，A 分别变为 0.460 或 0.911。三个结果来自同一个假设规则。
 
 不同的记忆结构可能给出相同预测。目前的证据还不能证明人格或意识由哪种结构产生，也不能据此复制一个人。
@@ -296,6 +298,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **[Using a returning visitor’s history](REVERSAL.md#personal-results)** · Carrying over personal coefficients while resetting card evidence improved early predictions for 21 of 24 returning participants after a hypothetical charge. The average advantage was near zero after calibration on the current visit. Q-learning and sliding windows also benefited early.
 
+[A separate group of 16](REVERSAL.md#transfer-risk-results) faced a stronger benchmark that adapted every trial. The conservative mixture failed to demonstrate a net benefit. A post-hoc loss cap showed a positive mean and needs a new sample.
+
 **How does memory shape the next choice?** A reminder can strengthen the influence of one experience, weaken another or leave both unchanged. We test whether the strength of each memory and the links a person has learned between cues jointly determine which memories change. Could repeated updates help explain stable preferences? We compare competing models on the same tasks and check what they predict about later choices.
 
 [**Read the overview and try the simulation →**](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-en) · In the simulation, cue A starts at 0.900. With no link to B, seeing B leaves A unchanged. Set the link to 0.20 or 0.95 and A moves to 0.460 or 0.911. The same proposed rule produces all three outcomes.
@@ -343,6 +347,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 ## 繁體中文
 
 **[跨週個人化](REVERSAL.md#personal-results)**　一週後沿用個人的行為參數並重設牌面證據。扣除假設費用，24 人中有 21 人的早期預測改善。依本次資料校準後，平均額外收益接近零。Q 學習和滑動視窗也有早期收益。
+
+[另外 16 人](REVERSAL.md#transfer-risk-results)的對照方案能逐次校準，保守混合未證實有淨收益。依剩餘風險調權後平均值轉正，仍待獨立驗證。
 
 **記憶如何改變下一次選擇？** 同一句提醒，可能加深一段經歷的影響，減弱另一段，也可能完全沒有改變。我們想檢驗舊記憶的強度，以及從過去經驗學到的線索關聯，是否共同決定哪段記憶會被更新。 這樣的更新一再發生，能否逐漸形成穩定的偏好？我們用後續行為檢驗預測，讓不同機制在相同任務上競爭。
 
@@ -392,6 +398,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 **[翌週に引き継ぐ情報](REVERSAL.md#personal-results)**　行動の係数だけを引き継ぎ、カードの証拠は初期化した。仮の費用を差し引いても、序盤の予測は24人中21人で改善した。今回のデータで調整した後の平均的な上積みはほぼゼロだった。Q学習と移動窓でも序盤に改善した。
 
+[別の16人](REVERSAL.md#transfer-risk-results)では、毎回調整する基準に対して保守的な混合の純利益は確認できなかった。損失の残り枠を使う事後分析では平均が正になったが、別の標本での検証が必要だ。
+
 **記憶は次の選択をどう変えるか** 同じきっかけでも、ある経験の影響は強まり、別の経験の影響は弱まります。変わらないこともあります。元の記憶の強さと、過去に学んだ手がかり同士の関係が、どの記憶を更新するかを決めるという仮説を検証します。 更新の積み重ねから安定した好みが生まれるのでしょうか。同じ課題で複数のモデルを比較し、その後の選択を予測します。
 
 [**研究紹介とシミュレーション →**](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-ja) · シミュレーションで A の重みは最初 0.900 です。B と無関係なら B を見ても A は変わりません。関連の強さを 0.20 または 0.95 にすると、同じ更新規則で A の重みはそれぞれ 0.460、0.911 になります。
@@ -439,6 +447,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 ## Español
 
 **[Qué conservar para la visita siguiente](REVERSAL.md#personal-results)** · Al conservar los coeficientes personales y reiniciar la evidencia sobre las cartas, la predicción inicial mejoró en 21 de 24 participantes tras descontar un coste hipotético. La ventaja media fue casi nula tras la calibración con la visita actual. El aprendizaje Q y la ventana deslizante también mejoraron al principio.
+
+[En otras 16 personas](REVERSAL.md#transfer-risk-results), la mezcla conservadora no demostró un beneficio neto frente a un modelo que se ajustaba en cada ensayo. La media fue positiva con un límite de pérdidas exploratorio que aún requiere validación.
 
 **¿Cómo influye la memoria en la próxima decisión?** Un recordatorio puede reforzar la influencia de una experiencia, debilitar la de otra o dejar ambas intactas. Estudiamos si la intensidad de cada recuerdo y las asociaciones aprendidas entre pistas determinan qué recuerdos se actualizan. ¿Pueden estas actualizaciones repetidas explicar preferencias estables? Comparamos varios modelos en las mismas tareas y evaluamos sus predicciones sobre decisiones posteriores.
 
