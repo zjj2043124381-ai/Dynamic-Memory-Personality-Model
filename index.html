@@ -391,6 +391,7 @@ html { scroll-padding-top:12px }
 .hmRead dd{font-size:clamp(1.08rem,1.9vw,1.34rem);font-weight:680;color:var(--cool);margin:0;white-space:nowrap}
 .hmRead dd[data-minus="true"]{color:var(--warm)}
 .hmRead dt{flex:1 1 170px}
+#rtKeepBefore,#rtKeepAfter{white-space:normal;overflow-wrap:anywhere;font-size:clamp(1rem,1.65vw,1.16rem)}
 #routeView .hmRead .hmSmall{margin-top:14px;font-size:.9rem}
 @media(max-width:700px){.hmReadGrid{grid-template-columns:1fr}.hmRead form{padding:14px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}.hmRead dt{flex-basis:145px}}
 @media(max-width:450px){.hmRead form{grid-template-columns:1fr}.hmRead dt{flex-basis:100%}.hmRead dl>div{padding:8px 0}}
@@ -1738,8 +1739,28 @@ function repeatSource(n, reverse, recovery) {
       </div>
       <a data-loop="18" href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/REVERSAL.md#interpretation"></a>
     </div>
+    <div class="hmRead" role="group" aria-labelledby="rtKeepTitle">
+      <div class="hmEyebrow" data-keep="0"></div>
+      <h2 id="rtKeepTitle" data-keep="1"></h2>
+      <p data-keep="2"></p>
+      <div class="hmReadGrid">
+        <form id="rtKeepForm">
+          <label><span data-keep="3"></span><select id="rtKeepChance"><option value="0"></option><option value="0.125"></option><option value="0.25"></option><option value="0.375"></option><option value="0.5" selected></option><option value="0.625"></option><option value="0.75"></option><option value="0.875"></option><option value="1"></option></select></label>
+          <label><span data-keep="4"></span><select id="rtKeepVotes"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option></select></label>
+        </form>
+        <div aria-live="polite">
+          <dl>
+            <div><dt data-keep="5"></dt><dd id="rtKeepBefore"></dd></div>
+            <div><dt data-keep="6"></dt><dd id="rtKeepAfter"></dd></div>
+          </dl>
+          <p class="hmSmall" data-keep="12"></p>
+        </div>
+      </div>
+      <a data-keep="13" href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/REVERSAL.md#reserve"></a>
+    </div>
     <div class="hmEvidence">
       <h2 data-home="findings"></h2>
+      <div class="hmRow"><h3 data-keep="14"></h3><p data-keep="15"></p><a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/REVERSAL.md#active-results"><span data-keep="16"></span> →</a></div>
       <div class="hmRow"><h3 data-loop="20"></h3><p data-loop="21"></p><a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/REVERSAL.md#external-results"><span data-loop="22"></span> →</a></div>
       <div class="hmRow"><h3 data-home="human"></h3><p data-home="humanText"></p><a id="rtToPeople"><span data-home="open"></span> →</a></div>
       <div class="hmRow"><h3 data-home="review"></h3><p data-home="reviewText"></p><a id="rtToVotes"><span data-home="open"></span> →</a></div>
@@ -2816,8 +2837,126 @@ function repeatSource(n, reverse, recovery) {
   }
   by("LoopOptions").addEventListener("change",renderLoop)
   by("LoopOptions").addEventListener("submit",ev=>ev.preventDefault())
+  const keepWords = {
+  "zh-Hans": [
+    "遗忘与恢复 · 合成实验",
+    "现在用不上，值得先留着吗？",
+    "一段旧经历现在可能误导判断。假定稍后会免费获得八次独立核验，期间留存和实际读取各花费 0.01。先决定保不保留，再看核验后要不要读。",
+    "未来有机会用到它的概率",
+    "八次核验中支持旧方向的次数",
+    "核验前的保留净值",
+    "若已保留，核验后的读取净值",
+    "先隔离保留",
+    "可放弃保留",
+    "两者等值",
+    "恢复读取",
+    "继续隔离",
+    "第二项只影响核验后的决定。净值按预期 Brier 损失的下降计算。成本和阈值仅适用于这个假设例。",
+    "查看公式和六步反例",
+    "真人主动查证",
+    "50 人的 9,993 次有效决定中，36 人在按条件恢复时比持续隔离预测得更好。但抹掉旧反馈的正负方向也取得了相近成绩。",
+    "查看证据与反例"
+  ],
+  "zh-Hant": [
+    "遺忘與恢復 · 合成實驗",
+    "現在用不上，值得先留著嗎？",
+    "一段舊經歷現在可能誤導判斷。假定稍後會免費取得八次獨立查證，期間留存與實際讀取各花費 0.01。先決定是否保留，再看查證後是否讀取。",
+    "未來有機會用到它的機率",
+    "八次查證中支持舊方向的次數",
+    "查證前的保留淨值",
+    "若已保留，查證後的讀取淨值",
+    "先隔離保留",
+    "可放棄保留",
+    "兩者等值",
+    "恢復讀取",
+    "繼續隔離",
+    "第二項只影響查證後的決定。淨值按預期 Brier 損失的下降計算。成本與門檻只適用於這個假設例。",
+    "查看公式與六步反例",
+    "真人主動查證",
+    "在 50 人的 9,993 次有效決定中，36 人在按條件恢復時比持續隔離預測得更好。但抹掉舊回饋的正負方向也得到相近成績。",
+    "查看證據與反例"
+  ],
+  "en": [
+    "Forgetting and retrieval · Simulation",
+    "Is a memory worth keeping even if it would mislead us today?",
+    "Suppose eight independent checks will arrive at no cost. Storage and retrieval each cost 0.01. Decide whether to keep the record before the checks, then decide whether to use it.",
+    "Chance of a future use",
+    "Checks supporting the old direction out of eight",
+    "Net value of keeping it before checks",
+    "Net value of reading it if kept, after checks",
+    "Keep in reserve",
+    "Let it go",
+    "Equal value",
+    "Retrieve",
+    "Keep isolated",
+    "The second input affects only the later decision. Values measure expected reduction in Brier loss. Costs and thresholds belong to this example.",
+    "See the formulas and a six-step counterexample",
+    "Seeking information",
+    "In 9,993 decisions by 50 people, conditional retrieval predicted 36 people better than continued isolation. A model that discarded the signs of older conflicting outcomes scored similarly.",
+    "See the evidence"
+  ],
+  "ja": [
+    "忘却と想起 · シミュレーション",
+    "今は使えない記憶を残す価値は？",
+    "今は判断を誤らせる記憶を考えます。後で独立した検証結果を8回分、無料で得られるとします。保存と読み出しにはそれぞれ0.01かかります。検証前に残すかを、検証後に使うかを決めます。",
+    "将来使う機会がある確率",
+    "8回のうち以前の方向を支持した回数",
+    "検証前の保存の純価値",
+    "保存した場合の検証後の読み出しの純価値",
+    "隔離して保存",
+    "保存を見送る",
+    "同じ価値",
+    "読み出す",
+    "隔離を続ける",
+    "2つ目の入力は検証後の判断だけに影響します。純価値は予測の Brier 損失の期待減少量です。費用と基準はこの例に限ります。",
+    "式と6段階の反例を見る",
+    "情報を調べる選択",
+    "50人の有効な選択9,993件では、記録を隔離し続けるよりも条件付きで読み出す方が36人で予測が改善しました。ただし、矛盾した過去の結果の正負を捨てたモデルも同程度の成績でした。",
+    "検証結果を見る"
+  ],
+  "es": [
+    "Olvido y recuperación · Simulación",
+    "¿Vale la pena guardar un recuerdo que hoy nos confunde?",
+    "Supongamos que llegarán ocho verificaciones independientes sin coste. Guardar y consultar cuestan 0,01 cada uno. Decide si guardar antes de verificar y si consultar después.",
+    "Probabilidad de uso futuro",
+    "Verificaciones favorables de un total de ocho",
+    "Valor neto de guardar antes de verificar",
+    "Valor neto de consultar después si se guardó",
+    "Guardar en reserva",
+    "Dejar de guardar",
+    "Igual valor",
+    "Recuperar",
+    "Mantener aislado",
+    "La segunda entrada solo afecta a la decisión posterior. Los valores miden la reducción esperada de la pérdida de Brier. Los costes y umbrales solo se aplican a este ejemplo.",
+    "Ver las fórmulas y un contraejemplo de seis pasos",
+    "Búsqueda de información",
+    "En 9.993 decisiones de 50 personas, la recuperación condicional mejoró la predicción para 36 frente al aislamiento continuo. Un modelo que descartó el signo de los resultados anteriores en conflicto obtuvo una puntuación similar.",
+    "Ver la evidencia"
+  ]
+}
+  function renderKeep(){
+    const w=keepWords[current]
+    for(const el of root.querySelectorAll("[data-keep]"))el.textContent=w[+el.dataset.keep]
+    const chance=by("KeepChance"),votes=by("KeepVotes")
+    for(const opt of chance.options)opt.textContent=(100*Number(opt.value)).toLocaleString(current)+"%"
+    // Uniform prior, eight independent checks. Every count is equally likely.
+    const net=k=>.6*(k+1)/10-.4
+    const option=Array.from({length:9},(_,k)=>Math.max(0,net(k))).reduce((a,b)=>a+b,0)/9
+    for(const [id,delta,yes,no] of [
+      ["KeepBefore",option*Number(chance.value)-.01,7,8],
+      ["KeepAfter",net(Number(votes.value)),10,11]
+    ]){
+      const v=Math.abs(delta)<1e-12?0:delta
+      const el=by(id)
+      el.textContent=w[v===0?9:v>0?yes:no]+" · "+(v>0?"+":"")+v.toLocaleString(current,{minimumFractionDigits:4,maximumFractionDigits:4})
+      el.dataset.minus=String(v<0)
+    }
+  }
+  by("KeepForm").addEventListener("change",renderKeep)
+  by("KeepForm").addEventListener("submit",e=>e.preventDefault())
   function showOverview(){
     renderLoop()
+    renderKeep()
     const w=overview[current]
     for(const el of root.querySelectorAll("[data-home]"))el.textContent=w[el.dataset.home]
     by("HomeCode").href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model#quick-"+current.toLowerCase()

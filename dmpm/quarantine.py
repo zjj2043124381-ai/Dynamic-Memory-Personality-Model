@@ -73,7 +73,7 @@ def cohort(responses, outcomes):
     return rows, hints, groups
 
 
-def archive(rows, width):
+def archive(rows, width, *, audit=False):
     """Read full, clean, reinstated, neutralized, B and D for each card.
 
     Pending conflict mass ages only on later feedback for that same card.
@@ -104,13 +104,25 @@ def archive(rows, width):
             signal, size = pos-neg, neg+pos
             all_s, all_w = signal+cp-cn, size+cp+cn
             admit = 0.
+            direction = 0.
             if recent[k][0] == recent[k][1] != 0:
-                j = int(recent[k][0] > 0)
+                direction = recent[k][0]
+                j = int(direction > 0)
                 admit = blocked[k][j]-lag[k][0][j]-lag[k][1][j]
             scores.append(((s+all_s)/(1+w+all_w), (s+signal)/(1+w+size),
                            (s+signal+admit*recent[k][0])/(1+w+size+admit),
                            (s+signal)/(1+w+all_w), (un+all_s)/(1+uw+all_w),
                            (un+signal)/(1+uw+size)))
+            if audit:
+                # Same recent sign, different access to old evidence.
+                eligible = cn+cp-sum(lag[k][0])-sum(lag[k][1])
+                def extra(v, n, strength):
+                    m = strength if direction else 0.
+                    return (s+v+direction*m)/(1+w+n+m)
+                scores[-1] += (extra(signal, size, eligible/2),
+                               extra(signal, size, 1.),
+                               extra(signal, size, played[k]/8),
+                               extra(0., 0., 1.), direction)
         yield np.subtract(scores[1], scores[0])
         if a:
             k = int(a > 0)
@@ -174,24 +186,27 @@ def mix(logits, actions, learn=True):
     return combined, weights
 
 
-def memory_inputs(panel):
+def memory_inputs(panel, *, audit=False):
     cues, state = r.design(panel)
     cues = np.delete(cues, 1, axis=-1)
     # Check the independent implementations before any training or testing.
-    values = np.array([[list(archive(x, w)) for w in r.WIDTHS] for x in panel])
+    values = np.array([[list(archive(x, w, audit=audit)) for w in r.WIDTHS] for x in panel])
     values = values.transpose(0, 2, 1, 3)
     for j, key in ((0, "full"), (1, "cut_store"), (4, "cut_read"), (5, "delete")):
         if not np.allclose(values[..., j], state[key], rtol=0., atol=1e-12):
             raise AssertionError("conflict history mismatch")
     state["recover"] = values[..., 2]
+    if audit:
+        for j, key in enumerate(("neutral", "unsigned", "one", "exposure", "short_pair")):
+            state[key] = values[..., 3 if j == 0 else j+5]
     return cues, state, values[:, :, -1, :]
 
 
-def predict(dev, rows, hints):
+def predict(dev, rows, hints, *, audit=False):
     if hints.shape != rows.shape[:2] or (hints*rows[..., 0]).any():
         raise ValueError("a probe cannot be a card choice")
-    cu, su, _ = memory_inputs(dev)
-    cv, sv, fixed = memory_inputs(rows)
+    cu, su, dev_fixed = memory_inputs(dev, audit=audit)
+    cv, sv, fixed = memory_inputs(rows, audit=audit)
     x, guide = zip(*(zip(*context(p, h)) for p, h in zip(rows, hints, strict=True)))
     x, guide = np.array(x), np.array(guide)
     y = rows[..., 0]
@@ -201,13 +216,25 @@ def predict(dev, rows, hints):
         prior = np.zeros(d)
         prior[0] = np.log(1/9)
         check[name] = r.calibrate(x[..., :d], probe, prior)
-    for key in FITTED:
-        design = np.concatenate((cu, su[key]), axis=-1)
-        external = np.concatenate((cv, sv[key], guide[..., None]), axis=-1)
+    def calibrated(key, pair=False):
+        pu = [dev_fixed[..., -1:]] if pair else []
+        pv = [fixed[..., -1:]] if pair else []
+        design = np.concatenate((cu, su[key], *pu), axis=-1)
+        external = np.concatenate((cv, sv[key], *pv, guide[..., None]), axis=-1)
         prior = r.ridge(design, dev[..., 0], np.zeros(design.shape[-1]), 3.)
-        cards[key] = r.calibrate(external, y, np.r_[prior, 2.])
+        return r.calibrate(external, y, np.r_[prior, 2.])
+    for key in FITTED:
+        cards[key] = calibrated(key)
     for j, name in enumerate(("A", "C", "return", "neutral", "B", "D")):
         cards[name] = 2*fixed[..., j]+.75*cv[..., 0]+2*guide
+    if audit:
+        for j, key in enumerate(("unsigned", "one", "exposure", "short_pair"), start=6):
+            cards["fixed_"+key] = 2*fixed[..., j]+.75*cv[..., 0]+2*guide
+        cards["fit_neutral"] = calibrated("neutral")
+        for key in ("unsigned", "one", "exposure", "short_pair", "delete"):
+            cards[key] = calibrated(key)
+        for key in ("Q", "window", "dual", "shared", "recover", "delete"):
+            cards[key+"_pair"] = calibrated(key, pair=True)
     experts = [cards[k] for k in MEMORY]
     cards["adaptive"], w = mix(experts, y)
     cards["equal"], _ = mix(experts, y, learn=False)
@@ -216,7 +243,7 @@ def predict(dev, rows, hints):
     return check, cards, probe, w, active
 
 
-def summarize(rows, groups, predictions):
+def summarize(rows, groups, predictions, *, audit=False):
     check, cards, probe, weights, active = predictions
     result = {"family": len(PAIRS)+len(QUESTIONS)}
     for name, sl in (("late", slice(800, None)), ("early", slice(80, 800))):
@@ -249,8 +276,61 @@ def summarize(rows, groups, predictions):
                 "worse": int((use & (diff < 0)).sum()),
                 "mean_gain_per_changed_card": float(diff[use].mean()) if use.any() else None}
             section["mean_weights"] = dict(zip(MEMORY, weights[:, sl][act].mean(0).tolist()))
+            if audit:
+                # Allow all pairwise comparisons, including ones not displayed.
+                total = len(cards)*(len(cards)-1)//2+len(QUESTIONS)
+                section["posthoc_family"] = total
+                comparisons = [(k, "recover") for k in cards if k != "recover"]
+                comparisons += [(k, "return") for k in (
+                    "D", "fixed_unsigned", "fixed_one", "fixed_exposure", "fixed_short_pair")]
+                comparisons += [(k+"_pair", "recover_pair") for k in (*RIVALS, "delete")]
+                comparisons += [("full", "fit_neutral"), ("fit_neutral", "cut_store")]
+                section["posthoc"] = {a+"-"+b: r.paired(joint[a]-joint[b], total)
+                                      for a, b in comparisons}
         result[name] = section
     return result
+
+
+def retention_value(matches, checks, remaining, chance, rent, fee=.01):
+    """Toy option value under a uniform prior on cue reliability.
+
+    Historical checks are independent comparisons with a separate known
+    answer. They will arrive regardless of the keep decision. At most one
+    later use. Acting costs fee; retaining costs rent even if never used.
+    """
+    import math
+    if not all(type(n) is int and n >= 0 for n in (matches, checks, remaining)):
+        raise ValueError("integer counts required")
+    if matches > checks or remaining > 128 or not 0 <= chance <= 1:
+        raise ValueError("invalid counts or probability")
+    if not all(math.isfinite(z) and z >= 0 for z in (rent, fee)):
+        raise ValueError("invalid costs")
+    a, b = matches+1, checks-matches+1
+
+    def choose(k, m):
+        # Brier loss for 0.5 versus 0.8 in the recovered direction.
+        return .60*(a+k)/(a+b+m)-.39-fee
+
+    gain = 0.
+    for k in range(remaining+1):
+        prob = (math.comb(a+k-1, k)*math.comb(b+remaining-k-1, remaining-k) /
+                math.comb(a+b+remaining-1, remaining))
+        gain += prob*max(choose(k, remaining), 0.)
+    return {"read_net": choose(0, 0), "keep_net": chance*gain-rent}
+
+
+def witness():
+    """Two histories indistinguishable by the specified unsigned summaries."""
+    values = []
+    for rewards in ((1, -1, -1, 1, 1, 1), (-1, 1, -1, 1, 1, 1)):
+        trials = [(1, v, 1) for v in rewards]+[(0, 0, 1)]
+        values.append(list(archive(trials, 3, audit=True))[-1])
+    diff = np.abs(values[0]-values[1]) > 1e-12
+    if np.flatnonzero(diff).tolist() != [2]:
+        raise AssertionError("unexpected distinguishing summary")
+    return {"summaries": np.array(values).tolist(),
+            "value_at_half": retention_value(0, 0, 8, .5, .01),
+            "value_at_quarter": retention_value(0, 0, 8, .25, .01)}
 
 
 def main():
@@ -258,10 +338,15 @@ def main():
     parser.add_argument("archive", type=Path)
     parser.add_argument("responses", type=Path)
     parser.add_argument("outcomes", type=Path)
+    parser.add_argument("--audit", action="store_true", help="additional post-hoc controls")
     args = parser.parse_args()
     dev = r.load_panel(args.archive)
     rows, hints, groups = cohort(args.responses.read_bytes(), args.outcomes.read_bytes())
-    print(json.dumps(summarize(rows, groups, predict(dev, rows, hints)), indent=2, allow_nan=False))
+    pred = predict(dev, rows, hints, audit=args.audit)
+    results = summarize(rows, groups, pred, audit=args.audit)
+    if args.audit:
+        results["toy"] = witness()
+    print(json.dumps(results, indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

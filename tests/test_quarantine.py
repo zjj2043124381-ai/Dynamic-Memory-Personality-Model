@@ -93,6 +93,67 @@ class ArchiveTests(unittest.TestCase):
                                            rtol=0, atol=1e-12)
         np.testing.assert_allclose(base[3][:, :84], other[3][:, :84], atol=1e-12)
 
+    def test_unsigned_control(self):
+        # No previous conflict. Two rewards agree, so the sham adds a unit
+        # out of thin air. The two real history-based rules cannot do that.
+        x = [(1., 1., 1.)]*4
+        s = np.array(list(q.archive(x, 2, audit=True)))
+        self.assertEqual(s[2, 1], s[2, 2])
+        self.assertEqual(s[2, 1], s[2, 6])
+        self.assertGreater(s[2, 7], s[2, 1])
+        self.assertEqual(s[2, 10], 1.)
+        self.assertAlmostEqual(s[2, 7], 3.25/4.25)
+        x = [(1., r, 1.) for r in (-1, 1, 1, 1, 1, 1)]
+        s = np.array(list(q.archive(x, 2, audit=True)))
+        self.assertEqual(s[5, 2], s[5, 1])
+        self.assertGreater(s[5, 6], s[5, 2])
+
+    def test_posthoc_does_not_change_frozen_scores(self):
+        dev, _ = self.panel(99)
+        rows, hints = self.panel(6)
+        locked = q.predict(dev, rows, hints)
+        audit = q.predict(dev, rows, hints, audit=True)
+        self.assertEqual(len(audit[1]), 34)
+        for j in (0, 1):
+            for key, x in locked[j].items():
+                np.testing.assert_allclose(audit[j][key], x, rtol=0., atol=1e-12)
+        np.testing.assert_array_equal(locked[4], audit[4])
+        # A later message must not influence its own forecast.
+        rows[:, 84:, 0] *= -1
+        hints[:, 84:] *= -1
+        altered = q.predict(dev, rows, hints, audit=True)
+        for key, x in audit[1].items():
+            np.testing.assert_allclose(altered[1][key][:, :85], x[:, :85], atol=1e-12)
+
+    def test_old_order(self):
+        a, b = q.witness()["summaries"]
+        self.assertAlmostEqual(a[1], 67/85)
+        self.assertAlmostEqual(a[2], 38/47)
+        self.assertAlmostEqual(b[2], 67/85)
+        self.assertAlmostEqual(a[6], b[6])
+        self.assertAlmostEqual(a[0], b[0])
+
+    def test_waiting_for_information(self):
+        self.assertAlmostEqual(q.retention_value(0, 0, 8, .5, .01)["keep_net"], 1/300)
+        self.assertAlmostEqual(q.retention_value(0, 0, 8, .25, .01)["keep_net"], -1/300)
+        self.assertLess(q.retention_value(5, 8, 0, .5, .01)["read_net"], 0)
+        self.assertGreater(q.retention_value(6, 8, 0, .5, .01)["read_net"], 0)
+        for args in [(3, 2, 0, .5, .01), (0, 0, 0, 1.01, 0), (0, 0, 0, 1, -.1)]:
+            with self.assertRaises(ValueError):
+                q.retention_value(*args)
+
+    def test_option_tree(self):
+        # Recursive posterior predictive branches rather than count sums.
+        def visit(a, b, left):
+            p = a/(a+b)
+            if left == 0:
+                return max(0., .25-(.04*p+.64*(1-p))-.01)
+            return p*visit(a+1, b, left-1)+(1-p)*visit(a, b+1, left-1)
+        for k in range(5):
+            for m in range(9):
+                self.assertAlmostEqual(q.retention_value(k, 4, m, .7, .01)["keep_net"],
+                                       .7*visit(k+1, 5-k, m)-.01, places=14)
+
     def test_hint_timing(self):
         rows = [(0, 0, 1)]*3
         x = list(q.context(rows, [-1, 0, 1]))
