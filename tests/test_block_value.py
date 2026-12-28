@@ -134,3 +134,24 @@ class BlockValue(unittest.TestCase):
         new[0, 50:75, 0] = -1.
         np.testing.assert_array_equal(b.conflict(old, new), [[0, 0, 0, 1, 1, 0]])
         np.testing.assert_array_equal(old, 1.)
+
+    def test_repricing_can_reverse_apparent_gain(self):
+        # Only the cheaper single-component fee makes these decisions profitable.
+        gross = np.zeros((4, 6, 4))
+        gross[:, :, 3] = .003
+        gross[:, :, 1] = .0028
+        actions = np.ones((4, 6), dtype=int)
+        d = b.billing(gross, actions)
+        self.assertAlmostEqual(d["mean_fee"], .0006)
+        self.assertAlmostEqual(d["gross_vs_both"][0], -.0002)
+        self.assertAlmostEqual(d["saving_vs_both"][0], .0004)
+        self.assertAlmostEqual(d["break_even_screen"], .0003)
+        self.assertAlmostEqual(d["flat_vs_both"][0], -.0003)
+        actions[0] = 0
+        actions[2] = 3
+        new = b.billing(gross, actions)
+        y = b.report(gross, actions, b.METER)[0]
+        ref = b.report(gross, np.full_like(actions, 3), 0.)[0]
+        self.assertAlmostEqual((y-ref).mean(), new["gross_vs_both"][0]+new["saving_vs_both"][0])
+        self.assertAlmostEqual(new["flat_vs_both"][0],
+                               (b.pick(gross, actions)-.001*(actions > 0)-.0001).mean()-ref.mean())

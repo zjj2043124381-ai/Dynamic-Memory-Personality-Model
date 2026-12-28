@@ -202,6 +202,18 @@ def contrast(d, family=4):
     return [float(d.mean()), float(d.mean()-half), float(d.mean()+half)]
 
 
+def billing(gross, actions):
+    """Reprice fixed block decisions without optimizing them on test outcomes."""
+    score = pick(gross, actions)
+    raw = (score-gross[..., 3]).mean(1)
+    saved = (FEE[3]-FEE[actions]).mean(1)-METER
+    flat = raw+FEE[3]*(actions == 0).mean(1)-METER
+    return dict(mean_fee=float(FEE[actions].mean()+METER),
+                gross_vs_both=contrast(raw), saving_vs_both=contrast(saved),
+                flat_vs_both=contrast(flat),
+                break_even_screen=float((raw+saved).mean()+METER))
+
+
 def compare(x, labels, fits):
     result, totals = {}, {}
     for k, (common, gross) in labels.items():
@@ -219,6 +231,7 @@ def compare(x, labels, fits):
         # Reassign the same mix of decisions to random owners in each block.
         counts = np.eye(4)[arm].mean(0)
         shuffled = (gross*counts[None]).sum(-1).mean(1)-(counts*FEE).sum(-1).mean()-METER
+        lines["billing"] = billing(gross, arm)
         lines["scheduled_arms"] = fits[k][1].tolist()
         lines["shared_loss"] = float(common.mean())
         lines["vs_time"] = contrast(vals["n128"]-vals["time"])

@@ -1785,6 +1785,11 @@ function repeatSource(n, reverse, recovery) {
     </div>
     <div class="hmEvidence">
       <h2 data-home="findings"></h2>
+      <div class="hmRow">
+        <h3 data-home="blockName"></h3>
+        <p data-home="blockSummary"></p>
+        <a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/REVERSAL.md#block-cost"><span data-home="blockCost"></span> →</a>
+      </div>
       <div class="hmRow" id="rtHistoryFee">
         <h3 data-fee="0"></h3>
         <div>
@@ -2437,6 +2442,9 @@ function repeatSource(n, reverse, recovery) {
         "暂时想不起来和永久丢失，可能在今天给出相同答案。换个时间再提示，比较两者能否恢复。"
       ]
     ],
+    "blockName": "记忆估值网络 · 真人验证 · 20 人",
+    "blockSummary": "在另外 20 人的 3,000 次选择中，三机制比本次 Q 学习基线损失低，和滑动窗口仍难分胜负。网络从未完全停用档案。它相对全开的微小净优势来自假设的读取费折扣。",
+    "blockCost": "为什么会省钱？",
     "profile": ["上一轮没帮上忙，这轮还用吗？", "42 人中，按上轮成绩停用了 6 份档案，其中 5 份这轮本可获益。保持这 36 份选择不变，只改本轮费用。", "每次启用成本（nat）", "全部启用", "上轮筛选", "每次选择的平均净收益。统一预测为 0。筛选另收 0.0001。此处用已观察的结果试算。", "查看三站检验"],
     "findings": "目前的证据",
     "open": "打开实验",
@@ -2489,6 +2497,9 @@ function repeatSource(n, reverse, recovery) {
         "一時想不起來與永久遺失，今天可能給出相同答案。隔一段時間再提供提示，觀察兩者能否恢復。"
       ]
     ],
+    "blockName": "記憶估值網路 · 真人驗證 · 20 人",
+    "blockSummary": "在另外 20 人的 3,000 次選擇中，三機制比本次 Q 學習基準損失低，與滑動視窗仍難分勝負。網路從未完全停用檔案。相對全開的微小淨優勢來自假設的讀取費折扣。",
+    "blockCost": "費用怎麼算？",
     "profile": ["上一輪沒幫上忙，這輪還用嗎？", "42 人中，依上輪成績停用了 6 份檔案，其中 5 份這輪本可獲益。保留這 36 份選擇，只改本輪費用。", "每次啟用成本（nat）", "全部啟用", "上輪篩選", "每次選擇的平均淨收益。統一預測為 0。篩選另收 0.0001。此處用已觀察的結果試算。", "查看三次檢驗"],
     "findings": "目前的證據",
     "open": "開啟實驗",
@@ -2541,6 +2552,9 @@ function repeatSource(n, reverse, recovery) {
         "An inaccessible memory and a deleted one may lead to the same answer today. A later reminder can reveal a difference."
       ]
     ],
+    "blockName": "Valuing memory before use · Human data · 20 people",
+    "blockSummary": "On 3,000 choices from 20 new participants, the three-mechanism model beat this Q-learning baseline. Its lead over a sliding window was uncertain. It always loaded some history. The small net edge over loading everything came from assuming partial reads cost less.",
+    "blockCost": "See the cost breakdown",
     "profile": ["Should a poor result rule out using a profile again?", "Of 42 profiles, six were set aside based on past performance. Five would have helped next time. Keep the 36 chosen profiles fixed and change the fee.", "Cost per use (nat)", "Use all 42", "Use 36", "Mean net gain per choice, relative to zero for the common model. Screening costs an extra 0.0001. These estimates reuse the observed results.", "See the three tests"],
     "findings": "Evidence so far",
     "open": "Explore the experiment",
@@ -2593,6 +2607,9 @@ function repeatSource(n, reverse, recovery) {
         "今は思い出せない記憶も、消えた記憶も、同じ答えを生むことがあります。後で再び手がかりを示して違いを調べます。"
       ]
     ],
+    "blockName": "記憶を使う前の価値推定 · 行動データ · 20人",
+    "blockSummary": "新たな20人の3,000回の選択では、3つの機構を組み合わせたモデルは今回のQ学習より損失が小さかった。移動窓との差は不確かだった。毎回、一部の履歴は利用した。全件利用に対するわずかな純利得は、部分的な読み出しが安いという仮定に依存した。",
+    "blockCost": "費用の内訳",
     "profile": ["前回役に立たなかった履歴を、また使う？", "42人のうち前回の成績で6人の履歴を外した。そのうち5人は今回使えば改善していた。選んだ36人は固定して費用だけを変える。", "1回の利用費用（nat）", "全42人", "選んだ36人", "共通の予測を0とした選択ごとの平均純利得。選別費用は別途0.0001。観測済みの結果に基づく試算。", "3つの検証を見る"],
     "findings": "これまでの結果",
     "open": "実験を見る",
@@ -2645,6 +2662,9 @@ function repeatSource(n, reverse, recovery) {
         "Un recuerdo inaccesible y uno borrado pueden producir la misma respuesta hoy. Una pista posterior permite comprobar si hay una diferencia."
       ]
     ],
+    "blockName": "Valorar la memoria antes de usarla · Datos de 20 personas",
+    "blockSummary": "En 3.000 decisiones de 20 personas nuevas, el modelo de tres mecanismos superó a esta versión de aprendizaje Q. La ventaja frente a una ventana móvil fue incierta. Siempre usó parte del historial. La leve ventaja neta frente a leerlo todo dependió del menor coste supuesto de la lectura parcial.",
+    "blockCost": "Ver los costes",
     "profile": ["¿Conviene volver a usar un perfil que falló?", "De 42 perfiles se descartaron seis por su rendimiento anterior. Cinco habrían ayudado en la siguiente sesión. Mantén los 36 elegidos y cambia el coste.", "Coste por uso (nat)", "Los 42 perfiles", "Los 36 elegidos", "Ganancia neta media por decisión. El modelo común vale 0. Seleccionar cuesta 0,0001 más. El cálculo reutiliza los resultados observados.", "Ver las tres pruebas"],
     "findings": "Qué muestran los datos",
     "open": "Explorar el experimento",

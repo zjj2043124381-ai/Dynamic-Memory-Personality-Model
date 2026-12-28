@@ -8,6 +8,8 @@
 
 <a id="quick-zh-hans"></a>
 
+**[记忆估值网络](REVERSAL.md#block-results)**　在另外 20 人的 3,000 次选择中，三机制比本次 Q 学习基线损失低，和滑动窗口仍难分胜负。网络从未完全停用档案。它相对全开的微小净优势来自假设的读取费折扣。 [为什么会省钱？](REVERSAL.md#block-cost)
+
 **[何时值得调用个人记忆](REVERSAL.md#screen-results)**　同一天的两步任务中，限损后里斯本 40 人中有 34 人预测改善，纽约只有 11/27。另 42 人遇到环境规律变化时，按上一轮成绩停用的 6 份档案中，有 5 份这轮其实能带来净收益。
 
 **[跨周个性化](REVERSAL.md#personal-results)**　24 人一周后再次参加任务。沿用个人行为参数并重置牌面证据，前 80 槽有 21 人在扣除假设费用后预测改善，后半程平均额外收益接近零。Q 学习和滑窗也能获益。
@@ -224,6 +226,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 | 检验 | 已复现的结果 | 下一步怎样推翻当前解释 |
 | --- | --- | --- |
+| [调用前估值](REVERSAL.md#block-valuation) | 在留出的慢速组，完整三机制对 Q 学习的预测优势在估值前已存在。网络始终调用至少一部分参数。个人习惯反转时，合成检验发现估值器给错了降权对象 | 用新样本检验多次确认后分项暂停和恢复，加入模型化强化学习，测量分开读取的真实成本 |
 | [个人记忆的使用与费用](REVERSAL.md#external-protection) | 两地及另一个变化任务共 109 人、32,700 次第四轮选择。分期开放风险预算让档案影响更多预测，平均收益没有提高。上轮成绩筛查漏掉 5 人 | 用未参与设计的新样本区分人和环境的变化，计入筛查费、恢复代价及漏开机会损失 |
 | [判读和写回](REVERSAL.md#interpretation) | 800 组合成条件下，判读偏置使即时概率平均绝对变化 3.91 个百分点，写回后的隔离测验只变 0.065 个百分点。缓存遗漏旧权重使 570 格判读出错 | 单独操纵证据方向、来源独立性和旧状态版本，按真实延迟选择衡量写入净收益。检验在关系改变时能否及时停写 |
 | [冲突记录该保留多久](REVERSAL.md#results) | 固定参数下两项删除使损失降低 0.068002，15/16 人改善。让两套模型分别选参后收益为 0.035909，区间跨零。组合 0.280930、校准 Q 0.279071、校准滑窗 0.279035 | 在另一批人上预先锁定冲突延迟转存、同等权重随机阻断与按独立证据恢复。分别检验反转、单次误导和旧规则回返 |
@@ -299,6 +302,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 ## English
 
+**[Valuing memory before use](REVERSAL.md#block-results)**　On 3,000 choices from 20 new participants, the three-mechanism model beat this Q-learning baseline. Its lead over a sliding window was uncertain. It always loaded some history. The small net edge over loading everything came from assuming partial reads cost less. [See the cost breakdown](REVERSAL.md#block-cost)
+
 **[When to use a personal history](REVERSAL.md#screen-results)** · With a loss cap and a hypothetical fee, predictions improved for 34 of 40 people in Lisbon and 11 of 27 in New York. In a separate group of 42 facing changing transitions, a rule based on the previous session withheld six profiles. Five would have helped in the next session.
 
 **[Using a returning visitor’s history](REVERSAL.md#personal-results)** · Carrying over personal coefficients while resetting card evidence improved early predictions for 21 of 24 returning participants after a hypothetical charge. The average advantage was near zero after calibration on the current visit. Q-learning and sliding windows also benefited early.
@@ -350,6 +355,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-zh-hant"></a>
 
 ## 繁體中文
+
+**[記憶估值網路](REVERSAL.md#block-results)**　在另外 20 人的 3,000 次選擇中，三機制比本次 Q 學習基準損失低，與滑動視窗仍難分勝負。網路從未完全停用檔案。相對全開的微小淨優勢來自假設的讀取費折扣。 [費用怎麼算？](REVERSAL.md#block-cost)
 
 **[何時值得調用個人記憶](REVERSAL.md#screen-results)**　同日的兩步任務中，限制風險並扣除假設費用後，里斯本 40 人有 34 人預測改善，紐約為 27 人中 11 人。另有 42 人遇到環境規律改變，依上一輪成績停用的 6 份檔案中，5 份其實能帶來淨收益。
 
@@ -403,6 +410,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## 日本語
 
+**[記憶を使う前の価値推定](REVERSAL.md#block-results)**　新たな20人の3,000回の選択では、3つの機構を組み合わせたモデルは今回のQ学習より損失が小さかった。移動窓との差は不確かだった。毎回、一部の履歴は利用した。全件利用に対するわずかな純利得は、部分的な読み出しが安いという仮定に依存した。 [費用の内訳](REVERSAL.md#block-cost)
+
 **[個人の履歴を使う条件](REVERSAL.md#screen-results)**　損失に上限を設け、仮の費用を引いても、リスボンで40人中34人、ニューヨークで27人中11人の予測が改善した。遷移規則が変わる別の42人では、前回の成績を理由に外した6人のうち5人は、履歴を使えば改善していた。
 
 **[翌週に引き継ぐ情報](REVERSAL.md#personal-results)**　行動の係数だけを引き継ぎ、カードの証拠は初期化した。仮の費用を差し引いても、序盤の予測は24人中21人で改善した。今回のデータで調整した後の平均的な上積みはほぼゼロだった。Q学習と移動窓でも序盤に改善した。
@@ -454,6 +463,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-es"></a>
 
 ## Español
+
+**[Valorar la memoria antes de usarla](REVERSAL.md#block-results)**　En 3.000 decisiones de 20 personas nuevas, el modelo de tres mecanismos superó a esta versión de aprendizaje Q. La ventaja frente a una ventana móvil fue incierta. Siempre usó parte del historial. La leve ventaja neta frente a leerlo todo dependió del menor coste supuesto de la lectura parcial. [Ver los costes](REVERSAL.md#block-cost)
 
 **[Cuándo usar el historial personal](REVERSAL.md#screen-results)** · Con un límite de pérdida y un coste supuesto, las predicciones mejoraron para 34 de 40 personas en Lisboa y 11 de 27 en Nueva York. En otro grupo de 42 personas con transiciones cambiantes se descartaron seis perfiles por su resultado anterior. Cinco habrían aportado un beneficio neto.
 
