@@ -379,6 +379,21 @@ html { scroll-padding-top:12px }
 .hmLevels button:hover{border-color:white}
 .hmLevels button[aria-pressed="true"]{color:#153d40;background:#d5f4e9;border-color:#d5f4e9;font-weight:650}
 #routeView #rtHomeCaption{font-size:.82rem;margin:12px 0 0;color:#c7dcd9}
+.hmRead{padding:30px 0 34px;border-top:1px solid #bdcec7}
+.hmRead .hmEyebrow{margin-bottom:8px}
+.hmReadGrid{display:grid;grid-template-columns:minmax(225px,.9fr) minmax(300px,1.65fr);gap:clamp(18px,4vw,54px);margin:22px 0;align-items:start}
+.hmRead form{margin:0;display:grid;gap:12px;padding:19px;background:var(--tint);border-radius:10px}
+.hmRead select{display:block;max-width:100%;width:100%;padding:8px 9px;font:inherit;color:var(--ink);background:white;border:1px solid #aacac3;border-radius:5px;margin-top:4px}
+.hmRead select:focus-visible{outline:3px solid var(--cool);outline-offset:2px}
+.hmRead label{font-weight:600;font-size:.92rem}
+.hmRead dl{margin:0}
+.hmRead dl>div{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:baseline;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.hmRead dd{font-size:clamp(1.08rem,1.9vw,1.34rem);font-weight:680;color:var(--cool);margin:0;white-space:nowrap}
+.hmRead dd[data-minus="true"]{color:var(--warm)}
+.hmRead dt{flex:1 1 170px}
+#routeView .hmRead .hmSmall{margin-top:14px;font-size:.9rem}
+@media(max-width:700px){.hmReadGrid{grid-template-columns:1fr}.hmRead form{padding:14px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}.hmRead dt{flex-basis:145px}}
+@media(max-width:450px){.hmRead form{grid-template-columns:1fr}.hmRead dt{flex-basis:100%}.hmRead dl>div{padding:8px 0}}
 .hmMethods,.hmEvidence{border-top:1px solid #bdcec7;padding:30px 0}
 #routeView #rtHomeView h2{font-size:clamp(1.3rem,2.5vw,1.85rem);margin:0 0 20px;letter-spacing:-.02em}
 #rtHomeSteps{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);padding:0;gap:clamp(22px,4vw,52px);margin:0}
@@ -1690,6 +1705,39 @@ function repeatSource(n, reverse, recovery) {
       <h2 data-home="method"></h2>
       <ol id="rtHomeSteps"></ol>
     </div>
+    <div class="hmRead" role="group" aria-labelledby="rtLoopTitle">
+      <div class="hmEyebrow" data-loop="19"></div>
+      <h2 id="rtLoopTitle" data-loop="0"></h2>
+      <p data-loop="1"></p>
+      <div class="hmReadGrid">
+        <form id="rtLoopOptions">
+          <label><span data-loop="2"></span><select id="rtLoopStrength">
+            <option></option><option></option><option></option><option selected></option>
+          </select></label>
+          <label><span data-loop="3"></span><select id="rtLoopBridge">
+            <option></option><option></option><option></option><option></option><option selected></option>
+          </select></label>
+          <label><span data-loop="4"></span><select id="rtLoopReport">
+            <option data-loop="5"></option><option data-loop="6"></option>
+          </select></label>
+          <label><span data-loop="7"></span><select id="rtLoopWorld">
+            <option data-loop="8"></option><option data-loop="9"></option><option data-loop="10"></option>
+          </select></label>
+        </form>
+        <div>
+          <dl aria-live="polite" aria-atomic="true">
+            <div><dt data-loop="11"></dt><dd id="rtLoopBelief"></dd></div>
+            <div><dt data-loop="12"></dt><dd id="rtLoopOld"></dd></div>
+            <div><dt data-loop="13"></dt><dd id="rtLoopSigned"></dd></div>
+            <div><dt data-loop="14"></dt><dd id="rtLoopNet"></dd></div>
+            <div><dt data-loop="15"></dt><dd id="rtLoopExpected"></dd></div>
+          </dl>
+          <p class="hmSmall" data-loop="16"></p>
+          <p class="hmSmall" data-loop="17"></p>
+        </div>
+      </div>
+      <a data-loop="18" href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/REVERSAL.md#interpretation"></a>
+    </div>
     <div class="hmEvidence">
       <h2 data-home="findings"></h2>
       <div class="hmRow"><h3 data-home="human"></h3><p data-home="humanText"></p><a id="rtToPeople"><span data-home="open"></span> →</a></div>
@@ -2576,7 +2624,184 @@ function repeatSource(n, reverse, recovery) {
       button.setAttribute("aria-pressed",String(Number(button.dataset.example)===b))
     }
   }
+  const loopWords = {
+  "zh-Hans": [
+    "同一条消息，为什么会改写记忆？",
+    "把旧记忆看作支持某个判断的证据。新来源的正确率设为 85%。试着只改历史关联，再切换真实环境，比较模型预计的收益和实际可得的收益。",
+    "旧记忆强度",
+    "线索间的桥接权重",
+    "新消息",
+    "反对",
+    "支持",
+    "真实关联",
+    "保持稳定",
+    "变得无关",
+    "方向反转",
+    "相信该判断的概率",
+    "原规则下的旧权重",
+    "按证据方向调整",
+    "原规则写回的网络估值",
+    "原规则在该环境的期望净收益",
+    "模型只看到历史和消息。环境只用于事后评分。正数表示改写优于保留，已扣除 0.002 的写入成本。",
+    "这里的数字来自合成实验。相信程度和记忆强度是两种量。",
+    "查看方法与失败例",
+    "判读与写回"
+  ],
+  "zh-Hant": [
+    "同一則訊息，為何會改寫記憶？",
+    "把舊記憶看作支持某個判斷的證據。新來源的正確率設為 85%。試著只改歷史關聯，再切換真實環境，比較模型預估與實際可得的收益。",
+    "舊記憶強度",
+    "線索間的橋接權重",
+    "新訊息",
+    "反對",
+    "支持",
+    "真實關聯",
+    "維持穩定",
+    "變得無關",
+    "方向反轉",
+    "相信此判斷的機率",
+    "原規則下的舊權重",
+    "依證據方向調整",
+    "原規則寫回的網路估值",
+    "原規則在該環境的期望淨收益",
+    "模型只看到歷史和訊息。環境只用於事後評分。正數表示改寫優於保留，已扣除 0.002 的寫入成本。",
+    "數字來自合成實驗。相信程度和記憶強度是兩種量。",
+    "查看方法與失敗案例",
+    "判讀與寫回"
+  ],
+  "en": [
+    "How can a message change a memory?",
+    "An old memory supports a claim. A new source is correct 85% of the time. Change the strength of the link, then change the environment. Compare the estimated benefit of updating with its expected benefit in that world.",
+    "Old memory strength",
+    "Weight of the link between cues",
+    "New report",
+    "Contradicts",
+    "Supports",
+    "True relationship",
+    "Stable",
+    "Unrelated",
+    "Reversed",
+    "Probability assigned to the claim",
+    "Old weight under the original rule",
+    "Weight using evidence direction",
+    "Estimated net gain under the original rule",
+    "Expected net gain under that rule in this world",
+    "The model sees history and the report. Only the evaluator knows the world. Positive values favor editing after a cost of 0.002.",
+    "These are simulations. Belief and memory strength measure different things.",
+    "Methods and counterexamples",
+    "Interpreting and updating"
+  ],
+  "ja": [
+    "同じ情報で、なぜ記憶の重みが変わるのか",
+    "過去の記憶はある判断を支持し、新たな情報源の正答率は 85% とします。手がかりの結びつきだけを変え、次に環境を変えて、更新の予測利得と期待利得を比べます。",
+    "元の記憶の強さ",
+    "手がかりを結ぶ重み",
+    "新しい情報",
+    "反対",
+    "支持",
+    "実際の関係",
+    "安定",
+    "無関係",
+    "逆転",
+    "判断が正しいと考える確率",
+    "元の規則で更新した重み",
+    "証拠の向きに沿った重み",
+    "元の規則での予測純利得",
+    "この環境での元の規則の期待純利得",
+    "モデルが使うのは履歴と新情報です。実際の環境は事後評価だけに使います。正の値は費用 0.002 を引いても書き換えが有利な場合です。",
+    "合成実験の結果です。確信の度合いと記憶の強さは異なる量です。",
+    "手法と反例を見る",
+    "情報の解釈と記憶の更新"
+  ],
+  "es": [
+    "¿Cómo puede un mensaje cambiar un recuerdo?",
+    "Un recuerdo apoya una afirmación. La nueva fuente acierta el 85 % de las veces. Cambia el vínculo entre las pistas y luego el entorno. Compara el beneficio previsto de la actualización con el esperado en cada entorno.",
+    "Intensidad del recuerdo",
+    "Peso del vínculo entre pistas",
+    "Mensaje nuevo",
+    "Contradice",
+    "Respalda",
+    "Relación real",
+    "Estable",
+    "Sin relación",
+    "Invertida",
+    "Probabilidad asignada a la afirmación",
+    "Peso con la regla original",
+    "Peso según el sentido de la evidencia",
+    "Beneficio neto estimado de la regla original",
+    "Beneficio neto esperado de esa regla en este entorno",
+    "El modelo solo ve el historial y el mensaje. El entorno se usa al evaluar. Un valor positivo favorece actualizar tras descontar un coste de 0,002.",
+    "Son simulaciones. La confianza y la intensidad de un recuerdo son medidas distintas.",
+    "Método y contraejemplos",
+    "Interpretación y actualización"
+  ]
+}
+  // python -B -m dmpm.interpretation --panel
+  const loopRows = [
+    [0.55,0.19720822,0.15860315,0.15860315,0.00462619,0.00504972,-0.00242842,-0.00892812],
+    [0.55,0.88749117,0.16771488,0.23228512,-0.00706091,-0.00732965,-0.00226058,0.00357157],
+    [0.56363636,0.21196988,0.12508728,0.12508728,0.01239347,0.01418132,-0.00340298,-0.01811039],
+    [0.56363636,0.89623835,0.14150972,0.25849028,-0.01403212,-0.01433851,-0.00285528,0.01087418],
+    [0.57647059,0.22664895,0.10109779,0.10109779,0.02039016,0.02401341,-0.00444541,-0.02739997],
+    [0.57647059,0.90394707,0.12265977,0.27734023,-0.01974986,-0.02144554,-0.00349538,0.01875904],
+    [0.5826087,0.23394467,0.11639736,0.11639736,0.02038835,0.02249253,-0.00374735,-0.02454701],
+    [0.5826087,0.907462,0.13456476,0.26543524,-0.01799162,-0.0193502,-0.00307044,0.01746734],
+    [0.5862069,0.23830543,0.12533512,0.12533512,0.0194216,0.02120178,-0.00339371,-0.02269171],
+    [0.5862069,0.90947238,0.14152644,0.25847356,-0.01689716,-0.01796795,-0.00285479,0.01640709],
+    [0.6,0.25560362,0.2781219,0.2781219,0.01452809,0.01511908,-0.00571357,-0.02142943],
+    [0.6,0.91684685,0.30430714,0.49569286,-0.01594582,-0.01662862,-0.00428928,0.01206752],
+    [0.62727273,0.29257398,0.20295879,0.20295879,0.03178524,0.03315108,-0.01170631,-0.04299572],
+    [0.62727273,0.92997378,0.2442623,0.5557377,-0.0326635,-0.03279413,-0.00806356,0.02739089],
+    [0.65294118,0.33077755,0.26944181,0.26944181,0.03305674,0.03108845,-0.00626136,-0.0304374],
+    [0.65294118,0.94072882,0.29596393,0.50403607,-0.02474678,-0.0239707,-0.00470588,0.02505654],
+    [0.66521739,0.35021617,0.30412521,0.30412521,0.02615621,0.02599367,-0.00429799,-0.02320889],
+    [0.66521739,0.94537618,0.32325313,0.47674687,-0.01773974,-0.01861051,-0.00347252,0.02077567],
+    [0.67241379,0.36195829,0.32426067,0.32426067,0.02133408,0.02186971,-0.00343411,-0.01889756],
+    [0.67241379,0.94796137,0.33919769,0.46080231,-0.01411345,-0.01533803,-0.00292423,0.01738927],
+    [0.65,0.3262321,0.36183758,0.36183758,0.01925337,0.01758446,-0.01618033,-0.03822512],
+    [0.65,0.93956937,0.41041389,0.78958611,-0.03082369,-0.02853419,-0.01098572,0.01589231],
+    [0.69090909,0.3932905,0.37773276,0.37773276,0.02835431,0.0288894,-0.01435068,-0.03935176],
+    [0.69090909,0.95416115,0.42013458,0.77986542,-0.0321012,-0.03031953,-0.01008789,0.0249033],
+    [0.72941176,0.46355126,0.49972644,0.49972644,0.01900175,0.0207893,-0.0045137,-0.01751444],
+    [0.72941176,0.96521444,0.51725514,0.68274486,-0.01439088,-0.01443977,-0.00371168,0.01716813],
+    [0.74782609,0.49931738,0.55608507,0.55608507,0.00634401,0.00996141,-0.00248213,-0.00851512],
+    [0.74782609,0.96971858,0.56337425,0.63662575,-0.00747678,-0.00736697,-0.00233536,0.00804275],
+    [0.75862069,0.52084711,0.5884785,0.5884785,-0.00056085,0.0014544,-0.00203319,-0.00366661],
+    [0.75862069,0.97214897,0.59032729,0.60967271,-0.00432329,-0.00339471,-0.00202339,0.00090457],
+    [0.7,0.40928477,0.41402559,0.41402559,-0.01374024,-0.0054713,-0.03924406,-0.05824124],
+    [0.7,0.95698666,0.48632224,1,-0.03952208,-0.04203726,-0.02659843,0.00084837],
+    [0.75454545,0.51267351,0.61045166,0.61045166,0.01025998,0.01263108,-0.01098214,-0.02218735],
+    [0.75454545,0.97124891,0.64126793,0.95873207,-0.01892504,-0.01768246,-0.00829897,0.01147528],
+    [0.80588235,0.61886844,0.78313838,0.78313838,-0.00101917,0.00077042,-0.00207108,-0.00320861],
+    [0.80588235,0.98118211,0.78538899,0.81461101,-0.00411971,-0.00303907,-0.00205337,0.00040886],
+    [0.83043478,0.67125562,0.81527801,0.78472199,-0.00695154,-0.00501754,-0.00205835,-0.00097109],
+    [0.83043478,0.98497753,0.81347752,0.81347752,-0.00230073,-0.00108628,-0.00204541,-0.00465586],
+    [0.84482759,0.70207576,0.82634887,0.77365113,-0.00897268,-0.00770683,-0.00217357,-0.00024336],
+    [0.84482759,0.98695738,0.82349612,0.82349612,-0.00127272,-0.00041679,-0.00213802,-0.0070722]
+  ]
+  function renderLoop(){
+    const fmt=(v,digits)=>v.toLocaleString(current,{minimumFractionDigits:digits,maximumFractionDigits:digits})
+    const probs=v=>(100*v).toLocaleString(current,{minimumFractionDigits:1,maximumFractionDigits:1})+"%"
+    const controls=["LoopStrength","LoopBridge","LoopReport","LoopWorld"].map(by)
+    const [strength,bridge,report,world]=controls.map(x=>x.selectedIndex)
+    const weights=[.2,.4,.6,.8], links=[0,.125,.375,.625,.875]
+    const row=loopRows[10*strength+2*bridge+report]
+    for(const el of root.querySelectorAll("[data-loop]"))el.textContent=loopWords[current][+el.dataset.loop]
+    for(const [idx,arr] of [weights,links].entries()){
+      arr.forEach((v,j)=>controls[idx].options[j].textContent=fmt(v,idx?3:1))
+    }
+    by("LoopBelief").textContent=probs(row[0])+" → "+probs(row[1])
+    by("LoopOld").textContent=fmt(weights[strength],3)+" → "+fmt(row[2],3)
+    by("LoopSigned").textContent=fmt(weights[strength],3)+" → "+fmt(row[3],3)
+    for (const [id,val] of [["LoopNet",row[4]],["LoopExpected",row[5+world]]]){
+      by(id).textContent=(val>0?"+":"")+fmt(val,5)
+      by(id).dataset.minus=String(val<0)
+    }
+  }
+  by("LoopOptions").addEventListener("change",renderLoop)
+  by("LoopOptions").addEventListener("submit",ev=>ev.preventDefault())
   function showOverview(){
+    renderLoop()
     const w=overview[current]
     for(const el of root.querySelectorAll("[data-home]"))el.textContent=w[el.dataset.home]
     by("HomeCode").href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model#quick-"+current.toLowerCase()
