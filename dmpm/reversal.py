@@ -71,9 +71,9 @@ def decode(d):
                                      np.where(valid, r, 0), 2*flip-3)))
 
 
-def load_panel(path, *, test=False, revisit=False):
+def load_panel(path, *, test=False, revisit=False, holdout_history=False):
     """Defaults are unchanged. Explicit revisit pairs the first 24 visitors."""
-    if test and revisit:
+    if sum(map(bool, (test, revisit, holdout_history))) > 1:
         raise ValueError("choose the holdout or the development revisit")
     raw = Path(path).read_bytes()
     if hashlib.sha256(raw).hexdigest() != DIGEST:
@@ -91,7 +91,7 @@ def load_panel(path, *, test=False, revisit=False):
         if len(ids) != 40 or len(pairs) != 80:
             raise ValueError("expected 40 complete visit pairs")
         order = np.random.Generator(np.random.PCG64(SPLIT_SEED)).permutation(ids)
-        chosen = order[24:] if test else order[:24]
+        chosen = order[24:] if (test or holdout_history) else order[:24]
         visit = 2 if (test or revisit) else 1
         return np.stack([decode(loadmat(io.BytesIO(archive.read(pairs[int(i), visit])),
                                         variable_names=["A", "R", "a_side", "random_lr", "T"],

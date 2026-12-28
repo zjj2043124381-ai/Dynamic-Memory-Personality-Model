@@ -31,6 +31,11 @@ class RevisitTests(unittest.TestCase):
             first = r.load_panel(".")
             second = r.load_panel(".", revisit=True)
             other = r.load_panel(".", test=True)
+            history = r.load_panel(".", holdout_history=True)
+            np.testing.assert_array_equal(history[:, 0], other[:, 0])
+            self.assertEqual(history[:, 1].sum(), 16)
+            with self.assertRaises(ValueError):
+                r.load_panel(".", test=True, holdout_history=True)
             np.testing.assert_array_equal(first[:, 0], second[:, 0])
             self.assertEqual((first[:, 1].sum(), second[:, 1].sum()), (24, 48))
             self.assertFalse(set(first[:, 0]) & set(other[:, 0]))
@@ -109,3 +114,63 @@ class RevisitTests(unittest.TestCase):
             v.evaluate(a, b[1:])
         with self.assertRaises(ValueError):
             v.fit_profiles(a, np.zeros(a.shape[:2]))
+
+    def test_pathwise_guarantee_even_for_broken_profile(self):
+        bad = np.array([[.02, 13., 13.]]*160)
+        ok = np.ones(160, dtype=bool)
+        loss, weights = v.mix_losses(bad, ok)
+        np.testing.assert_array_equal(weights[0].round(8), v.PRIOR)
+        self.assertLess(weights[-1, 1], 1e-12)
+        self.assertAlmostEqual((loss-bad[:, 0]).sum(), np.log(4/3))
+        self.assertTrue(np.all(np.cumsum(loss-bad[:, 0]) <= np.log(4/3)+1e-9))
+
+    def test_missing_does_not_update_mixture(self):
+        a = np.array([[.2, .6, .8], [.5, .5, .2], [.3, .4, .9]])
+        m = np.array([True, False, True])
+        z, w = v.mix_losses(a, m)
+        self.assertEqual(z[1], 0.)
+        np.testing.assert_allclose(w[1], w[2])
+        expected = v.PRIOR*np.exp(-a[0])
+        np.testing.assert_allclose(w[2], expected/expected.sum())
+        with self.assertRaises(ValueError):
+            v.mix_losses(a, np.ones(3))
+
+    def test_forecasts_combine_probabilities_before_observing_choice(self):
+        rng = np.random.default_rng(911)
+        a = rng.uniform(.01, 4., size=(2, 160, 3))
+        m = rng.uniform(size=(2, 160)) > .1
+        loss, ws = v.mix_losses(a, m)
+        for j, row in enumerate(a):
+            prior = v.PRIOR.copy()
+            for i, scores in enumerate(row):
+                np.testing.assert_allclose(ws[j, i], prior, atol=1e-11)
+                if m[j, i]:
+                    likelihood = np.exp(-scores)
+                    self.assertAlmostEqual(loss[j, i], -np.log(prior @ likelihood))
+                    prior = prior * likelihood
+                    prior /= prior.sum()
+
+    def test_online_no_lookahead(self):
+        rng = np.random.default_rng(32)
+        x = rng.normal(size=(30, 5))
+        p = rng.normal(size=(5, 5))
+        y = rng.choice([-1., 1.], size=30)
+        a = v.online_row(x, y, p)
+        np.testing.assert_allclose(a[:, 0], r.nll(y[0], p@x[0]))
+        y[12:] *= -1
+        b = v.online_row(x, y, p)
+        np.testing.assert_array_equal(a[:, :12], b[:, :12])
+        np.testing.assert_allclose(np.exp(-a[:, 12])+np.exp(-b[:, 12]), 1.)
+
+    def test_cost_even_for_missed_response_and_wrong_masks(self):
+        loss = np.ones((4, 5, 160))*.5
+        loss[:, :, 32:112] = 0.
+        data = v.protected_summary(loss)
+        self.assertAlmostEqual(data["mix"]["net"], -.002)
+        self.assertAlmostEqual(data["mix"]["worst_total"], -.16)
+        self.assertAlmostEqual(data["matched"], 0.)
+        self.assertAlmostEqual(data["personal_weight"][0], .25)
+        self.assertAlmostEqual(data["personal_weight"][2], .125)
+        loss[0, 0, 4] = 0.
+        with self.assertRaises(ValueError):
+            v.protected_summary(loss)

@@ -71,8 +71,8 @@ def report(matrix):
                 matched=float(paired.mean()))
 
 
-def diagnostics(matrix):
-    net, matched = contrasts(matrix)
+def diagnostics(matrix, cost=COST):
+    net, matched = contrasts(matrix, cost)
     n = len(matrix)
     if n < 4:
         raise ValueError("need at least four visitors")
@@ -119,13 +119,118 @@ def evaluate(first, second):
     return out
 
 
+# Ordered as no carryover, persistent carryover, 20-slot carryover.
+PRIOR = np.array([.75, .125, .125])
+SHORT = 20
+
+
+def mix_losses(losses, mask):
+    """Track causal predictions in log space and audit the protection identity.
+
+    The two last dimensions index slots and experts. The common expert's
+    initial mass gives a pathwise guarantee even when the others are wrong.
+    """
+    if losses.shape[-1] != 3 or mask.shape != losses.shape[:-1] or mask.dtype != bool:
+        raise ValueError("expected a boolean mask for each prediction")
+    if not np.isfinite(losses).all() or np.any(losses < 0):
+        raise ValueError("invalid expert loss")
+    observed = np.where(mask[..., None], losses, 0.)
+    scores = np.log(PRIOR) - np.cumsum(observed, axis=-2)
+    # Exclusive prefix: today's outcome must not be used to weight today's vote.
+    lagged = np.empty_like(scores)
+    lagged[..., 0, :] = np.log(PRIOR)
+    lagged[..., 1:, :] = scores[..., :-1, :]
+    weights = np.exp(lagged - np.logaddexp.reduce(lagged, axis=-1, keepdims=True))
+    mix = -np.logaddexp.reduce(lagged - observed, axis=-1) + np.logaddexp.reduce(lagged, axis=-1)
+    mix = np.where(mask, mix, 0.)
+    total = np.cumsum(mix, axis=-1)
+    if not np.allclose(total, -np.logaddexp.reduce(scores, axis=-1), atol=1e-9, rtol=0.):
+        raise ArithmeticError("path probability mismatch")
+    if np.any(total - np.cumsum(observed[..., 0], axis=-1) > -np.log(PRIOR[0])+1e-9):
+        raise ArithmeticError("exceeded common-expert protection")
+    return mix, weights
+
+
+def online_row(x, y, priors):
+    """Refit each donor and the common comparator on the identical past only."""
+    out = np.zeros((len(priors), len(y)))
+    for t, target in enumerate(y):
+        if not target:
+            continue
+        for j, prior in enumerate(priors):
+            beta = r.ridge(x[:t], y[:t], prior, 5.)
+            out[j, t] = r.nll(target, x[t] @ beta)
+    return out
+
+
+def protected_summary(loss):
+    """Rows are recipients. Last column is the no-archive predictor."""
+    n, cols, slots = loss.shape
+    if cols != n+1 or n < 4 or slots != 160 or not np.isfinite(loss).all() or (loss < 0).any():
+        raise ValueError("unexpected loss panel")
+    # Clipped probabilities ensure strictly positive loss on every answered trial.
+    mask = loss[:, -1] > 0
+    counts = mask.sum(axis=1)
+    if not counts.all() or not np.array_equal(loss > 0, np.broadcast_to(mask[:, None], loss.shape)):
+        raise ValueError("answer masks disagree")
+    shared = np.broadcast_to(loss[:, -1:], loss[:, :-1].shape)
+    active = loss[:, :-1]
+    short = np.where(np.arange(slots) < SHORT, active, shared)
+    mixture, weights = mix_losses(np.stack([shared, active, short], axis=-1), shared > 0)
+    index = np.arange(n)
+    base = loss[:, -1].sum(axis=1) / counts
+    overhead = COST * slots / counts
+    result = dict(common=float(base.mean()), valid=int(counts.sum()),
+                  fee=float(overhead.mean()), bound=float(-np.log(PRIOR[0])+COST*slots))
+    for name, scores in (("persistent", active), ("early", short), ("mix", mixture)):
+        total = scores.sum(axis=-1)
+        gross = base - total[index, index] / counts
+        net = gross - overhead
+        result[name] = dict(gross=float(gross.mean()), net=float(net.mean()),
+                            fee_limit=float(gross.mean() / (slots/counts).mean()),
+                            wins=int((net > 0).sum()), worst=float(net.min()),
+                            bottom_quarter=float(np.sort(net)[:n//4].mean()),
+                            worst_total=float(np.min(net*counts)))
+    # Charge ALL archive policies for all slots, including missed choices.
+    pairs = np.column_stack([mixture.sum(axis=-1)/counts[:, None] + overhead[:, None], base])
+    result["identity"] = diagnostics(pairs, cost=0.)
+    result["matched"] = float(contrasts(pairs, cost=0.)[1].mean())
+    w = weights[index, index]
+    result["personal_weight"] = [float(w[:, t, 1:].sum(1).mean() if t < SHORT
+                                       else w[:, t, 1].mean()) for t in (0, 19, 20, 79, 159)]
+    return result
+
+
+def protect(train, previous, current):
+    """Training visitors never appear among the tested profile owners."""
+    if (previous.shape != current.shape or current.shape[1:] != (160, 3)
+            or train.shape[1:] != (160, 3)):
+        raise ValueError("bad visit dimensions")
+    output = {}
+    panels = (train, previous, current)
+    designs = [r.design(panel) for panel in panels]
+    for model in MODELS:
+        tx, px, cx = [np.concatenate((cues, states[model]), axis=-1) for cues, states in designs]
+        shared = r.ridge(tx, train[..., 0], np.zeros(tx.shape[-1]), 3.)
+        profiles = [(shared+r.ridge(x, y, shared, 10.))/2 for x, y in zip(px, previous[..., 0])]
+        priors = np.vstack([*profiles, shared])
+        loss = np.stack([online_row(x, y, priors) for x, y in zip(cx, current[..., 0])])
+        output[model] = protected_summary(loss)
+    return output
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive")
+    parser.add_argument("--protect", action="store_true", help="Score protected, online transfer on the complementary group")
     args = parser.parse_args()
     first = r.load_panel(args.archive)
-    second = r.load_panel(args.archive, revisit=True)
-    print(json.dumps(evaluate(first, second), sort_keys=True, allow_nan=False))
+    if args.protect:
+        result = protect(first, r.load_panel(args.archive, holdout_history=True),
+                         r.load_panel(args.archive, test=True))
+    else:
+        result = evaluate(first, r.load_panel(args.archive, revisit=True))
+    print(json.dumps(result, sort_keys=True, allow_nan=False))
 
 
 if __name__ == "__main__":
