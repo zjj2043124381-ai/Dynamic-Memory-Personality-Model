@@ -424,13 +424,132 @@ def second(raw):
             for k, pairs in next_visit(raw).items()}
 
 
+def exchange(g, a, strata, draws=9999):
+    """Permute complete policies inside original strata. Preserve total bills.
+
+    This is an association check conditional on observed choices, not a
+    deployable allocation or inference about intervention effects on people.
+    """
+    n = len(a)
+    if (a.shape != g.shape[:-1] or strata.shape != (n,) or
+            not np.all(a[:, 0] == a[0, 0]) or not a[0, 0]):
+        raise ValueError("need aligned plans with one common initial dose")
+    # Rows are targets, columns are schedules. No history or forecast moves.
+    matrix = np.column_stack([dose_gain(g, np.broadcast_to(plan, a.shape)).mean(1)
+                              for plan in a])
+    same = strata[:, None] == strata
+    stat = ts.pairing(np.where(same, -matrix, np.nan), strata, draws=draws)
+    own = matrix.diagonal()
+    shuffled = (matrix*same).sum(1)/same.sum(1)
+    first = np.zeros_like(a)
+    first[:, 0] = a[:, 0]
+    cost = -dose_gain(np.zeros_like(g), a).mean(1)
+    np.testing.assert_allclose(cost.mean(), ((same @ cost)/same.sum(1)).mean(), atol=1e-12)
+    half = dose_gain(g, first, False).mean(1)
+    return dict(own=float(own.mean()), pooled=float(shuffled.mean()), cost=float(cost.mean()),
+                placement=float((own-shuffled).mean()), extension=float((shuffled-half).mean()),
+                total=float((own-half).mean()), wins=int((own > shuffled).sum()),
+                pairs=int(same.sum()), hits=stat["hits"], p=stat["p"], adjusted=min(1., 3*stat["p"]))
+
+
+def schedule_test(raw):
+    train, early = cohorts(raw)
+    prior = l.common_coefficients(train)
+    dev = {k: dose_frame(prior, early[k], ("linked",)) for k in ("lisbon", "ny")}
+    out = {}
+    for k, pairs in next_visit(raw).items():
+        x, source = dev["lisbon" if k == "ny" else "ny"]
+        z, target = dose_frame(prior, pairs, ("linked",))
+        g, current = source["linked"][1], target["linked"][1]
+        pilot = 1+int(g[:, 0, 1:].mean(0).argmax())
+        a = dose_plans(x, g, z, current[:, 0, pilot], pilot)["dynamic"][0]
+        group = np.repeat([0, 1], [17, 23]) if k == "lisbon" else np.zeros(len(a))
+        out[k] = exchange(current, a, group)
+    return out
+
+
+def histories(n, seed, *, train=False):
+    """Synthetic habits and state rewards. The signed cue precedes each block.
+
+    The environment changes the sign of an existing tendency; no forecast or
+    model score enters the generator. State transitions and reward draws are
+    independent of the cue's measurement error.
+    """
+    r = np.random.default_rng(seed)
+    bias = r.choice([-1., 1.], n)*r.uniform(.3, 1.25, n)
+    repeat = r.uniform(.35, 1.45, n)
+    alignment = r.choice([-1., 1.], n)
+    change = r.uniform(.15, .50, n) if train else r.uniform(.10, .60, n)
+    still = np.ones((n, 6), bool)
+    for j in range(1, 6):
+        still[:, j] = still[:, j-1] ^ (r.random(n) < change)
+    u = r.random((n, 5))
+    def generate(state):
+        last = trace = np.zeros(n)
+        rows = []
+        for t in range(state.shape[1]*STEP):
+            sign = np.where(state[:, t//STEP], 1., -1.)
+            p = expit(sign*(bias+repeat*last)+1.5*alignment*trace)
+            a = np.where(r.random(n) < p, 1., -1.)
+            s = a*alignment*np.where(r.random(n) < .8, 1., -1.)
+            reward = np.where(r.random(n) < .5+.28*s*(-1)**(t//30), 1., -1.)
+            rows.append(np.column_stack([a, s, reward]))
+            trace = .8*trace+.2*s*reward
+            last = a
+        return np.stack(rows, axis=1)
+    old, current = generate(np.ones((n, 3), bool)), generate(still)
+    return list(zip(old, current)), np.where(still[:, 1:], 1., -1.), u
+
+def add_cue(frame, state, noise, accuracy):
+    x, outcomes = frame
+    if state.shape != x.shape[:2] or noise.shape != state.shape or not 0. <= accuracy <= 1.:
+        raise ValueError("unaligned context")
+    cue = np.where(noise < accuracy, state, -state)
+    return (np.concatenate((x, cue[..., None]), axis=-1), outcomes), cue
+
+
+def cue_study():
+    """Paired synthetic paths. Only cue reliability changes at evaluation."""
+    source = histories(42, 29031, train=True)[0]
+    prior = l.common_coefficients(np.stack([a for a, _ in source]))
+    train, st, err = histories(128, 29032, train=True)
+    sample, mode, coin = histories(96, 29033)
+    dev = dose_frame(prior, train)
+    data = dose_frame(prior, sample)
+    fit_cue, _ = add_cue(dev, st, err, .85)
+    record = {"no_cue": visit_report(dev, data)}
+    source_g = dev[1]["linked"][1]
+    pilot = 1+int(source_g[:, 0, 1:].mean(0).argmax())
+    g = data[1]["linked"][1]
+    for label, quality in (("matched", .85), ("uninformative", .5), ("reversed", .15)):
+        evaluated, cue = add_cue(data, mode, coin, quality)
+        r = visit_report(fit_cue, evaluated)
+        a, _ = dose_plans(fit_cue[0], source_g, evaluated[0], g[:, 0, pilot], pilot)["dynamic"]
+        # Strong simple control with the same cue and decision fee.
+        rule = np.column_stack([np.full(len(cue), pilot), pilot*(cue > 0)])
+        alt = dose_gain(g, rule).mean(1)
+        r["cue_rule"] = float(alt.mean())
+        r["vs_rule"] = b.contrast(dose_gain(g, a).mean(1)-alt, 3)
+        record[label] = r
+    return record
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("archive", type=Path)
-    ap.add_argument("--next-visit", action="store_true", help="test strength and timing at visit 3")
+    ap.add_argument("archive", type=Path, nargs="?")
+    option = ap.add_mutually_exclusive_group()
+    option.add_argument("--cue-study", action="store_true", help="synthetic cue reliability test")
+    option.add_argument("--exchange", action="store_true", help="swap entire read schedules")
+    option.add_argument("--next-visit", action="store_true", help="test strength and timing at visit 3")
     args = ap.parse_args()
-    run = second if args.next_visit else study
-    print(json.dumps(run(args.archive.read_bytes()), allow_nan=False, sort_keys=True))
+    if args.cue_study:
+        result = cue_study()
+    else:
+        if args.archive is None:
+            ap.error("an archive is required for the human studies")
+        run = schedule_test if args.exchange else second if args.next_visit else study
+        result = run(args.archive.read_bytes())
+    print(json.dumps(result, allow_nan=False, sort_keys=True))
 
 
 if __name__ == "__main__":

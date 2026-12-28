@@ -149,3 +149,32 @@ class AccessCosts(unittest.TestCase):
         np.testing.assert_array_equal(r["same50"][0][:, 0], 2)
         np.testing.assert_array_equal(r["original50"][0][:, 0], 1)
         np.testing.assert_allclose(v.targets(np.array([.001]), .000125)[0, 0], [0., .000125])
+
+    def test_swapping_plans_keeps_cost_but_breaks_pairing(self):
+        g = np.zeros((4, 3, 3))
+        a = np.array([[1, 1, 0], [1, 0, 2], [1, 1, 0], [1, 0, 2]])
+        g[[0, 2], 1, 1] = .04
+        g[[1, 3], 2, 2] = .04
+        stat = v.exchange(g, a, np.array([0, 0, 1, 1]), draws=39)
+        self.assertEqual(stat["pairs"], 8)
+        self.assertAlmostEqual(stat["placement"], .02/3)
+        self.assertAlmostEqual(stat["total"], stat["extension"]+stat["placement"])
+        self.assertAlmostEqual(stat["cost"], (2*v.READ+v.RESUME/4+v.CHECK)/3)
+        same_plan = np.tile(a[0], (4, 1))
+        self.assertAlmostEqual(v.exchange(g, same_plan, np.zeros(4), draws=39)["placement"], 0.)
+
+    def test_accuracy_changes_cue_not_history(self):
+        samples, latent, noise = v.histories(5, 949)
+        x = np.stack([v.signals(a, c)[1::2] for a, c in samples])
+        yes, cue = v.add_cue((x, {}), latent, noise, 1.)
+        no, other = v.add_cue((x, {}), latent, noise, 0.)
+        np.testing.assert_array_equal(cue, latent)
+        np.testing.assert_array_equal(cue, -other)
+        np.testing.assert_array_equal(yes[0][..., :-1], no[0][..., :-1])
+        self.assertEqual(x.shape[:2], (5, 5))
+
+    def test_unavailable_controls(self):
+        with self.assertRaises(ValueError):
+            v.add_cue((np.ones((2, 5, 4)), {}), np.ones((2, 1)), np.ones((2, 5)), .2)
+        with self.assertRaises(ValueError):
+            v.exchange(np.zeros((3, 3, 3)), np.zeros((3, 3), int), np.zeros(3))
