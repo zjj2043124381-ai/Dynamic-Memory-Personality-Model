@@ -247,6 +247,107 @@ def evaluate(train, test, visits=4):
                              rebilled=float((keep-prefix/6-(kind == 2)*(2*READ/6)).mean())))
 
 
+def allocate(values, total):
+    """Multiple-choice knapsack. Each column k buys k+1 consecutive blocks."""
+    n, width = values.shape
+    if not (n and n <= total <= n*width and np.isfinite(values).all()):
+        raise ValueError("unreachable or invalid budget")
+    # Prefix cost b includes the mandatory probe for each earlier person.
+    back = np.full((n, total+1), -1, int)
+    prev = np.full(total+1, -np.inf)
+    prev[0] = 0.
+    for i in range(n):
+        current = np.full_like(prev, -np.inf)
+        for k, value in enumerate(values[i]):
+            cost = k+1
+            if cost > total:
+                break
+            candidate = prev[:-cost]+value
+            use = candidate > current[cost:]
+            current[cost:][use] = candidate[use]
+            back[i, cost:][use] = k
+        prev = current
+    plan = np.empty(n, int)
+    for i in reversed(range(n)):
+        plan[i] = back[i, total]
+        total -= plan[i]+1
+    if total or np.any(plan < 0):
+        raise ArithmeticError("broken budget")
+    return plan
+
+
+def capacity_curve(train, test, *, visits=4):
+    """Compare population and personal allocations at a fixed total per visit."""
+    x, past, _ = train
+    z, g, _ = test
+    n = len(z)//visits
+    if n*visits != len(z):
+        raise ValueError("each person needs the same visit count")
+    estimated = ridge(x[:, 0], past[:, 1:]-READ, z[:, 0])
+    forecast = np.column_stack((np.zeros(len(z)), estimated.cumsum(1)))
+    shared = np.broadcast_to((past-READ).mean(0).cumsum(), (n, 6))
+    total_gain = (g-READ).cumsum(1)/6
+    results = {}
+    for number in (2, 3, 4):
+        group = allocate(shared, number*n)
+        chosen, oracle = np.empty(len(z), int), np.empty(len(z), int)
+        for j in range(visits):
+            chosen[j::visits] = allocate(forecast[j::visits], number*n)
+            # This bound has future knowledge and pays no estimation fee.
+            oracle[j::visits] = allocate(total_gain[j::visits], number*n)
+        i = np.arange(len(z))
+        net = total_gain[i, chosen]-CHECK/6
+        random_plan = matched_average(total_gain, chosen, visits)-CHECK/6
+        population = matched_average(total_gain, np.repeat(group, visits), visits)
+        equal = total_gain[:, number-1]
+        ideal = total_gain[i, oracle]
+        person_diff = (net-equal).reshape(n, visits).mean(1)
+        results[str(number)] = dict(counts=np.bincount(chosen, minlength=6).tolist(),
+                                    shared=np.bincount(group, minlength=6).tolist(),
+                                    net=float(net.mean()), population=float(population.mean()),
+                                    equal=float(equal.mean()), oracle=float(ideal.mean()),
+                                    match=float((net-random_plan).mean()),
+                                    by_visit=(net-equal).reshape(n, visits).mean(0).tolist(),
+                                    wins=int((person_diff > 0).sum()), tail=v.tail(person_diff))
+    return results
+
+
+def donor_audit(pairs, common, length, *, visits=4):
+    """Fixed acquisition plans. Change only the source of the prior profile."""
+    n = len(pairs)//visits
+    if n < 2 or len(pairs) != n*visits:
+        raise ValueError("need at least two complete donor histories")
+    matrix = np.empty((n, n, visits, 6))
+    for i in range(n):
+        for j in range(n):
+            for k in range(visits):
+                old = pairs[j*visits+k][0]
+                now = pairs[i*visits+k][1]
+                matrix[i, j, k] = frame(old, now, common, length)[1]
+    # Keep entire donor histories together, and exclude self from the alternative.
+    idx = np.arange(n)
+    own = matrix[idx, idx]
+    wrong = (matrix.sum(1)-own)/(n-1)
+    result = {}
+    for name, sl in (("throughout", slice(None)), ("at_return", slice(2, 4)),
+                     ("after_return", slice(4, 6))):
+        per = (own[:, :, sl]-wrong[:, :, sl]).sum(2)/6
+        result[name] = dict(mean=float(per.mean()), by_visit=per.mean(0).tolist(),
+                            wins=int((per.mean(1) > 0).sum()), tail=v.tail(per.mean(1)))
+    return result
+
+
+def diagnostics(archive, mat):
+    prior, train = development(archive)
+    rows = external(table(mat))
+    out = {}
+    for key, w in (("prefix", LEN), ("window", BLOCK)):
+        dev, external_data = panel(train, prior, w), panel(rows, prior, w)
+        out[key] = dict(curve=capacity_curve(dev, external_data),
+                        source=donor_audit(rows, prior, w))
+    return out
+
+
 def study(archive, mat):
     prior, train = development(archive)
     rows = table(mat)
@@ -262,6 +363,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("table", type=Path)
+    parser.add_argument("--audit", action="store_true", help="fixed totals and other archives")
     args = parser.parse_args()
-    print(json.dumps(study(args.archive.read_bytes(), args.table.read_bytes()),
+    run = diagnostics if args.audit else study
+    print(json.dumps(run(args.archive.read_bytes(), args.table.read_bytes()),
                      sort_keys=True, allow_nan=False))

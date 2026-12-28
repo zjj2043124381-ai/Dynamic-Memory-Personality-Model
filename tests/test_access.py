@@ -120,3 +120,38 @@ class Access(unittest.TestCase):
         x[10:, 0, 0] = 1.
         p, _, _ = a.plans(x, d, x)
         np.testing.assert_array_equal(p, [0]*10+[5]*10)
+
+    def test_allocate_matches_full_search_with_nonconcave_rewards(self):
+        from itertools import product
+        for n in (2, 3, 4):
+            values = self.rng.normal(size=(n, 4))
+            for budget in range(n, n*4+1):
+                actual = a.allocate(values, budget)
+                self.assertEqual(int(actual.sum())+n, budget)
+                best = max(sum(values[i, b] for i, b in enumerate(plan))
+                           for plan in product(range(4), repeat=n) if sum(plan)+n == budget)
+                self.assertAlmostEqual(best, values[np.arange(n), actual].sum())
+        with self.assertRaises(ValueError):
+            a.allocate(np.ones((3, 4)), 2)
+
+    def test_capacity_charges_every_probe_and_never_uses_oracle_to_assign(self):
+        train = (self.z, self.g, np.ones(20))
+        changed = (self.z, -self.g, np.ones(20))
+        results = a.capacity_curve(train, train)
+        alt = a.capacity_curve(train, changed)
+        for key, row in results.items():
+            self.assertEqual(row["counts"], alt[key]["counts"])
+            self.assertEqual(sum((j+1)*v for j, v in enumerate(row["counts"])), 20*int(key))
+            self.assertAlmostEqual(row["net"]+alt[key]["net"], -2*(int(key)*a.READ+a.CHECK)/6)
+            self.assertGreaterEqual(row["oracle"]+1e-14, max(row["equal"], row["net"], row["population"]))
+
+    def test_donor_control_has_no_gain_if_profiles_are_identical(self):
+        old = np.ones((150, 3))
+        left = old.copy()
+        left[:, 2] = 0.
+        pairs = [(old, left), (old, old), (old, old), (old, left)]
+        report = a.donor_audit(pairs, np.full(4, .5), 25, visits=2)
+        for r in report.values():
+            self.assertAlmostEqual(r["mean"], 0.)
+        with self.assertRaises(ValueError):
+            a.donor_audit(pairs[:2], np.full(4, .5), 25, visits=2)
