@@ -1,0 +1,122 @@
+import unittest
+
+try:
+    import numpy as np
+    import scipy
+except ImportError:
+    np = None
+
+if np is not None:
+    from dmpm import access as a
+
+
+@unittest.skipIf(np is None, "requires NumPy and SciPy")
+class Access(unittest.TestCase):
+    def setUp(self):
+        self.rng = np.random.default_rng(314159)
+        self.z = self.rng.normal(size=(20, 3, 12))
+        self.g = self.rng.normal(scale=.002, size=(20, 6))
+
+    def test_reject_other_releases_and_short_or_unordered_rows(self):
+        with self.assertRaises(ValueError):
+            a.table(b"other version")
+        rows = np.zeros((19778, 5))
+        with self.assertRaises(ValueError):
+            a.external(rows)
+        with self.assertRaises(ValueError):
+            a.external(rows[:-1])
+
+    def test_fixed_pair_alignment(self):
+        data = np.array([[1, -1, 1], [1, 1, -1], [-1, 1, -1], [-1, 1, 1]])
+        np.testing.assert_array_equal(a.recode(data, -1),
+                                      [[1, 1, 1], [-1, -1, 0], [-1, 1, 1]])
+
+    def test_empty_cells_revert_to_common(self):
+        d = np.ones((150, 3))
+        other = d.copy()
+        other[:, 0] = -1
+        _, g, loss = a.frame(d, other, np.full(4, .5), 25)
+        np.testing.assert_allclose(g, 0., atol=1e-14)
+        self.assertGreater(loss, 0.)
+
+    def test_read_before_write_and_no_future_probe(self):
+        rows = self.rng.choice([-1., 1.], (150, 3))
+        rows[:, 2] = rows[:, 2] > 0
+        old = rows[::-1].copy()
+        for window in (25, 150):
+            x, g, _ = a.frame(old, rows, np.full(4, .5), window)
+            for block in (1, 2, 3):
+                changed = rows.copy()
+                changed[block*25:, 2] = 1-rows[block*25:, 2]
+                ext, score, _ = a.frame(old, changed, np.full(4, .5), window)
+                np.testing.assert_array_equal(x[:block], ext[:block])
+                np.testing.assert_array_equal(g[:block], score[:block])
+
+    def test_features_do_not_include_target_trial(self):
+        rows = np.ones((150, 3))
+        old = rows.copy()
+        prior = np.full(4, .5)
+        _, _, loss = a.frame(old, rows, prior, 25)
+        n = np.minimum(np.arange(150), 25)
+        self.assertAlmostEqual(loss, -np.log((6+n)/(12+n)).mean())
+
+    def test_delay_only_observes_third_feature_if_waiting(self):
+        dev = self.rng.normal(size=(40, 3, 12))
+        train = self.rng.normal(scale=.003, size=(40, 6))
+        x = self.z.copy()
+        x[:, 2] *= -100
+        d, t, k = a.plans(dev, train, self.z)
+        e, u, m = a.plans(dev, train, x)
+        np.testing.assert_array_equal(d, e)
+        np.testing.assert_array_equal(k, m)
+        np.testing.assert_array_equal(t == 0, u == 0)
+
+    def test_timing_prices_and_no_switch_while_on(self):
+        for i in range(3):
+            value = (self.g[:, i+2:i+4]-a.READ).sum(1)-a.RESUME
+            np.testing.assert_allclose(value, a.timing(self.g)[:, i])
+        np.testing.assert_allclose(a.timing(np.full_like(self.g, a.READ)), -a.RESUME)
+
+    def test_early_gain_can_be_reversed_and_recovery_can_rescue(self):
+        d = np.array([[0, 0, .004, 0, -.002, 0], [0, 0, 0, 0, .006, 0]])
+        u = a.restore(d)
+        np.testing.assert_allclose(u[:, 0], 0.)
+        self.assertTrue(u[0, 1] > 0 > u[0, 2])
+        self.assertTrue(u[1, 1] < 0 < u[1, 2])
+        np.testing.assert_allclose(u[:, 2]-u[:, 1], d[:, 4:].sum(1)-a.WRITE)
+
+    def test_whole_person_exchange_preserves_target_archive(self):
+        from itertools import permutations
+        x = np.arange(24).reshape(6, 4)**2
+        choices = np.array([0, 0, 1, 3, 2, 0])
+        schedules = choices.reshape(3, 2)
+        target = [x[np.arange(6), schedules[list(p)].ravel()]
+                  for p in permutations(range(3))]
+        np.testing.assert_allclose(a.matched_average(x, choices, 2), np.mean(target, axis=0))
+        with self.assertRaises(ValueError):
+            a.matched_average(x, choices, 4)
+
+    def test_pairing_is_by_person(self):
+        x = np.tile([1., -1., 1., -1.], 20)
+        self.assertEqual(a.contrast(x, 4)["paired"], [0., 0., 0.])
+
+    def test_null_reward_policy_does_not_gain_from_more_tests(self):
+        train = (self.z, self.g*0, np.ones(20))
+        result = a.evaluate(train, train)
+        self.assertEqual(result["restore"]["counts"], [20, 0, 0])
+        self.assertEqual(result["budget"]["assigned"], 20)
+        self.assertAlmostEqual(result["contrasts"]["restore_off"]["paired"][0], -a.CHECK/6)
+        self.assertAlmostEqual(result["timing"]["matched"], 0.)
+        # With no timing advantage, spending a second check is dominated.
+        self.assertEqual(result["timing"]["counts"], [20, 0, 0])
+        self.assertAlmostEqual(result["contrasts"]["time_uniform"]["paired"][0], -a.CHECK/6)
+        self.assertEqual(len(result["contrasts"]), 6)
+
+    def test_amount_changes_if_paid_first_probe_changes(self):
+        x = self.z.copy()
+        d = np.zeros((20, 6))
+        d[10:, 1:] = .004
+        x[:, 0, :] = 0.
+        x[10:, 0, 0] = 1.
+        p, _, _ = a.plans(x, d, x)
+        np.testing.assert_array_equal(p, [0]*10+[5]*10)

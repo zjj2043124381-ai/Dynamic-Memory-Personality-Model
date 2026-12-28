@@ -1,0 +1,267 @@
+"""Separate access duration, timing and persistence on an external stay/switch task.
+
+Use only historical outcomes and the paid first probe at decision time.
+Full-information payoffs are available offline on the same fixed trajectory.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+from pathlib import Path
+import struct
+import zipfile
+
+import numpy as np
+from scipy.io import loadmat
+
+from . import block_value as b, incremental as v, twostep as ts
+
+DIGEST = "cc6d4c5e2e2adcc52dc8ca1d5e21200f66ff5361dadcf6c4357dd5257a79bd0e"
+READ, RESUME, CHECK, WRITE = v.READ, v.RESUME, v.CHECK, .00010
+FAMILY, LEN, BLOCK = 12, 150, 25
+
+
+def table(raw):
+    """Read just five primitive arrays in the pinned MATLAB table, never deserialize code."""
+    if hashlib.sha256(raw).hexdigest() != DIGEST:
+        raise ValueError("unexpected OSF release")
+    payload = loadmat(io.BytesIO(raw))["__function_workspace__"].tobytes()
+    if len(payload) != 794536:
+        raise ValueError("unexpected table layout")
+    cols = []
+    for at, key, expected in zip((640, 158920, 317200, 475480, 633760),
+                                 (792336, 792396, 792456, 792520, 792592),
+                                 (b"Session", b"ID", b"Reward", b"Transition", b"Choice")):
+        if (struct.unpack_from("<II", payload, at) != (9, 19778*8)
+                or not payload.startswith(expected, key)):
+            raise ValueError("bad field")
+        cols.append(np.frombuffer(payload, "<f8", 19778, at+8))
+    return np.column_stack(cols)
+
+
+def external(rows, *, lag=False):
+    """Use the published order. The data file has no raw trial timestamps."""
+    if rows.shape != (19778, 5) or not np.isfinite(rows).all():
+        raise ValueError("invalid table dimensions")
+    s, person, r, c, y = rows.T
+    if (not np.array_equal(np.unique(person), np.arange(1, 21))
+            or not np.array_equal(np.unique(s), np.arange(1, 6))
+            or np.any(np.diff(person*10+s) < 0)
+            or not np.isin(rows[:, 2:4], (-1, 1)).all() or not np.isin(y, (0, 1)).all()):
+        raise ValueError("invalid coding or order")
+    out = []
+    for i in range(1, 21):
+        history = []
+        for j in range(1, 6):
+            mask = (person == i) & (s == j)
+            if not 174 <= mask.sum() <= 201:
+                raise ValueError("incomplete session")
+            z = np.column_stack((r[mask], c[mask], y[mask]))
+            if lag:
+                z = np.column_stack((z[:-1, :2], z[1:, 2]))
+            if history:
+                out.append((history[-1][-LEN:], z[:LEN]))
+            history.append(z)
+    return out
+
+
+def recode(rows, direction):
+    """Reward and commonness from trial t, stay label from the next trial."""
+    a, state, reward = rows.T
+    return np.column_stack((reward[:-1], direction*a[:-1]*state[:-1],
+                            a[1:] == a[:-1]))
+
+
+def development(raw):
+    shared, train = [], []
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        names = ts.verified_members(z, ts.ENTRY, ts.CONTENT)
+        def read(member):
+            buf = z.read(names[member])
+            n = buf.count(b" :trial-")
+            if n not in (300, 310):
+                raise ValueError("unexpected fixed task")
+            return ts.decode(buf, n)
+        for g, n in zip(ts.GROUPS, ts.COUNTS):
+            ids = sorted({p for group, p, _ in names if group == g}, key=int)
+            if len(ids) != n:
+                raise ValueError("unexpected development cohort")
+            for p in ids:
+                h = read((g, p, "1"))[-(LEN+1):]
+                direction = np.sign(h[:, 0] @ h[:, 1])
+                old = recode(h, direction)
+                if g == ts.GROUPS[0]:
+                    shared.append(old)
+                else:
+                    train.append((old, recode(read((g, p, "2"))[:LEN+1], direction)))
+    if (len(shared), len(train)) != (27, 40):
+        raise ValueError("unexpected allocation")
+    n, wins = counts(np.vstack(shared))
+    return (wins+1)/(n+2), train
+
+
+def cell(rows):
+    return 2*(rows[:, 0] > 0).astype(int)+(rows[:, 1] > 0)
+
+
+def counts(rows):
+    k = cell(rows)
+    return np.bincount(k, minlength=4), np.bincount(k, rows[:, 2], minlength=4)
+
+
+def frame(old, now, common, window):
+    if (old.shape != (LEN, 3) or now.shape != (LEN, 3)
+            or np.shape(common) != (4,) or window not in (BLOCK, LEN)):
+        raise ValueError("need two full sessions and a declared memory length")
+    n, w = counts(old)
+    profile = (w+8*common)/(n+8)
+    k = cell(now)
+    history = np.eye(4)[k]
+    def past(vectors):
+        prefix = np.vstack((np.zeros(4), vectors.cumsum(0)))
+        j = np.arange(LEN)
+        return (prefix[j]-prefix[np.maximum(0, j-window)])[j, k]
+    trials = past(history)
+    wins = past(history*now[:, 2, None])
+    p = (wins+12*np.stack((common, profile))[:, k])/(trials+12)
+    # Two unused channels repeat the same predictions to use the existing cap.
+    loss, increments = b.protected(np.vstack((p, p)), 2*now[:, 2]-1)
+    g = increments[:, 1]
+    feats = []
+    for end in (25, 50, 75):
+        # No paired future scores and no retrospective query after the probe.
+        a, u = counts(now[:end])
+        recent = (u+8*common)/(a+8)
+        shift = profile-common
+        drift = recent-common
+        feats.append(np.r_[g[0], shift, drift, shift@drift,
+                           shift@shift, (profile-recent)@(profile-recent)])
+    return np.stack(feats), g, loss
+
+
+def panel(pairs, common, window):
+    return tuple(np.array(x) for x in zip(*(frame(h, z, common, window) for h, z in pairs)))
+
+
+def ridge(x, y, z):
+    center, scale = x.mean(0), np.maximum(x.std(0), 1.e-7)
+    a = (x-center)/scale
+    coef = np.linalg.solve(a.T @ a+.5*len(x)*np.eye(x.shape[1]), a.T @ (y-y.mean(0)))
+    return y.mean(0)+(z-center)/scale @ coef
+
+
+def timing(g):
+    """The three feasible plans all buy two consecutive blocks after a gap."""
+    return np.stack([g[:, j:j+2].sum(1)-2*READ-RESUME for j in (2, 3, 4)], axis=1)
+
+
+def restore(g):
+    """Off, restore for two blocks, or keep the retrieved prior for the last two."""
+    early = timing(g)[:, 0]
+    return np.column_stack((np.zeros(len(g)), early, early+g[:, 4:].sum(1)-WRITE))
+
+
+def plans(train_x, train_g, z):
+    """Return decisions without access to the target payoff matrix."""
+    prefix = ridge(train_x[:, 0], train_g[:, 1:]-READ, z[:, 0])
+    end = np.column_stack((np.zeros(len(z)), prefix.cumsum(1))).argmax(1)
+    t = timing(train_g)
+    later = t[:, 1]-t[:, 2]
+    wait = np.empty(len(t))
+    for fold in range(4):
+        take = np.arange(len(t)) % 4 == fold
+        move = ridge(train_x[~take, 2], later[~take], train_x[take, 2]) > 0
+        wait[take] = np.where(move, t[take, 1], t[take, 2])-CHECK
+    immediate = ridge(train_x[:, 1], t[:, 0]-wait, z[:, 1]) > 0
+    when = np.zeros(len(z), int)
+    defer = ~immediate
+    margin = ridge(train_x[:, 2], later, z[defer, 2])
+    when[defer] = np.where(margin > 0, 1, 2)
+    action = ridge(train_x[:, 1], restore(train_g)[:, 1:], z[:, 1])
+    kind = np.column_stack((np.zeros(len(z)), action)).argmax(1)
+    return end, when, kind
+
+
+def matched_average(values, choices, visits):
+    """Uniform permutation of whole donor schedules within a cohort.
+
+    A subject's archive stays with the subject. Only the budget is exchanged.
+    """
+    if len(values) != len(choices) or len(values) % visits:
+        raise ValueError("incomplete schedule")
+    a = values.reshape(-1, visits, values.shape[1])
+    idx = choices.reshape(-1, visits)
+    return np.stack([a[:, j][:, idx[:, j]].mean(1) for j in range(visits)], axis=1).ravel()
+
+
+def contrast(delta, visits):
+    people = delta.reshape(-1, visits).mean(1)
+    return dict(paired=b.contrast(people, FAMILY), wins=int((people > 0).sum()),
+                tail=v.tail(people), worst=float(people.min()))
+
+
+def evaluate(train, test, visits=4):
+    x, past, _ = train
+    z, g, base = test
+    end, when, kind = plans(x, past, z)
+    i = np.arange(len(z))
+    prefix = g[:, 0]-READ
+    cut = int((past-READ).cumsum(1).mean(0).argmax())
+    duration = (g-READ).cumsum(1)
+    use = (duration[i, end]-CHECK)/6
+    swapped = (matched_average(duration, end, visits)-CHECK)/6
+    fixed = int(timing(past).mean(0).argmax())
+    t = timing(g)
+    timing_fee = CHECK*(1.+(when != 0))
+    start = (prefix+t[i, when]-timing_fee)/6
+    uniform = (prefix+t.mean(1))/6
+    stable = int(restore(past).mean(0).argmax())
+    r = restore(g)
+    keep = (prefix+r[i, kind]-CHECK)/6
+    pairs = dict(budget_fixed=use-duration[:, cut]/6, budget50=use-duration[:, 1]/6,
+                 time_fixed=start-(prefix+t[:, fixed])/6, time_uniform=start-uniform,
+                 restore_fixed=keep-(prefix+r[:, stable])/6, restore_off=keep-prefix/6)
+    wrong = (kind > 0) & (r[i, kind] < 0)
+    missed = (kind == 0) & (r[:, 1:].max(1) > 0)
+    after = r[:, 2]-r[:, 1]
+    return dict(n=len(i), public_loss=float(base.mean()),
+                gains={k: float(a.mean()) for k, a in dict(
+                    budget=use, timing=start, restore=keep, all=duration[:, -1]/6,
+                    stop50=duration[:, 1]/6, probe=prefix/6).items()},
+                contrasts={k: contrast(d, visits) for k, d in pairs.items()},
+                budget=dict(fixed=cut+1, counts=np.bincount(end, minlength=6).tolist(),
+                            assigned=int((end+1).sum()), match=float((use-swapped).mean())),
+                timing=dict(fixed=fixed+3, counts=np.bincount(when, minlength=3).tolist(),
+                            fee=float(timing_fee.mean()/6),
+                            matched=float((start-uniform+timing_fee/6).mean())),
+                restore=dict(fixed=stable, counts=np.bincount(kind, minlength=3).tolist(),
+                             wrong=int(wrong.sum()), missed=int(missed.sum()),
+                             wrong_value=float((-r[i, kind]*wrong).mean()/6),
+                             missed_value=float((r[:, 1:].max(1)*missed).mean()/6),
+                             positive=int((r[:, 1] > 0).sum()),
+                             reversal=int(((r[:, 1] > 0) & (r[:, 2] < 0)).sum()),
+                             rescued=int(((r[:, 1] < 0) & (r[:, 2] > 0)).sum()),
+                             late_bad=int((after < 0).sum()), late_value=float(after.mean()/6),
+                             rebilled=float((keep-prefix/6-(kind == 2)*(2*READ/6)).mean())))
+
+
+def study(archive, mat):
+    prior, train = development(archive)
+    rows = table(mat)
+    result = {}
+    for name, length in (("prefix", LEN), ("window", BLOCK)):
+        dev = panel(train, prior, length)
+        result[name] = {scenario: evaluate(dev, panel(external(rows, lag=lag), prior, length))
+                        for scenario, lag in (("primary", False), ("lag", True))}
+    return result
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("table", type=Path)
+    args = parser.parse_args()
+    print(json.dumps(study(args.archive.read_bytes(), args.table.read_bytes()),
+                     sort_keys=True, allow_nan=False))
