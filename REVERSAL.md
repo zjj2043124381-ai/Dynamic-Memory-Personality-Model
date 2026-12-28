@@ -154,3 +154,93 @@ python -B -m dmpm.reversal RL_retest_OSF_v3.zip --test
 ```
 
 第一条只用合成数据。第二条只读开发组。第三条从头拟合并输出锁定的跨人、跨访评分。无网络请求，不需保存运行进程。程序只输出分组汇总、模型索引与配对诊断。网格索引从零开始，按结构、证据系数、物件惯性、位置惯性排列。
+
+<a id="development-only"></a>
+
+## 看完验证结果后的两个改法
+
+**这里只重新分析第一访的 24 人开发组。** 两个改法都受上面验证结果启发。没有在 16 人第二访上重新评分。仍用 4 折按人划分、1,909 次末段选择和相同个性化拟合。下表不能作为独立重复。
+
+原型的删除对象是单条记录。这里的改法作用于 `fit_linked` 每个时间尺度的短期统计量。若当前证据方向和此前短期估计相反，`block` 不把这一步移出的统计量写入长期层。`delay` 将它暂存到下一次有效反馈才裁决，支持旧方向则恢复，否则丢弃。暂存时逐槽衰减，缺答不能确认旧方向。下一次反馈可能与旧证据相关，不能把它称作独立证据。
+
+| 版本 | 开发损失 | 优于原组合的人数 | 优于双向 Q | 优于共享滑窗 |
+| --- | ---: | ---: | ---: | ---: |
+| 原组合 | 0.37077679 | — | 13 | 15 |
+| 阻断冲突时的转存 | 0.37050826 | 14 | 14 | 16 |
+| 暂缓到下次有效反馈 | 0.37068971 | 12 | 13 | 16 |
+| 关闭长期层 | 0.37177675 | 7 | 13 | 15 |
+| 校准 Q | 0.37609236 | 9 | 11 | 11 |
+| 校准滑窗 | 0.37573098 | 5 | 11 | 8 |
+| 双向 Q | 0.37386511 | 11 | — | 11 |
+| 共享滑窗 | 0.37333007 | 9 | 13 | — |
+
+阻断和暂缓转存分别只比原组合少损失 **0.000269** 和 **0.000087**。前者改善了 14 人，后者改善了 12 人。两者仍未超过开发阶段已经试过的“去掉额外冲突抑制”（0.370169）。原组合在这里也领先双向 Q 和共享滑窗，到验证组时却落后。这是保留消融对手和另找独立队列的直接理由。
+
+<details>
+<summary>展开开发组复算代码</summary>
+
+在仓库根目录准备同名原始压缩包。将下面整段送入 Python。只读取开发组，最后三列分别是严格优于原组合、双向 Q 和共享滑窗的人数，自己和自己比较时输出 0。代码对照原组合的每次读出。另用逐尺度递推在 40 条含缺答的合成轨迹上核过 115,200 个读出。
+
+```python
+import numpy as np
+from dmpm import reversal as r
+
+
+def transfer(rows, mode):
+    # 只改变从短期层移出的信息去向，copy 用来核对原实现。
+    if mode not in {"copy", "block", "delay"}:
+        raise ValueError("unknown transfer rule")
+    keep = 1 - 1 / np.asarray(r.WIDTHS, float)
+    fast, mass, slow, size, pending, pending_n = np.zeros((6, len(keep)))
+    last = 0.
+    for a, reward, _ in rows:
+        gain = np.where(last*slow > 0, .5/(1+size), 0.)
+        yield (fast+gain*slow)/(1+mass+gain*size)
+        e = a*reward
+        strength = fast/(1+mass)
+        conflict = (e*strength < 0)
+        gate = keep*np.where(conflict, .125 if last == e else .5, 1.)
+        ds, dn = (1-gate)*fast, (1-gate)*mass
+        slow, size = .9375*slow, .9375*size
+        if mode == "delay":
+            pending, pending_n = .9375*pending, .9375*pending_n
+            if a:
+                restore = e*pending > 0
+                slow += pending*restore
+                size += pending_n*restore
+                pending, pending_n = ds*conflict, dn*conflict
+        take = ~conflict if mode in ("block", "delay") else np.ones_like(conflict)
+        slow += ds*take
+        size += dn*take
+        w = 1 + .5*e*strength
+        fast, mass = gate*fast+w*e, gate*mass+w*abs(a)
+        if a:
+            last = e
+
+
+def compare(panel):
+    y = panel[:, :, 0]
+    cues, stats = r.design(panel)
+    for key in ("copy", "block", "delay"):
+        stats[key] = np.stack([np.stack(list(transfer(p, key))) for p in panel])
+    np.testing.assert_allclose(stats["copy"], stats["linked"], atol=1e-14, rtol=0)
+    result = {}
+    for key in ("linked", "block", "delay", "noL", "Q", "window", "dual", "shared"):
+        x = np.concatenate((cues, stats[key]), axis=-1)
+        losses = np.empty(len(panel))
+        for f in np.array_split(np.arange(len(panel)), 4):
+            outside = np.ones(len(panel), bool)
+            outside[f] = False
+            prior = r.ridge(x[outside], y[outside], np.zeros(x.shape[-1]), 3.)
+            pred = r.calibrate(x[f], y[f], prior)
+            losses[f] = r.means(r.nll(y[f], pred), y[f])
+        result[key] = losses
+    for key, losses in result.items():
+        print(key, round(losses.mean(), 8),
+              *[int((losses < result[b]).sum()) for b in ("linked", "dual", "shared")])
+
+
+compare(r.load_panel("RL_retest_OSF_v3.zip"))
+```
+
+</details>
