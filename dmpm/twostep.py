@@ -1,0 +1,229 @@
+"""Transfer test on the fixed two-step task of Castro-Rodrigues et al. (2022).
+
+The CLI takes the authors' ZIP, verifies selected file contents and emits
+aggregates only. No extraction, networking, per-person reports or cached fits.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+from pathlib import Path
+import re
+import zipfile
+
+import numpy as np
+from scipy.special import expit
+from scipy.stats import t as student
+
+from . import reversal as r, revisit as v
+
+CONTENT = "9946e287ee3183a7575ef238cfe7b71d380eca68666c415bca2dde1cbe58ff4b"
+ENTRY = re.compile(r"data/healthy-volunteers_fixed-task_((?:no-)?debrief_(?:LS|NY))/(\d+)_session([1234])_log")
+GROUPS = ("debrief_NY", "debrief_LS", "no-debrief_LS")
+COUNTS = (27, 17, 23)
+TOKENS = {"triggered Up": (0, 1), "triggered Down": (0, -1),
+          "triggered Left": (1, 1), "triggered Right": (1, -1),
+          "ons_msReward": (2, 1), "ons_msNoRwrd": (2, -1)}
+SEED = 282129
+
+
+def decode(raw, expected=300):
+    events, blocks = [], 0
+    for line in raw.decode("utf-8-sig").splitlines():
+        if not line[:1].isdigit():
+            continue
+        _, sep, name = line.strip().partition(" :")
+        if not sep:
+            raise ValueError("unrecognized timestamp")
+        blocks += name.startswith("trial-")
+        if name in TOKENS:
+            k, sign = TOKENS[name]
+            if k != len(events) % 3:
+                raise ValueError("out-of-order event")
+            events.append(sign)
+    if len(events) != expected*3 or blocks != expected:
+        raise ValueError("unexpected trial count")
+    return np.array(events, float).reshape(expected, 3)
+
+
+def load(raw):
+    h = hashlib.sha256()
+    names = {}
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        for path in sorted(z.namelist()):
+            name = path.partition("/")[2]
+            match = ENTRY.fullmatch(name)
+            if not match:
+                continue
+            key = match.groups()
+            if key in names or z.getinfo(path).file_size > 1_000_000:
+                raise ValueError("duplicate or excessive member")
+            names[key] = path
+            h.update(name.encode()+b"\0"+hashlib.sha256(z.read(path)).digest())
+        if h.hexdigest() != CONTENT:
+            raise ValueError("expected the pinned healthy fixed-task event logs")
+        train, old, new, arm = [], [], [], []
+        for k, (group, count) in enumerate(zip(GROUPS, COUNTS)):
+            people = sorted({p for g, p, _ in names if g == group}, key=int)
+            if len(people) != count:
+                raise ValueError("unexpected cohort")
+            for person in people:
+                third = decode(z.read(names[group, person, "3"]))
+                if k == 0:
+                    train.append(third)
+                else:
+                    old.append(third)
+                    new.append(decode(z.read(names[group, person, "4"])))
+                    arm.append(k)
+    return tuple(map(np.stack, (train, old, new, arm)))
+
+
+def before(rows):
+    """Past evidence only. Neither the transition map nor its reversals are supplied."""
+    if rows.ndim != 2 or rows.shape[1] != 3 or not np.isin(rows, [-1, 1]).all():
+        raise ValueError("invalid action, state or outcome")
+    a, state, reward = rows.T
+    coded = np.column_stack((a, reward, np.ones(len(a))))
+    cues, memory = r.features(coded)
+    # The up/down layout is fixed. Replace the redundant side column by a
+    # constant and append the previous reward directed through the learned map.
+    cues[:, 1] = 1.
+    mapping = np.cumsum(a*state) / (np.arange(len(rows))+3.)
+    directed = np.r_[0., (mapping*state*reward)[:-1]]
+    return {m: np.column_stack((cues, directed, memory[m])) for m in v.MODELS}
+
+
+def forecast(x, y, priors):
+    """Solve the same penalized prefix problem for all profile owners together."""
+    if len(x) != len(y) or not np.isin(y, [-1, 1]).all():
+        raise ValueError("unanswered target")
+    beta = priors.copy()
+    result = np.empty((len(priors), len(x)))
+    identity = np.eye(x.shape[1])
+    for t, row in enumerate(x):
+        if t:
+            past = x[:t]
+            target = (y[:t]+1.)/2
+            for _ in range(60):
+                prob = expit(beta @ past.T)
+                grad = (prob-target) @ past + 5.*(beta-priors)
+                hess = (past.T * (prob*(1.-prob))[:, None, :]) @ past + 5.*identity
+                step = np.linalg.solve(hess, grad[..., None])[..., 0]
+                if np.max(np.abs(step)) < 1e-10:
+                    break
+                beta -= step / np.maximum(1., np.max(np.abs(step @ past.T), axis=1)[:, None]/2.)
+            else:
+                raise ArithmeticError("prefix calibration failed")
+        result[:, t] = np.clip(expit(beta @ row), 1e-6, 1.-1e-6)
+    return result
+
+
+def score(p, y):
+    return np.where(y > 0, -np.log(p), -np.log1p(-p))
+
+
+def recover(shared, personal, y):
+    """Mean reversion in the probability of trusting a profile, under a loss cap."""
+    reserve = -np.log(.75)
+    balance = np.full(len(y), reserve)
+    weight = np.full(len(y), .5)
+    out = np.empty_like(shared)
+    for t in range(y.shape[1]):
+        p, q = shared[:, t], personal[:, t]
+        cap = v.retention_weight(p, q, balance, .5)
+        out[:, t] = p + np.minimum(weight, cap)*(q-p)
+        a = y[:, t]
+        balance += score(p, a) - score(out[:, t], a)
+        if balance.min() < -1e-10:
+            raise ArithmeticError("unsafe recovery")
+        balance = np.maximum(balance, 0.)
+        u = weight*np.where(a > 0, q, 1-q)
+        z = (1-weight)*np.where(a > 0, p, 1-p)
+        weight = (39./40.)*(u/(u+z)) + .5/40.
+    return score(out, y)
+
+
+def interval(vector):
+    half = float(student.ppf(.9875, len(vector)-1)*vector.std(ddof=1)/np.sqrt(len(vector)))
+    return [float(vector.mean()-half), float(vector.mean()+half)]
+
+
+def pairing(matrix, groups, draws=9999):
+    n = len(groups)
+    same = groups[:, None] == groups
+    other = same & ~np.eye(n, dtype=bool)
+    if (matrix.shape != (n, n) or not other.any(1).all() or
+            not np.array_equal(np.isfinite(matrix), same)):
+        raise ValueError("need exactly the within-arm pairings")
+    own = matrix.diagonal()
+    gain = np.where(other, matrix, 0.).sum(1)/other.sum(1)-own
+    rng = np.random.Generator(np.random.PCG64(SEED))
+    strata = [np.flatnonzero(groups == k) for k in np.unique(groups)]
+    hits = 0
+    for _ in range(draws):
+        order = np.arange(n)
+        for ids in strata:
+            order[ids] = rng.permutation(ids)
+        hits += int(matrix[np.arange(n), order].sum() <= own.sum())
+    return dict(mean=float(gain.mean()), interval=interval(gain), improved=int((gain > 0).sum()),
+                hits=hits, p=(hits+1)/(draws+1))
+
+
+def summary(base, losses, groups):
+    gains = base-losses-v.COST
+    by_person = gains.mean(1)
+    return dict(net=float(by_person.mean()), interval=interval(by_person),
+                improved=int((by_person > 0).sum()), fee_limit=float(by_person.mean()+v.COST),
+                tail=float(np.sort(by_person)[:len(groups)//4].mean()),
+                worst=float(by_person.min()), early=float(gains[:, :20].mean()),
+                later=float(gains[:, 20:].mean()), worst_prefix=float(gains.cumsum(1).min()),
+                arms=[float(by_person[groups == k].mean()) for k in (1, 2)])
+
+
+def evaluate(train, old, new, groups):
+    if (old.shape != new.shape or old.shape[1:] != (300, 3) or
+            train.shape[1:] != (300, 3) or len(old) != len(groups) or set(groups) != {1, 2}):
+        raise ValueError("invalid panel")
+    panels = [[before(row) for row in section] for section in (train, old, new)]
+    n = len(old)
+    out = dict(people=n, forecasts=n*300, charge=v.COST)
+    y = new[..., 0]
+    for model in v.MODELS:
+        tx, ox, nx = (np.stack([item[model] for item in panel]) for panel in panels)
+        shared = r.ridge(tx, train[..., 0], np.zeros(tx.shape[-1]), 3.)
+        owners = np.stack([.5*(shared+r.ridge(x, a, shared, 10.))
+                           for x, a in zip(ox, old[..., 0])])
+        matrix = np.full((n, n), np.nan)
+        base, full, half = (np.empty_like(y, dtype=float) for _ in range(3))
+        for i in range(n):
+            ids = np.flatnonzero(groups == groups[i])
+            pred = forecast(nx[i], y[i], np.vstack((owners[ids], shared)))
+            b = np.broadcast_to(pred[-1], pred[:-1].shape)
+            z, _ = v.guarded_path(b, pred[:-1], np.broadcast_to(y[i], b.shape), .5)
+            matrix[i, ids] = z.mean(1)
+            self_id = int(np.flatnonzero(ids == i)[0])
+            base[i], full[i], half[i] = pred[-1], pred[self_id], z[self_id]
+        l0 = score(base, y)
+        restored = recover(base, full, y)
+        for guarded in (half, restored):
+            if np.max((guarded-l0).cumsum(1)) > -np.log(.75)+1e-9:
+                raise ArithmeticError("prefix exceeded")
+        out[model] = dict(common=float(l0.mean()), matching=pairing(matrix, groups),
+                          half=summary(l0, half, groups),
+                          persistent=summary(l0, score(full, y), groups),
+                          early_only=summary(l0, score(np.where(np.arange(300) < 20, full, base), y), groups),
+                          recover=summary(l0, restored, groups))
+    return out
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("archive")
+    data = load(Path(p.parse_args().archive).read_bytes())
+    print(json.dumps(evaluate(*data), sort_keys=True, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()
