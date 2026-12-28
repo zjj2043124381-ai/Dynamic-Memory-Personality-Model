@@ -538,7 +538,7 @@ def cue_study():
     return record
 
 
-def recalibration(pred, g, a):
+def recalibration(pred, g, a, *, all_actions=False):
     """Previous-visit calibration on other people only, with sparse-cell shrinkage.
 
     A multiplier is estimated for each chosen action conditional on prior use.
@@ -552,6 +552,8 @@ def recalibration(pred, g, a):
     z = np.arange(2)
     selected = ((prev[..., None, None] == z[:, None]) &
                 (current[..., None, None] == z[None, :]))
+    if all_actions:
+        selected = np.ones_like(selected)
     def leave_out(y):
         totals = (selected*y).sum(1)
         return np.stack([totals[np.arange(len(g)) != i].sum(0) for i in range(len(g))])
@@ -559,7 +561,7 @@ def recalibration(pred, g, a):
     return np.clip(ratio, 1/3, 3.)
 
 
-def cost_transfer(raw):
+def cost_transfer(raw, *, all_actions=False):
     """Replay S2 error calibration into visits 3 and 4. No target outcomes in fit."""
     prior_rows, early = cohorts(raw)
     prior = l.common_coefficients(prior_rows)
@@ -583,7 +585,7 @@ def cost_transfer(raw):
                 f = fit(x, development[model][1])
                 past = first[model][1]
                 pre, _ = estimate(z, past[:, 0], f)
-                scale = recalibration(pre, past, decide(pre))
+                scale = recalibration(pre, past, decide(pre), all_actions=all_actions)
                 _, g = evaluated[model]
                 future, _ = estimate(w, g[:, 0], f)
                 base = decide(future)
@@ -614,6 +616,7 @@ def main():
     ap.add_argument("archive", type=Path, nargs="?")
     option = ap.add_mutually_exclusive_group()
     option.add_argument("--cue-study", action="store_true", help="synthetic cue reliability test")
+    option.add_argument("--all-actions", action="store_true", help="calibrate both potential actions offline")
     option.add_argument("--recalibrate", action="store_true", help="previous-visit cost calibration")
     option.add_argument("--exchange", action="store_true", help="swap entire read schedules")
     option.add_argument("--next-visit", action="store_true", help="test strength and timing at visit 3")
@@ -623,8 +626,13 @@ def main():
     else:
         if args.archive is None:
             ap.error("an archive is required for the human studies")
-        run = cost_transfer if args.recalibrate else schedule_test if args.exchange else second if args.next_visit else study
-        result = run(args.archive.read_bytes())
+        raw = args.archive.read_bytes()
+        if args.recalibrate or args.all_actions:
+            result = cost_transfer(raw, all_actions=args.all_actions)
+        elif args.exchange:
+            result = schedule_test(raw)
+        else:
+            result = second(raw) if args.next_visit else study(raw)
     print(json.dumps(result, allow_nan=False, sort_keys=True))
 
 

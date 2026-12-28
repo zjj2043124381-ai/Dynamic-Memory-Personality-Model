@@ -239,3 +239,14 @@ class AccessCosts(unittest.TestCase):
         np.testing.assert_array_equal(v.decide(p), v.decide(p*factor))
         with self.assertRaises(ValueError):
             v.recalibration(p[:1], np.zeros((1, 6)), np.ones((1, 6), bool))
+
+    def test_offline_calibration_does_not_depend_on_old_policy_selection(self):
+        g = np.tile([.005, .002, .002, .002], (3, 1))
+        p = np.full((3, 3, 2, 2), .001)
+        a = np.ones((3, 4), bool)
+        factors = v.recalibration(p, g, a, all_actions=True)
+        a[:, 1:] = False
+        np.testing.assert_array_equal(factors, v.recalibration(p, g, a, all_actions=True))
+        self.assertAlmostEqual(factors[1, 0, 0], (.025+6*.00075)/.031)
+        self.assertAlmostEqual(factors[1, 1, 0], 1.)
+        self.assertAlmostEqual(factors[1, 1, 1], .025/.031)
