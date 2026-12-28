@@ -297,7 +297,7 @@ def next_visit(raw):
         return {"ny": arms[0], "lisbon": arms[1]+arms[2], "slow": read(slow, (), 20, N)}
 
 
-def dose_frame(priors, pairs, models=MODELS):
+def dose_frame(priors, pairs, models=MODELS, *, pool=None):
     """Calculate paid archive effects at two strengths under equal information."""
     frames = {k: [] for k in models}
     past = []
@@ -305,15 +305,19 @@ def dose_frame(priors, pairs, models=MODELS):
         past.append(signals(old, current)[1::2])
         h, x = l.designs(old, models), l.designs(current, models)
         y = current[:, 0]
+        forecasts = {}
         for k in models:
             center = priors[k]
             full = ts.r.ridge(h[k], old[:, 0], center, 10.)
-            p = ts.forecast(x[k], y, np.stack([center, (center+full)/2, full]))
+            forecasts[k] = ts.forecast(x[k], y, np.stack([center, (center+full)/2, full]))
+        if pool is not None:
+            forecasts.update(pool(np.stack(list(forecasts.values())), y))
+        for k, p in forecasts.items():
             baseline = ts.score(p[0], y).reshape(-1, STEP).mean(1)
             z = np.concatenate([b.protected(np.vstack([p[:, j:j+N], p[0, j:j+N]]),
                                              y[j:j+N])[1][:, :3]
                                 for j in range(0, len(y), N)])
-            frames[k].append((baseline, z.reshape(-1, 2, 3).mean(1)))
+            frames.setdefault(k, []).append((baseline, z.reshape(-1, 2, 3).mean(1)))
     return np.stack(past), {k: tuple(np.stack(r) for r in zip(*v)) for k, v in frames.items()}
 
 

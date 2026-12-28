@@ -7,7 +7,7 @@ except ImportError:
     np = None
 
 if np is not None:
-    from dmpm import incremental as v
+    from dmpm import ensemble as e, incremental as v
 
 
 @unittest.skipIf(np is None, "requires NumPy and SciPy")
@@ -178,3 +178,44 @@ class AccessCosts(unittest.TestCase):
             v.add_cue((np.ones((2, 5, 4)), {}), np.ones((2, 1)), np.ones((2, 5)), .2)
         with self.assertRaises(ValueError):
             v.exchange(np.zeros((3, 3, 3)), np.zeros((3, 3), int), np.zeros(3))
+
+    def test_blend_is_prefix_only_and_uses_no_private_forecast_scores(self):
+        p = self.rng.uniform(.01, .99, size=(6, 3, 150))
+        y = self.old[:, 0].copy()
+        combo = e.blend(p, y)
+        np.testing.assert_allclose(combo["adaptive"][:, 0], combo["equal"][:, 0])
+        y[100:] *= -1
+        changed = e.blend(p, y)
+        np.testing.assert_array_equal(combo["adaptive"][:, :101], changed["adaptive"][:, :101])
+        p[:, 1:] = 1.-p[:, 1:]
+        np.testing.assert_array_equal(e.blend(p, y)["adaptive"][0], changed["adaptive"][0])
+        np.testing.assert_allclose(e.blend(p[::-1], y)["adaptive"], e.blend(p, y)["adaptive"])
+
+    def test_predictive_weights_by_hand(self):
+        p = np.broadcast_to(np.array([.1, .9])[:, None, None], (2, 3, 2))
+        q = e.blend(p, np.ones(2))
+        np.testing.assert_allclose(q["adaptive"][:, 1], .1*.25+.9*.75)
+        np.testing.assert_allclose(q["equal"], .5)
+
+    def test_three_votes_and_strict_margin(self):
+        v1 = np.zeros((4, 1, 4, 2, 2))
+        v1[:2, 0, 0, :, 1] = .1
+        v1[:3, 0, 1, :, 1] = .00025
+        v1[:3, 0, 2, :, 1] = .00026
+        v1[..., 3, 1, 0] = .1
+        a = e.confirmation(v1, 1, np.zeros(5, int))
+        np.testing.assert_array_equal(a, [[1, 0, 0, 2, 1]])
+        v1[:, :, 3] = 0.
+        np.testing.assert_array_equal(e.confirmation(v1, 1, np.zeros(5, int))[:, :4], a[:, :4])
+
+    def test_paid_probe_not_a_vector_of_free_strengths(self):
+        with self.assertRaises(ValueError):
+            e.policy(np.zeros((8, 2, 4)), np.zeros((8, 3, 3)), np.zeros((3, 2, 4)), 1, np.zeros((3, 3)))
+
+    def test_single_model_blend_does_not_manufacture_gain(self):
+        p = {"linked": np.zeros(13)}
+        samples = [(self.old, self.stream)]
+        _, outcomes = v.dose_frame(p, samples, ("linked",), pool=e.blend)
+        for k in ("equal", "adaptive"):
+            for a, c in zip(outcomes["linked"], outcomes[k]):
+                np.testing.assert_allclose(a, c)
