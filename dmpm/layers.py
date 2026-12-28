@@ -119,15 +119,20 @@ def forecasts(x, y, priors):
     fitted at the boundary, centered on the common prior only. The mixture
     is a deliberate reweighting of observed trials, not independent evidence.
     """
-    if len(x) != N or priors.shape != (4, x.shape[-1]):
-        raise ValueError("four priors and a full target required")
-    base = ts.forecast(x, y, priors)
+    if (len(x) != N or priors.ndim not in (2, 3) or
+            priors.shape[-2:] != (4, x.shape[-1])):
+        raise ValueError("four priors per owner and a full target required")
+    profiles = priors.reshape(-1, x.shape[-1])
+    if not np.all(profiles[::4] == profiles[0]):
+        raise ValueError("all owners must share the common prior")
+    base = ts.forecast(x, y, profiles)
     mix = base.copy()
     for t in range(W, N, W):
-        beta = ts.r.ridge(x[t-W:t], y[t-W:t], priors[0], 5.)
+        beta = ts.r.ridge(x[t-W:t], y[t-W:t], profiles[0], 5.)
         recent = expit(x[t:t+W] @ beta)
         mix[:, t:t+W] = .5*(base[:, t:t+W]+recent)
-    return np.vstack((base, mix))
+    shape = (*priors.shape[:-1], N)
+    return np.concatenate((base.reshape(shape), mix.reshape(shape)), axis=-2)
 
 
 def panel(priors, old, future, models=MODELS):
@@ -349,12 +354,77 @@ def transfer(raw, *, stress=False):
     return result
 
 
+def owner_test(sample, groups, prior, train_info, train_gain, cal, method):
+    """Offline identity control. The owner's archive summary moves with the prior."""
+    n = len(groups)
+    if (sample.shape != (n, 2, N, 3) or method not in ("net", "confirmed") or
+            any((groups == k).sum() < 2 for k in np.unique(groups))):
+        raise ValueError("need non-singleton strata and aligned pairs")
+    priors = np.stack([b.profiles(prior, b.designs(a)["linked"], a[:, 0])
+                       for a in sample[:, 0]])
+    fit = b.estimate(train_info, train_gain, cal, fee=FEE)
+    matrices = {k: np.full((n, n), np.nan) for k in ("policy", "H", "E", "HE")}
+    fixed_r = []
+    for i, (_, rows) in enumerate(sample):
+        donors = np.flatnonzero(groups == groups[i])
+        x = np.stack([b.information(sample[j, 0], rows) for j in donors])
+        y = rows[:, 0]
+        p = forecasts(b.designs(rows)["linked"], y, priors[donors])
+        g = np.stack([b.protected(row, y)[1] for row in p])
+        # R alone does not use a donor. Swapping donors cannot change these scores.
+        np.testing.assert_allclose(g[..., 4], np.repeat(g[:1, :, 4], len(donors), 0),
+                                   rtol=0., atol=1.e-10)
+        if method == "net":
+            arm, fee = policies(x, fit)[1]["net"]
+        else:
+            v = paired_values(train_info, train_gain, cal, x)
+            arm, fee = responsive(x, v)["confirmed"]
+        gain = gains(g, arm, fee).mean(1)
+        own = np.flatnonzero(donors == i).item()
+        fixed_r.append(gain[own]-gains(g, arm & 3, fee)[own].mean())
+        matrices["policy"][i, donors] = -gain
+        for mask, name in enumerate(("H", "E", "HE"), 1):
+            matrices[name][i, donors] = FEE[mask]-g[:, :, mask].mean(1)
+    out = {}
+    for k, m in matrices.items():
+        stat = ts.pairing(m, groups)
+        own = float(-m.diagonal().mean())
+        out[k] = dict(own=own, other=own-stat["mean"], advantage=stat["mean"],
+                      positive=stat["improved"], p=stat["p"], p12=min(1., 12*stat["p"]))
+    return dict(n=n, pairs=int(np.isfinite(matrices["policy"]).sum()),
+                fixed_R=float(np.mean(fixed_r)), comparison=out)
+
+
+def identity(raw):
+    """No pooling of the two site directions. No identity appears in the output."""
+    ny, dev, fixed, paced = early(raw, ny_pair=True)
+    cal = np.arange(len(dev)) % 4 == 3
+    out = {}
+    for source, targets in (
+            (ny, [("primary", fixed, np.repeat([0, 1], [17, 23]), "net"),
+                  ("slower", paced, np.zeros(20), "net")]),
+            (fixed, [("transfer", ny, np.zeros(27), "confirmed")])):
+        prior = common_coefficients(source[:, 0])
+        x, y = panel(prior, dev[:, 0], dev[:, 1], ("linked",))
+        for name, sample, groups, method in targets:
+            out[name] = owner_test(sample, groups, prior["linked"], x,
+                                   y["linked"][1], cal, method)
+    return out
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("archive", type=Path)
     p.add_argument("--stress", action="store_true")
-    p.add_argument("--transfer", action="store_true", help="run the separate New York experiment")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--identity", action="store_true", help="all within-group archive pairings")
+    mode.add_argument("--transfer", action="store_true", help="run the separate New York experiment")
     args = p.parse_args()
+    if args.identity:
+        if args.stress:
+            p.error("identity only uses the human cohorts")
+        print(json.dumps(identity(args.archive.read_bytes()), sort_keys=True, allow_nan=False))
+        return
     experiment = transfer if args.transfer else study
     print(json.dumps(experiment(args.archive.read_bytes(), stress=args.stress),
                      sort_keys=True, allow_nan=False))

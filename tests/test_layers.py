@@ -138,3 +138,23 @@ class LayerTests(unittest.TestCase):
         result = l.switches(p, a, fee)
         self.assertAlmostEqual(result["matched_R"], .01/6)
         self.assertAlmostEqual(result["full"], result["net"]-.001/6)
+
+    def test_stacked_owner_scores_match_separate_replays(self):
+        x = l.designs(self.rows)["linked"]
+        y = self.rows[:, 0]
+        owners = np.stack([l.b.profiles(np.zeros(13), x, z) for z in (y, -y)])
+        together = l.forecasts(x, y, owners)
+        self.assertEqual(together.shape, (2, 8, 150))
+        for i in range(2):
+            np.testing.assert_allclose(together[i], l.forecasts(x, y, owners[i]),
+                                       rtol=0., atol=1e-9)
+        np.testing.assert_allclose(together[0, [0, 4]], together[1, [0, 4]], atol=1e-10)
+        self.assertGreater(np.abs(together[0, 3]-together[1, 3]).max(), .01)
+        owners[1, 0, 0] += .1
+        with self.assertRaises(ValueError):
+            l.forecasts(x, y, owners)
+
+    def test_wrong_owner_requires_exchangeable_strata_with_alternatives(self):
+        with self.assertRaises(ValueError):
+            l.owner_test(np.zeros((2, 2, 150, 3)), np.array([0, 1]),
+                         None, None, None, None, "net")
