@@ -117,3 +117,20 @@ class BlockValue(unittest.TestCase):
             file.writestr("a/data/other", "other")
         with self.assertRaisesRegex(ValueError, "pinned"):
             b.slow(z.getvalue())
+
+    def test_only_withhold_the_conflicting_component(self):
+        pred = np.tile([0., .04, .03, .055], (5, 1))
+        flags = np.array([0, 1, 2, 3, 0])
+        np.testing.assert_array_equal(b.suspend(pred, flags), [3, 2, 1, 0, 3])
+        np.testing.assert_array_equal(b.suspend(pred, flags, whole=True), [3, 0, 0, 0, 3])
+        with self.assertRaises(ValueError):
+            b.suspend(pred, flags+1)
+
+    def test_pause_can_expire_without_deletion(self):
+        old = np.ones((1, 150, 3))
+        new = old.copy()
+        new[0, 50:75, 1] = -1.
+        np.testing.assert_array_equal(b.conflict(old, new), [[0, 0, 0, 2, 2, 0]])
+        new[0, 50:75, 0] = -1.
+        np.testing.assert_array_equal(b.conflict(old, new), [[0, 0, 0, 1, 1, 0]])
+        np.testing.assert_array_equal(old, 1.)

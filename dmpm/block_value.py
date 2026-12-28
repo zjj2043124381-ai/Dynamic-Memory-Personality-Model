@@ -282,7 +282,60 @@ def stress(priors, fitted):
     return out
 
 
-def study(raw, *, probe=False):
+def conflict(old, now):
+    """Diagnostic conflict flags. Two past blocks only. No reference to causes."""
+    result = np.zeros((len(old), B), dtype=int)
+    level = 3.*np.sqrt(1./STEPS+1./(2*BLOCK))
+    for i, (a, b) in enumerate(zip(old, now)):
+        ref = moments(a)
+        for j in range(2, B):
+            delta = np.abs(moments(b[(j-2)*BLOCK:j*BLOCK])-ref)
+            result[i, j] = int(max(delta[:2]) > level)+2*int(delta[3] > level)
+    return result
+
+
+def suspend(pred, flags, *, whole=False):
+    """Disallow only conflicting components, then re-price the remaining arms."""
+    if flags.shape != pred.shape[:-1] or not np.isin(flags, range(4)).all():
+        raise ValueError("invalid conflict bits")
+    blocked = np.where(flags > 0, 3, 0) if whole else flags
+    feasible = (blocked[..., None] & np.arange(4)) == 0
+    return np.where(feasible, pred-FEE, -np.inf).argmax(-1)
+
+
+def challenge(priors, fitted):
+    """Additional paired test. Seed and cases differ from the initial probe."""
+    old, streams = synthetic(64, 282816)
+    records = {}
+    for name, stream in streams.items():
+        x, labels = panel(priors, old, stream, ("linked",))
+        g = labels["linked"][1]
+        p = predict(x, fitted, "n128")
+        flags = conflict(old, stream)
+        actions = {"plain": route(p), "specific": suspend(p, flags),
+                   "whole": suspend(p, flags, whole=True)}
+        if name == "same":
+            prefix = actions["specific"][:, :3].copy()
+        if not np.array_equal(prefix, actions["specific"][:, :3]):
+            raise ArithmeticError("lookahead")
+        stats = {}
+        for method, a in actions.items():
+            y, d = report(g, a, METER)
+            stats[method] = (y, d)
+        y, d = stats["specific"]
+        records[name] = dict(net={k: v[1]["net"] for k, v in stats.items()},
+                             tail={k: v[1]["tail"] for k, v in stats.items()},
+                             vs_plain=contrast(y-stats["plain"][0], 8),
+                             vs_whole=contrast(y-stats["whole"][0], 8),
+                             flags=np.bincount(flags.ravel(), minlength=4).tolist(),
+                             full_stop=d["counts"][0],
+                             returns=int(((actions["specific"][:, 1:] != 0) &
+                                         (actions["specific"][:, :-1] == 0)).sum()),
+                             changed=int((actions["specific"] != actions["plain"]).sum()))
+    return records
+
+
+def study(raw, *, probe=False, check=False):
     train, old, current, calibration = development(raw)
     priors = prior_models(train)
     x, dev = panel(priors, old, current)
@@ -292,6 +345,8 @@ def study(raw, *, probe=False):
     out = dict(fit=int((~calibration).sum()), calibration=int(calibration.sum()),
                held=len(z), trials=len(z)*STEPS, decisions=len(z)*B,
                human=compare(z, labels, fits))
+    if check:
+        out["challenge"] = challenge(priors, fits["linked"])
     if probe:
         out["synthetic"] = stress(priors, fits["linked"])
     return out
@@ -301,8 +356,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("archive")
     p.add_argument("--stress", action="store_true", help="paired artificial changes, separate from human scores")
+    p.add_argument("--challenge", action="store_true", help="compare selective and wholesale suspension")
     args = p.parse_args()
-    print(json.dumps(study(Path(args.archive).read_bytes(), probe=args.stress),
+    print(json.dumps(study(Path(args.archive).read_bytes(), probe=args.stress, check=args.challenge),
                      sort_keys=True, allow_nan=False))
 
 
