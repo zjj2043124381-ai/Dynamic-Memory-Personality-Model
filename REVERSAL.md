@@ -349,6 +349,37 @@ python -B -m dmpm.external_reversal RL_retest_OSF_v3.zip responses.csv outcomes.
 
 </details>
 
+<a id="quarantine"></a>
+
+## 旧信息什么时候应该恢复？主动查证组的独立计分方案
+
+这是对 [Marković、Reiter 和 Kiebel（2022）](https://doi.org/10.3389/fnbeh.2022.962494) 的新分析。先前的双选实验没有查证动作。本节使用[作者分析仓库](https://github.com/dimarkov/pybefit/tree/813aeb5ad2c7bbed90ecd7d947bce9fe981c9702/examples/temporal_rev_learn/behavioral_data/main)中另外 50 人的三选任务。初始较规则 27 人，不规则 23 人。计分前已检查字段、取值范围、人数和分组。两组的反转时序有重合，先导组的结果已经公开。本检验留出的是另一组参与者与行动类型，不能声称题序全新。程序不使用先导组成绩、反馈序列、参与者参数或未来题号。
+
+### 固定输入和评估时点
+
+* 群体参数仅从前述 Waltmann 等的第一访开发组 24 人拟合。每位新参与者仅用自己的前 80 个时槽校准。第 81–800 个时槽作描述，第 801–1000 个时槽为主检验。选择前预测，反馈后更新。只从选择、查证、实际反馈和缺答生成历史，条件标签只在计分后分组。
+* 查证会告知当前哪张牌获奖概率较高，不产生牌面奖惩。依据[原转换程序](https://github.com/dimarkov/pybefit/blob/813aeb5ad2c7bbed90ecd7d947bce9fe981c9702/examples/temporal_rev_learn/behavioral_data/main/format_behavioral_data.py)与[观测编码](https://github.com/dimarkov/pybefit/blob/813aeb5ad2c7bbed90ecd7d947bce9fe981c9702/src/pybefit/agents/jax/hsmm_ai.py)，动作 2 的结果 2、3 分别给下轮 −1、+1 的方向提示，随后每步减半，遇新提示重置。缺答和查证都使记忆计时前进，二者均不能用作新的牌面奖惩。缺答不计分，查证必须计分。
+* 查证概率为 q。选择第二张牌的条件概率为 p。三种预测概率依次为查证 q、第一张牌 (1−q)(1−p)、第二张牌 (1−q)p。按人平均联合负对数似然，再对人等权。另报查证损失、仅有牌面选择时的条件损失，三者分母不同。
+* 查证模型从常数开始，依次增加上一轮查证、上一轮损失、现有提示强度，再加最近四槽的方向一致程度、最近两次有效反馈的证据是否相反、最近四槽与之前十二槽是否相反。方向证据取所选牌符号乘奖惩符号。共同的初始查证概率为 0.1，只在个人前缀校准。联合比较一律使用同一个完整查证模型。
+
+### 冲突隔离、恢复与学习
+
+[情境与消退的潜在原因理论](https://pubmed.ncbi.nlm.nih.gov/20063968/)为“旧规律可能暂时失效”提供竞争解释。以下规则是本项目提出的可证伪实现，没有拟合该理论的隐状态。
+
+1. 固定窗口 32，沿用原 A–D 的 2 倍证据和 0.75 倍上次选牌方向，统一增加 2 倍方向提示。A 保存全部，B 仅禁止短读，C 仅阻止冲突转存，D 同时禁止。中间对照 neutral 将被隔离项的带符号贡献置零，仍保留它在分母中的质量。因此 A 到 neutral 单独测方向，neutral 到 C 再改变分母。这是规定顺序的分解。
+2. return 以 C 为基础。发生冲突的记录单独按选项和奖惩方向累计。转存之后，同一张牌至少再收到两次有效反馈且最近两次都支持该记录时，允许其参与读取。任何一次相反反馈都会再次屏蔽它。恢复不会增加库存。其他选项、缺答、查证和转存当次都不能充当确认。连续两次同向不保证统计独立。
+3. 校准模型使用六个时间尺度与一致的个人校准。full、cut_store、recover 分别对应 A、C、return。equal 给三者等权。adaptive 按前一步预测损失调整权重，旧对数权重乘 0.97，每次有效选牌再扣掉该策略损失的 0.5 倍，下一次预测前归一化。它学习如何分配读取权重，不会销毁底层记录。pool 对 Q、滑窗、双向 Q 和共享滑窗做相同调权。另测原三机制 linked 和去长期回读 noL。
+4. [程序](dmpm/quarantine.py)预先列出 23 个联合比较和 3 个查证比较，全部纳入同一个 Bonferroni 双侧 95% 区间族。主段每人一个配对差，正值有利于右列。只有对四种单独强基线的下界均高于零，才称同时胜出。学习门还要与等权和对手组合分别比较。恢复的证据分别看 C 与 return、cut_store 与 recover，禁止只报告有利的版本。保留各方向和失败结果，不在本样本上重新定阈值。
+
+### 复现
+
+使用[原开发组压缩包](https://osf.io/download/z8tu4/)及本次 main 目录下的 [responses.csv](https://raw.githubusercontent.com/dimarkov/pybefit/813aeb5ad2c7bbed90ecd7d947bce9fe981c9702/examples/temporal_rev_learn/behavioral_data/main/responses.csv) 和 [outcomes.csv](https://raw.githubusercontent.com/dimarkov/pybefit/813aeb5ad2c7bbed90ecd7d947bce9fe981c9702/examples/temporal_rev_learn/behavioral_data/main/outcomes.csv)。保留原字节，双选先导组的同名文件会被拒绝。程序仅输出汇总。[单元测试](tests/test_quarantine.py)不读取真人文件。
+
+```bash
+python -B -m unittest discover -s tests -p test_quarantine.py
+python -B -m dmpm.quarantine RL_retest_OSF_v3.zip main/responses.csv main/outcomes.csv
+```
+
 <a id="interpretation"></a>
 
 ## 从理解一条消息到改写旧记忆
