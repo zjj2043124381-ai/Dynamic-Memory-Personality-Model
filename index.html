@@ -402,6 +402,10 @@ html { scroll-padding-top:12px }
 #rtHomeSteps h3 span{color:var(--warm);font-size:.88rem;margin-right:10px;font-weight:600}
 .hmRow{display:grid;grid-template-columns:minmax(150px,1fr) 2.45fr minmax(110px,.85fr);gap:20px;align-items:baseline;padding:20px 0;border-top:1px solid var(--line)}
 .hmRow a{justify-self:end}
+#rtHistoryFee label{display:block;margin-top:14px;font-size:.93rem}
+#rtUseFee{display:block;width:100%;margin:10px 0;accent-color:#14644d;cursor:pointer}
+.rtFeeValues{display:flex;gap:6px 20px;flex-wrap:wrap}
+#rtHistoryFee strong{font-variant-numeric:tabular-nums;white-space:nowrap}
 #routeView .hmLimit{color:var(--ink);padding:14px 18px;border-left:3px solid var(--cool);background:var(--tint);margin:8px 0 22px;max-width:none}
 @media(max-width:840px){
  .hmLead{grid-template-columns:1fr;gap:24px;padding-top:12px}
@@ -1781,6 +1785,20 @@ function repeatSource(n, reverse, recovery) {
     </div>
     <div class="hmEvidence">
       <h2 data-home="findings"></h2>
+      <div class="hmRow" id="rtHistoryFee">
+        <h3 data-fee="0"></h3>
+        <div>
+          <p data-fee="1"></p>
+          <label for="rtUseFee"><span data-fee="2"></span> <strong id="rtUnitFee"></strong></label>
+          <input type="range" min="0" max="0.006" step="0.0001" value="0.001" id="rtUseFee">
+          <div class="rtFeeValues" aria-live="polite" aria-atomic="true">
+            <span><span data-fee="3"></span> <strong id="rtAllGain"></strong></span>
+            <span><span data-fee="4"></span> <strong id="rtScreenGain"></strong></span>
+          </div>
+          <p class="rtSmall" data-fee="5"></p>
+        </div>
+        <a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/REVERSAL.md#lisbon-transfer"><span data-fee="6"></span> →</a>
+      </div>
       <div class="hmRow"><h3 data-keep="17"></h3><p data-keep="18"></p><a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/REVERSAL.md#switch-results"><span data-keep="19"></span> →</a></div>
       <div class="hmRow"><h3 data-keep="14"></h3><p data-keep="15"></p><a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/REVERSAL.md#active-results"><span data-keep="16"></span> →</a></div>
       <div class="hmRow"><h3 data-loop="20"></h3><p data-loop="21"></p><a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/REVERSAL.md#external-results"><span data-loop="22"></span> →</a></div>
@@ -2419,6 +2437,7 @@ function repeatSource(n, reverse, recovery) {
         "暂时想不起来和永久丢失，可能在今天给出相同答案。换个时间再提示，比较两者能否恢复。"
       ]
     ],
+    "profile": ["上一轮没帮上忙，这轮还用吗？", "42 人中，按上轮成绩停用了 6 份档案，其中 5 份这轮本可获益。保持这 36 份选择不变，只改本轮费用。", "每次启用成本（nat）", "全部启用", "上轮筛选", "每次选择的平均净收益。统一预测为 0。筛选另收 0.0001。此处用已观察的结果试算。", "查看三站检验"],
     "findings": "目前的证据",
     "open": "打开实验",
     "human": "真人选择 · 20 人",
@@ -2470,6 +2489,7 @@ function repeatSource(n, reverse, recovery) {
         "一時想不起來與永久遺失，今天可能給出相同答案。隔一段時間再提供提示，觀察兩者能否恢復。"
       ]
     ],
+    "profile": ["上一輪沒幫上忙，這輪還用嗎？", "42 人中，依上輪成績停用了 6 份檔案，其中 5 份這輪本可獲益。保留這 36 份選擇，只改本輪費用。", "每次啟用成本（nat）", "全部啟用", "上輪篩選", "每次選擇的平均淨收益。統一預測為 0。篩選另收 0.0001。此處用已觀察的結果試算。", "查看三次檢驗"],
     "findings": "目前的證據",
     "open": "開啟實驗",
     "human": "真人選擇 · 20 人",
@@ -2521,6 +2541,7 @@ function repeatSource(n, reverse, recovery) {
         "An inaccessible memory and a deleted one may lead to the same answer today. A later reminder can reveal a difference."
       ]
     ],
+    "profile": ["Should a poor result rule out using a profile again?", "Of 42 profiles, six were set aside based on past performance. Five would have helped next time. Keep the 36 chosen profiles fixed and change the fee.", "Cost per use (nat)", "Use all 42", "Use 36", "Mean net gain per choice, relative to zero for the common model. Screening costs an extra 0.0001. These estimates reuse the observed results.", "See the three tests"],
     "findings": "Evidence so far",
     "open": "Explore the experiment",
     "human": "Human choices · 20 participants",
@@ -2572,6 +2593,7 @@ function repeatSource(n, reverse, recovery) {
         "今は思い出せない記憶も、消えた記憶も、同じ答えを生むことがあります。後で再び手がかりを示して違いを調べます。"
       ]
     ],
+    "profile": ["前回役に立たなかった履歴を、また使う？", "42人のうち前回の成績で6人の履歴を外した。そのうち5人は今回使えば改善していた。選んだ36人は固定して費用だけを変える。", "1回の利用費用（nat）", "全42人", "選んだ36人", "共通の予測を0とした選択ごとの平均純利得。選別費用は別途0.0001。観測済みの結果に基づく試算。", "3つの検証を見る"],
     "findings": "これまでの結果",
     "open": "実験を見る",
     "human": "人の選択 · 20人",
@@ -2623,6 +2645,7 @@ function repeatSource(n, reverse, recovery) {
         "Un recuerdo inaccesible y uno borrado pueden producir la misma respuesta hoy. Una pista posterior permite comprobar si hay una diferencia."
       ]
     ],
+    "profile": ["¿Conviene volver a usar un perfil que falló?", "De 42 perfiles se descartaron seis por su rendimiento anterior. Cinco habrían ayudado en la siguiente sesión. Mantén los 36 elegidos y cambia el coste.", "Coste por uso (nat)", "Los 42 perfiles", "Los 36 elegidos", "Ganancia neta media por decisión. El modelo común vale 0. Seleccionar cuesta 0,0001 más. El cálculo reutiliza los resultados observados.", "Ver las tres pruebas"],
     "findings": "Qué muestran los datos",
     "open": "Explorar el experimento",
     "human": "Decisiones humanas · 20 personas",
@@ -3054,7 +3077,24 @@ function repeatSource(n, reverse, recovery) {
   by("CueForm").addEventListener("submit",e=>e.preventDefault())
   by("KeepForm").addEventListener("change",renderKeep)
   by("KeepForm").addEventListener("submit",e=>e.preventDefault())
+  // The selected 36 profiles are fixed. Only the fourth-session use fee changes.
+  // Source: dmpm.twostep --screen, linked. Net rates at c = .001 include screening.
+  function personalGains(fee){
+    return [0.003969428833162378+(.001-fee), 0.0035312271860119425+(36/42)*(.001-fee)]
+  }
+  function renderHistoryFee(){
+    const words=overview[current].profile
+    for(const el of by("HistoryFee").querySelectorAll("[data-fee]"))el.textContent=words[el.dataset.fee]
+    const fee=Number(by("UseFee").value)
+    const [all,screened]=personalGains(fee)
+    const number=(x,d)=>x.toLocaleString(current,{minimumFractionDigits:d,maximumFractionDigits:d})
+    by("UnitFee").textContent=number(fee,4)
+    by("AllGain").textContent=number(all,6)
+    by("ScreenGain").textContent=number(screened,6)
+  }
+  by("UseFee").addEventListener("input",renderHistoryFee)
   function showOverview(){
+    renderHistoryFee()
     renderLoop()
     renderKeep()
     const w=overview[current]

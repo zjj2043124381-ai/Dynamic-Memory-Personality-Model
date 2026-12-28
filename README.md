@@ -8,6 +8,8 @@
 
 <a id="quick-zh-hans"></a>
 
+**[何时值得调用个人记忆](REVERSAL.md#screen-results)**　同一天的两步任务中，限损后里斯本 40 人中有 34 人预测改善，纽约只有 11/27。另 42 人遇到环境规律变化时，按上一轮成绩停用的 6 份档案中，有 5 份这轮其实能带来净收益。
+
 **[跨周个性化](REVERSAL.md#personal-results)**　24 人一周后再次参加任务。沿用个人行为参数并重置牌面证据，前 80 槽有 21 人在扣除假设费用后预测改善，后半程平均额外收益接近零。Q 学习和滑窗也能获益。
 
 [另一组 16 人](REVERSAL.md#transfer-risk-results)中，统一策略每步都能校准时，保守混合扣费后均值略低于零。按剩余风险预算调权的探索方案恢复正均值，仍需独立验证。
@@ -222,6 +224,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 | 检验 | 已复现的结果 | 下一步怎样推翻当前解释 |
 | --- | --- | --- |
+| [个人记忆的使用与费用](REVERSAL.md#external-protection) | 两地及另一个变化任务共 109 人、32,700 次第四轮选择。分期开放风险预算让档案影响更多预测，平均收益没有提高。上轮成绩筛查漏掉 5 人 | 用未参与设计的新样本区分人和环境的变化，计入筛查费、恢复代价及漏开机会损失 |
 | [判读和写回](REVERSAL.md#interpretation) | 800 组合成条件下，判读偏置使即时概率平均绝对变化 3.91 个百分点，写回后的隔离测验只变 0.065 个百分点。缓存遗漏旧权重使 570 格判读出错 | 单独操纵证据方向、来源独立性和旧状态版本，按真实延迟选择衡量写入净收益。检验在关系改变时能否及时停写 |
 | [冲突记录该保留多久](REVERSAL.md#results) | 固定参数下两项删除使损失降低 0.068002，15/16 人改善。让两套模型分别选参后收益为 0.035909，区间跨零。组合 0.280930、校准 Q 0.279071、校准滑窗 0.279035 | 在另一批人上预先锁定冲突延迟转存、同等权重随机阻断与按独立证据恢复。分别检验反转、单次误导和旧规则回返 |
 | [复习间隔与测验时间](PROTOCOL.md#spacing-cross) | 96 人词表实验中，隔一天相对同日的回忆率差从 −14 转为 +10 个百分点。324 种符合舍入的计数组合都保留这个反转 | 交叉改变提取线索和测验时间。课堂重读实验的长测差异未显著，不能把某一间隔当作通用最优值 |
@@ -296,6 +299,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 ## English
 
+**[When to use a personal history](REVERSAL.md#screen-results)** · With a loss cap and a hypothetical fee, predictions improved for 34 of 40 people in Lisbon and 11 of 27 in New York. In a separate group of 42 facing changing transitions, a rule based on the previous session withheld six profiles. Five would have helped in the next session.
+
 **[Using a returning visitor’s history](REVERSAL.md#personal-results)** · Carrying over personal coefficients while resetting card evidence improved early predictions for 21 of 24 returning participants after a hypothetical charge. The average advantage was near zero after calibration on the current visit. Q-learning and sliding windows also benefited early.
 
 [A separate group of 16](REVERSAL.md#transfer-risk-results) faced a stronger benchmark that adapted every trial. The conservative mixture failed to demonstrate a net benefit. A post-hoc loss cap showed a positive mean and needs a new sample.
@@ -345,6 +350,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-zh-hant"></a>
 
 ## 繁體中文
+
+**[何時值得調用個人記憶](REVERSAL.md#screen-results)**　同日的兩步任務中，限制風險並扣除假設費用後，里斯本 40 人有 34 人預測改善，紐約為 27 人中 11 人。另有 42 人遇到環境規律改變，依上一輪成績停用的 6 份檔案中，5 份其實能帶來淨收益。
 
 **[跨週個人化](REVERSAL.md#personal-results)**　一週後沿用個人的行為參數並重設牌面證據。扣除假設費用，24 人中有 21 人的早期預測改善。依本次資料校準後，平均額外收益接近零。Q 學習和滑動視窗也有早期收益。
 
@@ -396,6 +403,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## 日本語
 
+**[個人の履歴を使う条件](REVERSAL.md#screen-results)**　損失に上限を設け、仮の費用を引いても、リスボンで40人中34人、ニューヨークで27人中11人の予測が改善した。遷移規則が変わる別の42人では、前回の成績を理由に外した6人のうち5人は、履歴を使えば改善していた。
+
 **[翌週に引き継ぐ情報](REVERSAL.md#personal-results)**　行動の係数だけを引き継ぎ、カードの証拠は初期化した。仮の費用を差し引いても、序盤の予測は24人中21人で改善した。今回のデータで調整した後の平均的な上積みはほぼゼロだった。Q学習と移動窓でも序盤に改善した。
 
 [別の16人](REVERSAL.md#transfer-risk-results)では、毎回調整する基準に対して保守的な混合の純利益は確認できなかった。損失の残り枠を使う事後分析では平均が正になったが、別の標本での検証が必要だ。
@@ -445,6 +454,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-es"></a>
 
 ## Español
+
+**[Cuándo usar el historial personal](REVERSAL.md#screen-results)** · Con un límite de pérdida y un coste supuesto, las predicciones mejoraron para 34 de 40 personas en Lisboa y 11 de 27 en Nueva York. En otro grupo de 42 personas con transiciones cambiantes se descartaron seis perfiles por su resultado anterior. Cinco habrían aportado un beneficio neto.
 
 **[Qué conservar para la visita siguiente](REVERSAL.md#personal-results)** · Al conservar los coeficientes personales y reiniciar la evidencia sobre las cartas, la predicción inicial mejoró en 21 de 24 participantes tras descontar un coste hipotético. La ventaja media fue casi nula tras la calibración con la visita actual. El aprendizaje Q y la ventana deslizante también mejoraron al principio.
 
