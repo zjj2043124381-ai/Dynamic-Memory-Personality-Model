@@ -14,6 +14,8 @@
 
 **同一件新事，为什么会加深一段旧经历的影响、削弱另一段，同时让其余经历保持原样？** 本项目提出一个可以失败的解释。一个人根据已有记忆判断新事件和旧事的关联。每条旧记忆当前的影响力，既参与这个判断，也决定自己是否被更新。后来的行为读出这些变化。
 
+**为什么永久删除有时更好？** [跨参与者、跨访次的反转学习检验](REVERSAL.md#results)先用 24 人开发，再预测另外 16 人第二次来访的 1,279 次选择。固定参数时，仅禁短期读取使损失从 0.388 升至 0.445。阻止冲突记录转入长期统计则降至 0.332，同时限制两条路径时降至 0.320。新组合胜过普通 Q 学习和滑窗，但按人校准后两种对手都略好，差异尚不确定。
+
 **值得再读四票吗？** 在[估值网络实验](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-zh-Hans)里，先看六票，只让 5% 的题追加复核。每万题中，解除“末两票一致就不查”的限制多答对 5.24 题，增加该类训练样例又多答对 5.22 题。最后与简单票差规则打平。切换复核费用，比较错率、纠错收益和阈值校准。[精确回放与代码](PROTOCOL.md#value-net)
 
 **换到 6,000 次真人选择，判断仍成立吗？** [提前估计长期记忆的读取价值](PROTOCOL.md#retrieval-value)。同样可调用 1,200 次，网络相对随机每次选择少损失 0.000231 nat，相对简单不确定性规则多损失 0.001164。两项区间均跨零。八项比较中只有从 32 步继续训练至 128 步保留正收益。
@@ -204,6 +206,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 | 检验 | 已复现的结果 | 下一步怎样推翻当前解释 |
 | --- | --- | --- |
+| [冲突记录该保留多久](REVERSAL.md#results) | 固定参数下两项删除使损失降低 0.068002，15/16 人改善。让两套模型分别选参后收益为 0.035909，区间跨零。组合 0.280930、校准 Q 0.279071、校准滑窗 0.279035 | 在另一批人上预先锁定冲突延迟转存、同等权重随机阻断与按独立证据恢复。分别检验反转、单次误导和旧规则回返 |
 | [复习间隔与测验时间](PROTOCOL.md#spacing-cross) | 96 人词表实验中，隔一天相对同日的回忆率差从 −14 转为 +10 个百分点。324 种符合舍入的计数组合都保留这个反转 | 交叉改变提取线索和测验时间。课堂重读实验的长测差异未显著，不能把某一间隔当作通用最优值 |
 | [何时继续查证](PROTOCOL.md#option-check) | 两个条件独立的合成信号下，每次核查费用为 3/64 时，固定查两次净值 −3/128，首次为正才续查净值 +3/512 | 将第二条改为转述，测试估值器是否仍错误追加，并与改查独立来源比较 |
 | [行为时序中的读取价值](PROTOCOL.md#retrieval-value) | 20 人 6,000 次选择，等额网络未稳定胜过三项对照，选中处明显高估收益 | 开发期嵌套整人分折、缩减高估、计入长期状态维护费，保留未见样本 |
@@ -245,7 +248,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **反馈实验的外推边界。** [配对敏感性检验](PROTOCOL.md#coupling)固定 48 份合成脚本，只改变两路行动的随机配对方式。纠错后预计有 34.32 至 46.40 对仍会分开。两路都没有错误事件、但各自随机行动时，也有 42.85 对。下一步让同一开局对应两种未揭示的后续情境，并对照同样随机条件下从未发生错误的两条路径。
 
-**当前交接，2026-12-27。** 三机制的完整消融、C4 迁移、联合调权和 ORCA 复核回放已接入。程序和独立逐条算法已核对所选参数下的预测。独立重做开发选档、在新反转任务上复现和受限通信下的验证仍待完成。合成实验中保留全部历史、按时间衰减和按情境查找各有获胜条件。真人选择预测中，变号衰减相对同质量对照未显示稳定改善。下一项主检验是“过去对来源的判断，能否预报一个人接下来选择哪条证据，并改变阅读后的信念”。按下列顺序接续。
+**前期进度，2026-12-27。** 三机制的完整消融、C4 迁移、联合调权和 ORCA 复核回放已接入。程序和独立逐条算法已核对所选参数下的预测。新的[反转学习验证](REVERSAL.md#results)已单独报告。早期实验的独立开发选档复核与受限通信验证仍待完成。合成实验中保留全部历史、按时间衰减和按情境查找各有获胜条件。真人选择预测中，变号衰减相对同质量对照未显示稳定改善。下一项主检验是“过去对来源的判断，能否预报一个人接下来选择哪条证据，并改变阅读后的信念”。按下列顺序接续。
 
 1. **先划清能验证的部分。** [真人阅读](PROTOCOL.md#restudy)有选择、时长与简答成绩，[重复判断](PROTOCOL.md#repetition)有真假评分。两份资料的参与者和任务不同，不可以拼成同一个人的连续经历。[合成作者](PROTOCOL.md#writing)只检查信息隔离和评分，不作为本人预测效果的实证。
 2. **锁定下一次预测。** 在揭示新证据前，冻结每人的历史版本、可用来源、阅读成本和两条候选问题。将同源复述或独立复核、是否先询问态度分别随机分配。保留随机指定阅读的对照组。先报选择，再报信念变化与延迟行动。比较[固定旧迹](PROTOCOL.md#fixed-readout)、[提问顺序](PROTOCOL.md#prior-probe)、完整历史重演和动态写回，保留同一时间和来源预算。优先在[未见来源](PROTOCOL.md#source-holdout)及新材料上评分，按初始分配作主分析。主动打开者的结果另列为描述，避免把自选差异解释成阅读效果。
@@ -257,7 +260,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **首页核验。** 五种语言各有研究假设、动态权重示例、数据结果与证据限制。四种屏宽共核对 100 个页面状态和 2,020 个示例参数组合。完整实验目录和详细方案保留中文。
 
-**本轮复核。** 2026-12-28，Python 3.12.15 完整环境通过 722 项测试，含命令行与临时目录测试。Python 3.14.9 标准库模式通过 370 项，另 352 项因可选依赖跳过。本轮新增三项抽审测试，核对原始来源映射、随机序列与收益方向。时序测试分别改变单次选择或反馈，检查之后的请求会不会改变当前路由、同一人的重复记录是否改变人均得分，以及评分是否拒绝错位的试次。多语首页和四个实验面板已在 320、390、768、1280 像素宽度核查，共 100 种语言、页面和宽度组合。估值页在 375、1280 像素宽度下逐项核过五种语言与六种设置的 420 个得分。原五种语言界面均在 390 和 1250 像素宽度验证，两次核查实验的网页与 Python 算法对照 672 行，无策略分歧。真人选择页另在 375 和 1280 像素宽度逐行核对了 870 组显示值（7 种检验，另含两组区间切换，5 种语言，2 种宽度）。合成收益面板读取程序穷举的各格期望，在浏览器内计算费用与净收益。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
+**本轮复核。** 2026-12-28，Python 3.12.15 完整环境通过 738 项测试，含命令行与临时目录测试。Python 3.14.9 标准库模式通过 370 项，另 368 项因可选依赖跳过。反转学习新增 16 项测试，覆盖时序、拆分、短期抑制和转存、删除语义、按人评分及诊断。此前新增三项抽审测试，核对原始来源映射、随机序列与收益方向。时序测试分别改变单次选择或反馈，检查之后的请求会不会改变当前路由、同一人的重复记录是否改变人均得分，以及评分是否拒绝错位的试次。多语首页和四个实验面板已在 320、390、768、1280 像素宽度核查，共 100 种语言、页面和宽度组合。估值页在 375、1280 像素宽度下逐项核过五种语言与六种设置的 420 个得分。原五种语言界面均在 390 和 1250 像素宽度验证，两次核查实验的网页与 Python 算法对照 672 行，无策略分歧。真人选择页另在 375 和 1280 像素宽度逐行核对了 870 组显示值（7 种检验，另含两组区间切换，5 种语言，2 种宽度）。合成收益面板读取程序穷举的各格期望，在浏览器内计算费用与净收益。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
 
 **此前复核。** 2026-12-26 在 Python 3.12.15、NumPy 2.5.4、SciPy 1.18.1、openpyxl 3.1.5 环境通过 631 项测试。Python 3.14.9 用 `python -B -S -m unittest discover -s tests` 通过 327 项，另 304 项因可选依赖跳过。合成反例、公开观测和未能复现的比较分开记录。数据出处、运行命令及未通过的假设见[实验方案](PROTOCOL.md)。
 
@@ -270,6 +273,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 [**Read the overview and try the simulation →**](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-en) · In the simulation, cue A starts at 0.900. With no link to B, seeing B leaves A unchanged. Set the link to 0.20 or 0.95 and A moves to 0.460 or 0.911. The same proposed rule produces all three outcomes.
 
 Different memory structures can make the same predictions. The results do not establish how personality or consciousness arises or show that a person can be reproduced.
+
+[When does deletion help?](REVERSAL.md#results) We developed the models on 24 people and predicted 1,279 choices from 16 different people at their second visit. At fixed settings, keeping conflicting records out of long-term statistics helped. Blocking short-term access alone hurt. The combined model beat basic Q-learning and sliding windows but showed no advantage when both rivals received the same personal calibration.
 
 [When is review worth the cost?](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-en) · At a 5% review rate, lifting a veto on agreement gained 5.24 correct answers per 10,000. Training on the newly eligible cases added 5.22. A simple vote margin matched the final network. [Methods and code](PROTOCOL.md#value-net)
 
@@ -305,6 +310,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 不同的記憶結構可能給出相同預測。目前的證據還不能證明人格或意識由哪種結構產生，也不能據此複製一個人。
 
+[何時刪除才有益？](REVERSAL.md#results) 我們用 24 人開發模型，再預測另外 16 人第二次到訪時的 1,279 次選擇。參數固定時，阻止衝突紀錄轉入長期統計可改善預測，單獨禁止短期讀取反而有害。組合模型勝過基礎 Q 學習與滑動視窗，但對手也採用相同的個人化校準後，優勢消失。
+
 [再讀四票值得嗎？](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-zh-Hant) · 限制 5% 的題目可以複核。解除末兩票相同就不查的限制後，每萬題多答對 5.24 題，加入這類訓練樣本再增加 5.22 題。簡單票差規則與增量網路打平。[方法與程式](PROTOCOL.md#value-net)
 
 [6,000 次真人選擇的時序檢驗](PROTOCOL.md#retrieval-value) · 相同讀取次數下，估值網路未能穩定勝過隨機、線性與簡單不確定性規則。
@@ -339,6 +346,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 異なる記憶構造でも同じ予測ができます。この結果から人格や意識を生む構造は特定できず、個人を再現できるとも言えません。
 
+[削除はどんなときに役立つか](REVERSAL.md#results)　24 人のデータでモデルを開発し、別の 16 人の 2 回目の訪問で得た 1,279 回の選択を予測した。条件を固定すると、矛盾した記録を長期統計に加えない方が予測は改善し、短期の読み出しだけを止めると悪化した。統合モデルは基本的な Q 学習と移動窓を上回ったが、同じ個人別補正を適用した比較モデルに対する優位性は確認できなかった。
+
 [あと4票を読む価値はあるか](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-ja) · 再確認率5%では、最後の2票が一致した問題も対象にすると1万問あたり5.24問、その例を学習に加えるとさらに5.22問改善しました。票差だけの規則も最終モデルと同点です。[方法とコード](PROTOCOL.md#value-net)
 
 [実際の選択6,000件を順に評価](PROTOCOL.md#retrieval-value) · 同じ呼び出し回数で、無作為、線形モデル、不確実性の規則に対する優位は確認できませんでした。
@@ -372,6 +381,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 [**Leer la presentación y probar la simulación →**](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-es) · El peso inicial de A en la simulación es 0,900. Si no hay vínculo con B, ver B deja intacto el peso de A. Con vínculos de 0,20 y 0,95 cambia a 0,460 y 0,911 respectivamente. La misma regla hipotética produce los tres resultados.
 
 Distintas estructuras de memoria pueden producir las mismas predicciones. Estos resultados no explican aún el origen de la personalidad ni de la conciencia, ni demuestran que sea posible reproducir a una persona.
+
+[¿Cuándo ayuda borrar un recuerdo?](REVERSAL.md#results) Desarrollamos los modelos con 24 personas y predijimos 1.279 elecciones de otras 16 en su segunda visita. Con parámetros fijos, excluir los registros contradictorios de las estadísticas a largo plazo mejoró la predicción. Bloquear solo el acceso inmediato la empeoró. El modelo combinado superó al aprendizaje Q básico y a la ventana móvil, pero perdió su ventaja al calibrar también los dos modelos por persona.
 
 [¿Compensa revisar cuatro votos más?](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-es) · Al revisar el 5%, eliminar el veto por coincidencia de los dos últimos votos sumó 5,24 aciertos por 10.000. Incluir esos casos en el entrenamiento añadió 5,22. El margen de votos igualó a la red final. [Método y código](PROTOCOL.md#value-net)
 
