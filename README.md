@@ -16,6 +16,8 @@
 
 **越不相信，反而记得越牢？** [在五语首页改变同一条消息的背景](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-zh-Hans)。一条反对消息让相信程度从 84.5% 降至 70.2%，模拟中的旧权重却从 0.800 升至 0.826。原规则由关联与旧强度决定增减方向。按证据方向修改后，旧权重降至 0.774。[判读、写回、缓存错误与估值网络](REVERSAL.md#interpretation)分别给出稳定和反转时的成败条件。
 
+[旧反馈的方向必须保留吗？](REVERSAL.md#switch-results) 27 人的 6,480 个后段位置中，按条件恢复比按选项滑窗预测得更准。只保留冲突总量也取得了相近的分数。两批数据中，让强化学习和滑窗也能切换策略后，记忆模型都没有显示稳定优势。
+
 [真人主动查证](REVERSAL.md#active-results) 50 人的 9,993 次有效决定中，36 人在按条件恢复时比持续隔离预测得更好。但抹掉旧反馈的正负方向也取得了相近成绩。 [现在用不上，值得先留着吗？](REVERSAL.md#reserve)
 
 [选择预测与长期记忆](REVERSAL.md#external-results) 在另一项研究的 24 人、4,800 次选择中，只挡住短期读取，24 人的预测全变差。只阻止冲突记录转入长期，21 人改善。三机制平均损失低于滑窗、高于 Q 学习，两项差异都不确定。
@@ -257,7 +259,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **反馈实验的外推边界。** [配对敏感性检验](PROTOCOL.md#coupling)固定 48 份合成脚本，只改变两路行动的随机配对方式。纠错后预计有 34.32 至 46.40 对仍会分开。两路都没有错误事件、但各自随机行动时，也有 42.85 对。下一步让同一开局对应两种未揭示的后续情境，并对照同样随机条件下从未发生错误的两条路径。
 
-**2026-12-28 进度。** 已完成[双选 24 人](REVERSAL.md#external-results)和[主动查证 50 人](REVERSAL.md#active-results)的时间外预测。新增[长期隔离与恢复的反证](REVERSAL.md#reserve)和五语交互。条件恢复有用，但尚不能断定必须保存旧反馈的方向。先后两批样本和对应题序都已使用。下一次首次验证要另换人和题序。
+**2026-12-28 进度。** 已完成[双选 24 人](REVERSAL.md#external-results)、[主动查证 50 人](REVERSAL.md#active-results)和[规则切换 27 人](REVERSAL.md#switch-results)的时间外预测。[三机制的八种组合与可切换对手](REVERSAL.md#switch-audit)尚无跨任务的稳定赢家。[五步反例](REVERSAL.md#old-sign)说明旧方向在什么条件下可能改变选择。下一批需留出新人与新题序，单列超时，区分查证、相信与行为，同时计入被恢复内容对新学习的干扰。
 
 | 哪个问题仍未解决 | 当前证据 | 下一次检验 |
 | --- | --- | --- |
@@ -280,7 +282,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **首页核验。** 五种语言各有研究假设、动态权重示例、数据结果与证据限制。四种屏宽共核对 100 个页面状态和 2,020 个示例参数组合。完整实验目录和详细方案保留中文。
 
-**本轮复核。** 2026-12-28，Python 3.12.15 完整环境通过 768 项测试，含命令行与临时目录测试。同一解释器用 `-S` 关闭可选依赖后通过 370 项，另 398 项跳过。本轮新增 12 项隔离、恢复、联合计分与保留价值测试，405 个五语决策组合与 Python 结果一致。此前新增 14 项判读与写回测试、4 项外部预测测试，另核过首页 5 种语言、4 种宽度和 600 个交互状态。反转学习此前新增 16 项测试，覆盖时序、拆分、短期抑制和转存、删除语义、按人评分及诊断。此前新增三项抽审测试，核对原始来源映射、随机序列与收益方向。时序测试分别改变单次选择或反馈，检查之后的请求会不会改变当前路由、同一人的重复记录是否改变人均得分，以及评分是否拒绝错位的试次。多语首页和四个实验面板已在 320、390、768、1280 像素宽度核查，共 100 种语言、页面和宽度组合。估值页在 375、1280 像素宽度下逐项核过五种语言与六种设置的 420 个得分。原五种语言界面均在 390 和 1250 像素宽度验证，两次核查实验的网页与 Python 算法对照 672 行，无策略分歧。真人选择页另在 375 和 1280 像素宽度逐行核对了 870 组显示值（7 种检验，另含两组区间切换，5 种语言，2 种宽度）。合成收益面板读取程序穷举的各格期望，在浏览器内计算费用与净收益。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
+**本轮复核。** 2026-12-28，Python 3.12.15 完整环境 779 项测试通过。关闭可选依赖后 370 项通过、409 项跳过。新增 11 项测试覆盖刺激与按键映射、资料完整性、时间隔离、三机制开关和等预算切换。五种语言共核对 405 组保留与读取决策、20 种语言与宽度组合、报告链接和数值复算。[检验规则、反例及未决项](REVERSAL.md#switching)已更新。此前的 Rust 片段仍未编译。
 
 **此前复核。** 2026-12-26 在 Python 3.12.15、NumPy 2.5.4、SciPy 1.18.1、openpyxl 3.1.5 环境通过 631 项测试。Python 3.14.9 用 `python -B -S -m unittest discover -s tests` 通过 327 项，另 304 项因可选依赖跳过。合成反例、公开观测和未能复现的比较分开记录。数据出处、运行命令及未通过的假设见[实验方案](PROTOCOL.md)。
 
@@ -295,6 +297,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 Different memory structures can make the same predictions. The results do not establish how personality or consciousness arises or show that a person can be reproduced.
 
 [A message can weaken belief while strengthening a trace.](REVERSAL.md#interpretation) In a simulation, a contradictory report lowered belief from 84.5% to 70.2%, yet the old weight rose from 0.800 to 0.826. Compare a directional update, a stale cache and a network that estimates the benefit of writing to memory. A reversal can turn that benefit into a loss.
+
+[Do we need the original sign of old feedback?](REVERSAL.md#switch-results) Across 6,480 late trials from 27 people, selective recall beat a separate sliding window for each option. Keeping only the amount of disputed evidence scored similarly. In neither sample did memory clearly win once the competing models could also switch strategies.
 
 [Seeking information](REVERSAL.md#active-results) In 9,993 decisions by 50 people, conditional retrieval predicted 36 people better than continued isolation. A model that discarded the signs of older conflicting outcomes scored similarly. [Is a memory worth keeping even if it would mislead us today?](REVERSAL.md#reserve)
 
@@ -338,6 +342,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 [讀到反證後，信念與記憶強度可能反向改變。](REVERSAL.md#interpretation) 模擬中，相信程度從 84.5% 降至 70.2%，舊權重卻從 0.800 升至 0.826。首頁可比較依證據方向更新的結果，以及估值網路在環境反轉時的失誤。
 
+[舊回饋的方向必須保留嗎？](REVERSAL.md#switch-results) 27 人的 6,480 個後段位置中，依條件恢復比按選項滑動視窗預測得更準。只保留衝突總量也取得了相近的分數。兩批資料中，讓強化學習和滑動視窗也能切換策略後，記憶模型都沒有顯示穩定優勢。
+
 [真人主動查證](REVERSAL.md#active-results) 在 50 人的 9,993 次有效決定中，36 人在按條件恢復時比持續隔離預測得更好。但抹掉舊回饋的正負方向也得到相近成績。 [現在用不上，值得先留著嗎？](REVERSAL.md#reserve)
 
 [選擇預測與長期記憶](REVERSAL.md#external-results) 在另一項研究的 24 人、4,800 次選擇中，只阻止短期讀取，24 人的預測全變差。只阻止衝突記錄轉入長期，21 人改善。三機制的平均損失低於滑動視窗、高於 Q 學習，兩項差異都不確定。
@@ -380,6 +386,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 [確信が弱まっても記憶の重みは増えるのか](REVERSAL.md#interpretation)　合成実験では、反対の情報を受けて確信が 84.5% から 70.2% に低下する一方、元の記憶の重みは 0.800 から 0.826 に増えた。証拠の向きを使う更新、古いキャッシュによる誤り、環境の逆転による価値推定の失敗を比較する。
 
+[古いフィードバックの向きは必要か](REVERSAL.md#switch-results) 27人の後半6,480試行では、条件付きの再利用が選択肢別の移動窓より正確でした。矛盾する証拠の総量だけを残しても同程度の成績でした。比較モデルにも戦略の切り替えを許すと、どちらの標本でも記憶モデルの優位性は確認できませんでした。
+
 [情報を調べる選択](REVERSAL.md#active-results) 50人の有効な選択9,993件では、記録を隔離し続けるよりも条件付きで読み出す方が36人で予測が改善しました。ただし、矛盾した過去の結果の正負を捨てたモデルも同程度の成績でした。 [今は使えない記憶を残す価値は？](REVERSAL.md#reserve)
 
 [選択予測と長期記憶](REVERSAL.md#external-results) 別の研究の24人、4,800回の選択で、短期の読み出しだけを止めると全員の予測が悪化しました。矛盾する記録の長期記憶への移行だけを止めると21人で改善しました。3つの機構を組み合わせた平均損失は移動窓より低く、Q学習より高いものの、どちらの差も不確かです。
@@ -421,6 +429,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 Distintas estructuras de memoria pueden producir las mismas predicciones. Estos resultados no explican aún el origen de la personalidad ni de la conciencia, ni demuestran que sea posible reproducir a una persona.
 
 [Menos confianza y más peso para un recuerdo.](REVERSAL.md#interpretation) En una simulación, un mensaje contrario redujo la confianza del 84,5 % al 70,2 %, mientras el peso anterior subió de 0,800 a 0,826. Comparamos una actualización que considera el sentido de la evidencia, errores de caché y fallos de la red de valor al invertirse el entorno.
+
+[¿Hace falta recordar el signo de la señal original?](REVERSAL.md#switch-results) En 6.480 ensayos finales de 27 personas, la recuperación selectiva superó a una ventana móvil por opción. Conservar solo la cantidad de evidencia en conflicto dio resultados similares. Al permitir que los otros modelos también cambiaran de estrategia, la ventaja dejó de ser clara en ambas muestras.
 
 [Búsqueda de información](REVERSAL.md#active-results) En 9.993 decisiones de 50 personas, la recuperación condicional mejoró la predicción para 36 frente al aislamiento continuo. Un modelo que descartó el signo de los resultados anteriores en conflicto obtuvo una puntuación similar. [¿Vale la pena guardar un recuerdo que hoy nos confunde?](REVERSAL.md#reserve)
 

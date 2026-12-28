@@ -146,15 +146,137 @@ def evaluate(dev, panel):
     return result
 
 
+# Exploratory follow-up. Keep the scoring path above separate.
+CUBE = tuple(f"{i:03b}" for i in range(8))
+READERS = ("full", "cut_store", "recover", "delete")
+RIVALS = ("Q", "dual", "window", "shared", "context_q")
+
+
+def versions(panel):
+    """Bits are extra conflict forgetting, dynamic encoding and slow recall."""
+    m = matrix(panel)
+    result = {k: m[k] for k in (*READERS, *RIVALS, "unsigned")}
+    result["111"] = m["linked"]
+    for code in CUBE[:-1]:
+        options = dict(gate_type=r.GATE if code[0] == "1" else "off",
+                       dynamic=code[1] == "1", archive=code[2] == "1")
+        v = np.stack([np.stack(list(r.linked(x, **options))) for x in panel])
+        result[code] = np.concatenate((m["Q"][..., :8], v), axis=-1)
+    return result
+
+
+def choose(logits, panel, *, split, readers=READERS, parity=False):
+    """Shadow readers, never actual erasure. Select before seeing this action."""
+    scores = np.zeros((len(panel), 2, len(readers)))
+    a = panel[..., 0]
+    people = np.arange(len(a))
+    picked = np.full(a.shape, -1, dtype=int)
+    out = np.zeros_like(a, dtype=float)
+    ev = a*panel[..., 1]
+    for t in range(r.CUT, a.shape[1]):
+        group = ((ev[:, t-1]*ev[:, t-2] < 0) & split).astype(int)
+        if parity:
+            group = np.full(len(panel), t % 2)
+        i = scores[people, group].argmin(axis=1)  # ties use READERS order
+        z = np.column_stack([logits[k][:, t] for k in readers])
+        picked[:, t] = i
+        out[:, t] = z[people, i]
+        scores *= .97
+        scores[people, group] += r.nll(a[:, t, None], z)*(a[:, t, None] != 0)
+    return out, picked
+
+
+def diagnostics(dev, panel, hints=None):
+    """Conditional choice loss. A probe has no observed card choice."""
+    train, target = versions(dev), versions(panel)
+    y = panel[..., 0]
+    guide = None
+    if hints is not None:
+        if hints.shape != y.shape or (hints*y).any():
+            raise ValueError("invalid probe")
+        guide = np.array([[v for _, v in q.context(seq, h)]
+                          for seq, h in zip(panel, hints, strict=True)])
+        del target["context_q"]
+    logits = {}
+    for name, z in target.items():
+        x = train["Q" if name == "context_q" else name]
+        active = np.r_[0:6, 8:x.shape[-1]]
+        b = r.ridge(x[..., active], dev[..., 0], np.zeros(len(active)), 3.)
+        if guide is None:
+            prior = np.r_[b[:6], 0., 0., b[6:]]
+        else:
+            prior = np.r_[b, 2.]
+            z = np.concatenate((z[..., active], guide[..., None]), axis=-1)
+        logits[name] = r.calibrate(z, y, prior)
+    picks = {}
+    for name, split in (("global", False), ("local", True)):
+        logits[name], picks[name] = choose(logits, panel, split=split)
+    logits["equal"], _ = q.mix([logits[k] for k in READERS], y, learn=False)
+    for prefix, readers in (("mem", READERS), ("rival", RIVALS[:4])):
+        for rule in ("local", "global", "parity", "reverse"):
+            key = prefix+"_"+rule
+            if prefix == "mem" and rule in picks:
+                logits[key] = logits[rule]
+                continue
+            order = readers[::-1] if rule == "reverse" else readers
+            logits[key], _ = choose(logits, panel, split=(rule != "global"),
+                                    readers=order, parity=(rule == "parity"))
+    return logits, picks
+
+
+def report(predictions, panel, start, family):
+    logits, picks = predictions
+    y = panel[:, start:, 0]
+    obs = y != 0
+    if not obs.any(1).all() or start < r.CUT:
+        raise ValueError("invalid evaluation window")
+    loss = {k: (r.nll(y, v[:, start:])*obs).sum(1)/obs.sum(1)
+            for k, v in logits.items()}
+    differences = {k+"-111": loss[k]-loss["111"]
+                   for k in (*CUBE[:-1], *RIVALS, "recover", "delete") if k in loss}
+    for j, label in enumerate(("forget", "write", "recall")):
+        differences[label] = np.mean(
+            [loss[k]-loss[k[:j]+"1"+k[j+1:]] for k in CUBE if k[j] == "0"], axis=0)
+    for k in (*READERS, "global", "equal", "111"):
+        differences[k+"-local"] = loss[k]-loss["local"]
+    # Separate follow-up family. Give the four RL and window competitors
+    # the same online switch, and check timing and tie-breaking controls.
+    extra = [(k, "local") for k in RIVALS[:4]]
+    extra.extend([("rival_"+k, "mem_"+k) for k in ("global", "local", "parity", "reverse")])
+    extra.extend([("mem_parity", "local"), ("mem_reverse", "local"),
+                  ("rival_global", "local"), ("rival_local", "111")])
+    return {"choices": int(obs.sum()), "people": len(y),
+            "counts": {k: np.bincount(p[:, start:][obs], minlength=4).tolist()
+                       for k, p in picks.items()},
+            "loss": {k: float(v.mean()) for k, v in loss.items()},
+            "matched": {a+"-"+b: r.paired(loss[a]-loss[b], 24) for a, b in extra},
+            "contrasts": {k: r.paired(v, family) for k, v in differences.items()}}
+
+
+def audit(dev, panel, responses, outcomes):
+    other, hints, _ = q.cohort(responses, outcomes)
+    family = 47
+    out = {"switch": report(diagnostics(dev, panel), panel, 240, family),
+           "seek": report(diagnostics(dev, other, hints), other, 800, family)}
+    if (sum(len(v["contrasts"]) for v in out.values()) != family
+            or sum(len(v["matched"]) for v in out.values()) != 24):
+        raise AssertionError("incomplete family")
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("rw_folder", type=Path)
+    parser.add_argument("--audit", nargs=2, type=Path, metavar=("RESPONSES", "OUTCOMES"),
+                        help="run the exploratory two-study comparison instead")
     args = parser.parse_args()
     dev = r.load_panel(args.archive)
     files = args.rw_folder.glob("Behavioral_data_subject_*_RW.csv")
-    print(json.dumps(evaluate(dev, cohort(p.read_bytes() for p in files)),
-                     indent=2, allow_nan=False))
+    panel = cohort(p.read_bytes() for p in files)
+    result = (audit(dev, panel, *(p.read_bytes() for p in args.audit))
+              if args.audit else evaluate(dev, panel))
+    print(json.dumps(result, indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":
