@@ -25,7 +25,7 @@ B, N, W = b.B, b.STEPS, b.BLOCK
 FAMILY = len(MODELS)-1+3
 
 
-def early(raw):
+def early(raw, *, ny_pair=False):
     """The one long log in each Lisbon task is included without padding."""
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         fixed = ts.verified_members(z, ts.ENTRY, ts.CONTENT)
@@ -50,7 +50,9 @@ def early(raw):
                     out.append(pair)
             return np.stack(out)
 
-        ny = read(fixed, [(("debrief_NY",), 27)], "1")[:, 0]
+        ny = read(fixed, [(("debrief_NY",), 27)], "12" if ny_pair else "1")
+        if not ny_pair:
+            ny = ny[:, 0]
         dev = read(changing, [(("-task_debrief",), 16), (("_no-debrief",), 26)], "12")
         test = read(fixed, [(("debrief_LS",), 17), (("no-debrief_LS",), 23)], "12")
         paced = read(slow, [((), 20)], "12")
@@ -255,12 +257,106 @@ def study(raw, *, stress=False):
     return out
 
 
+# Separate site-transfer experiment designed after the Lisbon replay.
+ORDER = np.array([3, 0, 1, 2, 4, 5, 6, 7])
+
+
+def confirms(x):
+    """Two consecutive finished blocks must disagree along the SAME axis."""
+    if x.ndim != 3 or x.shape[1:] != (B, 26) or not np.isfinite(x).all():
+        raise ValueError("expected block summaries")
+    # information() = time, start flag, archive, past, recent, absolute gap.
+    gap = x[:, :, 14:20]-x[:, :, 2:8]
+    a, c = gap[:, 1:-1], gap[:, 2:]
+    disagree = ((a >= .4) & (c >= .4)) | ((a <= -.4) & (c <= -.4))
+    flags = np.zeros(gap.shape[:2], int)
+    flags[:, 2:] = disagree[:, :, :2].any(-1).astype(int)+2*disagree[:, :, 3]
+    return flags
+
+
+def paired_values(x, g, cal, z):
+    """Regress each action's advantage relative to always opening H and E."""
+    centered = g[..., ORDER]-g[..., 3:4]
+    fit = b.estimate(x, centered, cal, fee=FEE[ORDER])
+    return b.predict(z, fit, "n128")[..., np.argsort(ORDER)]
+
+
+def responsive(x, paired):
+    fl = confirms(x)
+    if paired.shape != (*fl.shape, 8) or not np.isfinite(paired).all():
+        raise ValueError("unmatched advantage scores")
+    keep = 3-fl
+    useful = b.pick(paired, keep+4)-b.pick(paired, keep) > FEE[4]
+    meter = b.METER*(np.arange(B) >= 2)
+    return {"confirmed": (keep+4*((fl != 0) & useful), meter),
+            "banR": (keep, meter), "forceR": (keep+4*(fl != 0), meter),
+            "relative": (choose(paired), b.METER),
+            "expire": (np.broadcast_to([3, 3, 0, 0, 0, 0], keep.shape), 0.)}
+
+
+def switches(g, a, fee):
+    """Charge, replace the selected R bit only, or handle every H/E read at full price."""
+    net = gains(g, a, fee).mean(1)
+    no_r = gains(g, a & 3, fee).mean(1)
+    full = net-.0005*np.mean(((a & 3) == 1) | ((a & 3) == 2), axis=1)
+    return dict(net=float(net.mean()), full=float(full.mean()), matched_R=float((net-no_r).mean()),
+                positive=int((net > 0).sum()), worst=float(net.min()), routes=activity(a))
+
+
+def transfer(raw, *, stress=False):
+    """NY session 2 is not a training label. Never train on NY for this direction."""
+    test, dev, lisbon, _ = early(raw, ny_pair=True)
+    prior = common_coefficients(lisbon[:, 0])
+    x, train = panel(prior, dev[:, 0], dev[:, 1])
+    cal = np.arange(len(dev)) % 4 == 3
+    z, outcomes = panel(prior, test[:, 0], test[:, 1])
+    net_losses = {}
+    for k, (shared, observed) in outcomes.items():
+        paired = paired_values(x, train[k][1], cal, z)
+        a, m = responsive(z, paired)["confirmed"]
+        net_losses[k] = shared-gains(observed, a, m).mean(1)
+    fit = b.estimate(x, train["linked"][1], cal, fee=FEE)
+
+    def score(z, observed):
+        _, methods = policies(z, fit)
+        paired = paired_values(x, train["linked"][1], cal, z)
+        methods.update(responsive(z, paired))
+        net = {k: gains(observed, a, m).mean(1) for k, (a, m) in methods.items()}
+        stats = {k: switches(observed, a, m) for k, (a, m) in methods.items()
+                 if k in ("net", "confirmed", "banR", "forceR", "expire", "both", "relative", "clock")}
+        for k, r in stats.items():
+            r["delta"] = b.contrast(net["confirmed"]-net[k], 9)
+        return dict(flags=np.bincount(confirms(z).ravel(), minlength=4).tolist(),
+                    policies=stats), methods["confirmed"][0], net["confirmed"]
+
+    site, _, inc = score(z, outcomes["linked"][1])
+    np.testing.assert_allclose(outcomes["linked"][0]-inc, net_losses["linked"], atol=1e-12)
+    site["models"] = {k: {"loss": float(v.mean()),
+                           "delta": b.contrast(v-net_losses["linked"], 9)}
+                      for k, v in net_losses.items()}
+    result = dict(n=len(test), transfer=site)
+    if stress:
+        history, streams = b.synthetic(64, 291229)
+        sims = {}
+        for k, stream in streams.items():
+            sx, data = panel(prior, history, stream, ("linked",))
+            row, actions, _ = score(sx, data["linked"][1])
+            if k == "same":
+                start = actions[:, :3].copy()
+            np.testing.assert_array_equal(start, actions[:, :3])
+            sims[k] = row
+        result["stress"] = sims
+    return result
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("archive", type=Path)
     p.add_argument("--stress", action="store_true")
+    p.add_argument("--transfer", action="store_true", help="run the separate New York experiment")
     args = p.parse_args()
-    print(json.dumps(study(args.archive.read_bytes(), stress=args.stress),
+    experiment = transfer if args.transfer else study
+    print(json.dumps(experiment(args.archive.read_bytes(), stress=args.stress),
                      sort_keys=True, allow_nan=False))
 
 

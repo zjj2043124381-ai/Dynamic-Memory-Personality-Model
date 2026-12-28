@@ -98,3 +98,43 @@ class LayerTests(unittest.TestCase):
             l.planning(np.zeros((1, 3)))
         with self.assertRaises(ValueError):
             l.choose(np.full((6, 8), np.nan))
+
+    def test_two_blocks_same_axis_same_sign(self):
+        x = np.zeros((4, 6, 26))
+        x[:, 1:3, 14] = .5
+        x[0, 2, 14] = -.5
+        x[1, 2, 14:16] = [0., .5]
+        x[2, 1:3, 17] = -.5
+        x[3, 1:3, 14] = .4
+        f = l.confirms(x)
+        np.testing.assert_array_equal(f[:, 2], [0, 0, 3, 1])
+        np.testing.assert_array_equal(np.delete(f, 2, axis=1), 0)
+        pred = np.zeros((4, 6, 8))
+        pred[..., 4:] = .01
+        a, cost = l.responsive(x, pred)["confirmed"]
+        np.testing.assert_array_equal(a[:, 2], [3, 3, 4, 6])
+        np.testing.assert_array_equal(a[:, 3:], 3)
+        self.assertAlmostEqual(cost.sum(), .0004)
+        x[:, 3:] = self.rng.normal(size=(4, 3, 26))
+        np.testing.assert_array_equal(l.confirms(x)[:, :3], f[:, :3])
+
+    def test_relative_values_use_the_right_reference(self):
+        x = self.rng.normal(size=(8, 6, 26))
+        g = np.broadcast_to(np.arange(8)*.001, (8, 6, 8)).copy()
+        g[:, 0, 4:] = g[:, 0, :4]
+        v = l.paired_values(x, g, np.arange(8) % 4 == 3, x)
+        np.testing.assert_array_equal(v[..., 3], 0)
+        np.testing.assert_allclose(v[..., 0], -.003, atol=1e-10)
+        np.testing.assert_allclose(v[..., 2], -.001, atol=1e-10)
+
+    def test_confirmed_route_needs_increment_greater_than_fee(self):
+        x = np.zeros((1, 6, 26))
+        x[:, 1:4, 17] = .8
+        p = np.zeros((1, 6, 8))
+        p[:, 2, 5] = l.FEE[4]
+        p[:, 3, 5] = l.FEE[4]+.01
+        a, fee = l.responsive(x, p)["confirmed"]
+        np.testing.assert_array_equal(a, [[3, 3, 1, 5, 3, 3]])
+        result = l.switches(p, a, fee)
+        self.assertAlmostEqual(result["matched_R"], .01/6)
+        self.assertAlmostEqual(result["full"], result["net"]-.001/6)
