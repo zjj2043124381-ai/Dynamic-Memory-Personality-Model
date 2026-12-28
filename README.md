@@ -10,6 +10,8 @@
 
 **[个人记忆何时值得恢复](INCREMENTAL.md#dose)**　在同一研究的 87 人中分开预测误停、漏读和误恢复的损失。第三次任务中，里斯本主组动态策略胜过只读前 50 次，但交换读取时刻表后仍保留 74% 的平均优势。尚不能确认成功匹配个人时机。 [等费用交换检验](INCREMENTAL.md#exchange)
 
+**[连续停读的代价](INCREMENTAL.md#horizon-results)**　训练网络估计未来最多 75 次的净收益。12 组比较中，11 组的平均收益超过只估计接下来 25 次的网络，3 组超过用训练数据选定的停读点。校正区间均包含零。
+
 **[个人档案含有什么信息](LAYERS.md#lisbon)**　在同一研究的 87 人、13,050 次早期选择中，固定读取本人的习惯和经验，在三组都比使用同组其他人的档案好。按需读取在里斯本主组胜过动作滑窗，尚未全面胜过学习转移的模型或状态滑窗。纽约组的简单停读规则仍有竞争力。 [本人档案与错配对照](LAYERS.md#identity)
 
 **[记忆估值网络](REVERSAL.md#block-results)**　在另外 20 人的 3,000 次选择中，三机制比本次 Q 学习基线损失低，和滑动窗口仍难分胜负。网络从未完全停用档案。它相对全开的微小净优势来自假设的读取费折扣。 [为什么会省钱？](REVERSAL.md#block-cost)
@@ -310,6 +312,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **[When should a memory be read again?](INCREMENTAL.md#dose)**　We separated the costs of stopping early, staying off and restarting in 87 people from the same study. At visit three in Lisbon, adaptive access beat stopping at 50 choices. Swapping schedules preserved 74% of that advantage. A benefit from matching the timing to the person remains uncertain. [Equal-cost schedule test](INCREMENTAL.md#exchange)
 
+**[Costs of prolonged suspension](INCREMENTAL.md#horizon-results)**　Training on up to 75 choices improved mean returns over a 25-choice target in 11 of 12 comparisons. It beat a fixed cutoff chosen on training data in 3. All adjusted intervals included zero.
+
 **[Does the archive need to match the person?](LAYERS.md#lisbon)**　Across 13,050 early choices from 87 returning participants, a fixed read of habits and feedback worked better with the correct archive in all three cohorts. In the main Lisbon group the adaptive model beat an action window. There was no general win over learned transitions or a state window. A simple cutoff remained competitive in New York. [Archive substitution test](LAYERS.md#identity)
 
 **[Valuing memory before use](REVERSAL.md#block-results)**　On 3,000 choices from 20 new participants, the three-mechanism model beat this Q-learning baseline. Its lead over a sliding window was uncertain. It always loaded some history. The small net edge over loading everything came from assuming partial reads cost less. [See the cost breakdown](REVERSAL.md#block-cost)
@@ -367,6 +371,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 ## 繁體中文
 
 **[個人記憶何時值得恢復](INCREMENTAL.md#dose)**　在同一研究的 87 人中分別預測誤停、漏讀和誤恢復的損失。第三次任務中，里斯本主組的動態策略勝過只讀前 50 次，但交換讀取時刻表後仍保留 74% 的平均優勢。個人與時機匹配的效益尚待驗證。 [相同費用的交換檢驗](INCREMENTAL.md#exchange)
+
+**[連續停讀的代價](INCREMENTAL.md#horizon-results)**　訓練網路估計未來最多 75 次的淨收益。12 組比較中，11 組的平均收益超過只估計接下來 25 次的網路，3 組超過用訓練資料選定的停讀點。校正區間均包含零。
 
 **[個人檔案包含什麼資訊](LAYERS.md#lisbon)**　同一研究的 87 人、13,050 次早期選擇中，固定讀取本人的習慣與經驗在三組都優於使用同組其他人的檔案。自適應策略在里斯本主組勝過動作視窗，尚未全面勝過學習轉移的模型或狀態視窗。紐約組的簡單停讀規則仍有競爭力。 [本人與錯配檔案對照](LAYERS.md#identity)
 
@@ -426,6 +432,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 **[記憶の利用をいつ再開するか](INCREMENTAL.md#dose)**　同じ研究の87人について停止、読み逃し、再開に伴う損失を分けました。第3回のリスボンでは50回後に停止する方法を上回りましたが、計画を交換しても差の74%が残りました。個人に時期を合わせる効果は未確認です。 [同じ費用での計画交換](INCREMENTAL.md#exchange)
 
+**[停止が続くコスト](INCREMENTAL.md#horizon-results)**　最大75回分の純利益を学習すると、25回分だけを学ぶ場合より12条件中11条件で平均利益が増えました。訓練データで決めた固定停止点を上回ったのは3条件で、補正後の区間はすべてゼロを含みました。
+
 **[本人の記憶を使う意味](LAYERS.md#lisbon)**　同じ研究の87人による初期の13,050回の選択を再分析しました。習慣と経験を常に使う場合、3群とも本人の記録が他者の記録より有効でした。リスボン主群で適応モデルは行動窓を上回りましたが、遷移を学ぶモデルや状態窓に対する全般的な優位性は示せませんでした。 [本人と他者の記録を比較](LAYERS.md#identity)
 
 **[記憶を使う前の価値推定](REVERSAL.md#block-results)**　新たな20人の3,000回の選択では、3つの機構を組み合わせたモデルは今回のQ学習より損失が小さかった。移動窓との差は不確かだった。毎回、一部の履歴は利用した。全件利用に対するわずかな純利得は、部分的な読み出しが安いという仮定に依存した。 [費用の内訳](REVERSAL.md#block-cost)
@@ -483,6 +491,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 ## Español
 
 **[¿Cuándo conviene volver a consultar un recuerdo?](INCREMENTAL.md#dose)**　En 87 personas del mismo estudio separamos el coste de detenerse, mantener la pausa y reanudar. En la tercera sesión de Lisboa, la estrategia adaptativa superó al corte tras 50 decisiones. Al intercambiar los horarios quedó un 74% de la ventaja. El valor de personalizar el momento sigue sin confirmarse. [Intercambio con igual coste](INCREMENTAL.md#exchange)
+
+**[Coste de una pausa prolongada](INCREMENTAL.md#horizon-results)**　Al entrenar con hasta 75 decisiones, la ganancia media superó a la del objetivo de 25 en 11 de 12 comparaciones. Superó el punto de corte fijo elegido en el entrenamiento en 3. Todos los intervalos ajustados incluyeron el cero.
 
 **[¿Importa de quién es la memoria?](LAYERS.md#lisbon)**　Reanalizamos 13.050 elecciones tempranas de 87 personas del mismo estudio. Al consultar siempre hábitos y experiencias, usar el historial correcto ayudó en los tres grupos. El modelo adaptativo superó la ventana por acción en el grupo principal de Lisboa. No hubo una ventaja general frente a las transiciones aprendidas ni la ventana por estado. [Prueba de intercambio de historiales](LAYERS.md#identity)
 
