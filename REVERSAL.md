@@ -582,6 +582,32 @@ python -B -c "from dmpm.quarantine import witness; print(witness())"
 2. **恢复可能造成什么损失。** 随机给原情境、相似但错误的情境或中性提示。撤掉提示后记录首次无反馈选择，再用不同材料测来源记忆。同步记录对新任务的损害、错恢复、再隔离时间和额外查证代价。只让受试者复述旧材料可能本身就在重新教学。
 3. **门控规则能否迁移。** 更换参与者和反转日程，在取数前锁定校准恢复相对 Q、滑窗、双向 Q、共享滑窗、主动删除和无符号对照的联合区间。应给各方同等的最近同向特征、个性化、读取预算和放弃读取的机会。仅在新题序中检验这些对比，不能对已经看过的 50 人调参后再次宣称首次验证。
 
+<a id="switching"></a>
+## 旧反馈的方向有独立价值吗？跨任务检验
+
+上轮在看到成绩后构造了不保存冲突方向的对照。这一次在另一项公开实验上事先固定输入、对照和裁决。只做过文件清单和格式预检，未在该任务上试跑或按成绩选择方案。这是二次分析的计分前版本记录，不是原作者的研究预注册。
+
+### 数据和预测时点
+
+[Verbeke 等的规则切换实验](https://pmc.ncbi.nlm.nih.gov/articles/PMC7896004/)有两个刺激、两种相反的刺激到按键映射，480 个试次中发生 15 次规则切换。正确和错误反应得到奖励的概率分别为 80% 和 20%。两块各 240 个位置，其中一块还要求报告切换。归档表不能让我们可靠地区分块次条件，因此不能把前后块的变化单独归因于时间。分块时延续历史，不把块号、正确规则、反应时、模型预测或当次反馈给预测器。
+
+- 使用 [OSF wt36f](https://osf.io/wt36f/) 的 `Behavioral_fit_data/RW_model` 中 27 张 `Behavioral_data_subject_*_RW.csv`，排除汇总表，读取原始字节，不另存或分发个人记录。[作者的转换程序](https://github.com/CogComNeuroSci/PieterV_public/blob/7644bf9405724efcabda1e75a88c257ac88c9e96/Reversal_learning/Behavioral/Model_fitting/RW_model/make_data_RW.py)已把超时反馈合并到 0，[原分析](https://github.com/CogComNeuroSci/PieterV_public/blob/7644bf9405724efcabda1e75a88c257ac88c9e96/Reversal_learning/Behavioral/200327_behavioral_analyses.R)筛选过受试者。目标是归档的响应码，无法保证每一行都是真实按键。不能由此恢复超时率。
+- 将刺激、响应、反馈分别从 0/1 映射为 −1/+1，刺激与响应相乘得到当前选择的映射。给定刺激，两种预测目标一一对应。历史只在本次预测后更新。对 27 人分别用前 80 行校准，81–240 仅描述，241–480 为唯一主检验。校准后系数锁定，记忆可继续变化。开发先验沿用上文 Waltmann 的 24 人首次访问，惩罚 3，个人校准惩罚 5。新受试者有校准历史，不是零样本。
+- 各模型共享五个近期行为线索、两种映射各自最近两次反馈一致方向之差、当前刺激、上一按键与当前刺激之积。后两项的开发先验为零。每个直接模型有六列状态。另加按刺激分别更新的 `context_q`，其先验沿用普通 Q 的斜率。
+- 原方向恢复 `recover` 与只留冲突总量 `unsigned` 的区别在于，近期两次同向后，前者读取同向旧质量，后者按总量的一半读取。两者均保留未冲突长期证据。`short_pair` 只给短期证据和一次近期同向票。`exposure` 改用选择次数定票重。只检验**被隔离的冲突部分**是否还需要方向。
+- 联合对照 `base` 包括 Q、双更新、按选项滑窗、共享证据滑窗、短期加同向票、删除、无方向七组状态。`detail` 加六列恢复减无方向的差，等宽的 `placebo` 改加次数加权减无方向。三者各自重拟合，不能把模型加宽本身算成信息增益。
+
+### 裁决与复现
+
+按人计算平均负对数似然，单位为 nat，越低越好。配对差为前者减后者，正数利于后者。对 [代码](dmpm/switching.py) 中固定的 25 个对比用 27 人双侧配对 t 区间，Bonferroni 家族 95%。只有 `unsigned−recover`、`short_pair−recover`、`base−detail`、`placebo−detail` 四项下界全部高于零，才认定方向有一致增益。胜过强化学习和滑窗另判，要求相对 Q、dual、context_q、window 和 shared 五项均通过。全读、隔离、删除及仅抹去冲突分子保留分母的 neutral 用于定位污染。另按归档奖励正负分层，仅检查评分敏感性，条件在选择之后才可观测，不做因果解释或超时校正。
+
+```sh
+python -B -m unittest discover -s tests -p test_switching.py
+python -B -m dmpm.switching RL_retest_OSF_v3.zip Behavioral_fit_data/RW_model
+```
+
+原始 CSV 的 SHA-256 十六进制小写串按字典序排列，用换行连接且末尾无换行，再取 SHA-256 应为 `ba4152f0a545ed358377bbcc0ca4a59ce711a98384592bcfea193cfc40aa1fb1`。脚本拒绝重复、缺失、错序和被重新保存的表，只输出汇总。
+
 <a id="interpretation"></a>
 
 ## 从理解一条消息到改写旧记忆
