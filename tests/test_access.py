@@ -7,7 +7,7 @@ except ImportError:
     np = None
 
 if np is not None:
-    from dmpm import access as a
+    from dmpm import access as a, access_benchmark as bench
 
 
 @unittest.skipIf(np is None, "requires NumPy and SciPy")
@@ -187,3 +187,37 @@ class Access(unittest.TestCase):
         self.assertGreater(results["probe"]["wins"], 0)
         for row in results.values():
             self.assertAlmostEqual(row["mean"], -a.CHECK/6)
+
+    def test_benchmark_keeps_all_predictors_identical_on_a_null(self):
+        x = self.rng.normal(size=(8, 5, 4))
+        v = {k: (np.full(8, .7), np.zeros((8, 6))) for k in bench.v.MODELS}
+        res = bench.compare((x, v), (x, v))
+        self.assertEqual(len(res["tests"]), 25)
+        for key in bench.PRIMARY:
+            np.testing.assert_array_equal(res["tests"][key+"_Q"]["paired"], [0., 0., 0.])
+        self.assertLess(res["tests"]["heads_champion"]["paired"][0], 0.)
+        self.assertAlmostEqual(res["models"]["linked"]["references"]["simple"], .7)
+
+    def test_original_heads_cannot_see_unpurchased_future_scores(self):
+        x = self.rng.normal(size=(20, 5, 3))
+        sample = (x, self.g, np.full(20, .6))
+        changed = self.g.copy()
+        changed[:, 1:] = self.rng.normal(size=(20, 5))
+        before = bench.policy(sample, sample)
+        after = bench.policy(sample, (x, changed, np.full(20, .6)))
+        self.assertEqual(before["recovery_choices"], after["recovery_choices"])
+        self.assertEqual(before["heads_active"], after["heads_active"])
+        self.assertEqual(before["development"], after["development"])
+        for k in bench.PRIMARY:
+            self.assertEqual(before["fixed"][k][0], after["fixed"][k][0])
+
+    def test_six_model_contracts_match_external_read_accounting(self):
+        x = self.rng.normal(size=(20, 5, 3))
+        samples = x, self.g, np.full(20, .6)
+        old = bench.policy(samples, samples)
+        reduced = bench.v.inputs(x[:, :3], self.g[:, 0]), self.g, np.full(20, .6)
+        ext = a.evaluate(reduced, reduced)
+        for key in ["budget", "timing", "restore"]:
+            self.assertAlmostEqual(old["net"][key].mean(), ext["gains"][key])
+            self.assertAlmostEqual((old["net"][key]-old["fixed"][key][1]).mean(),
+                                   ext["contrasts"][("time" if key == "timing" else key)+"_fixed"]["paired"][0])
