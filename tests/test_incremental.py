@@ -219,3 +219,23 @@ class AccessCosts(unittest.TestCase):
         for k in ("equal", "adaptive"):
             for a, c in zip(outcomes["linked"], outcomes[k]):
                 np.testing.assert_allclose(a, c)
+
+    def test_calibration_excludes_each_recipient_and_shrinks_empty_cells(self):
+        g = np.full((3, 4), .002)
+        pred = np.ones((3, 3, 2, 2))*.001
+        a = np.ones((3, 4), bool)
+        scale = v.recalibration(pred, g, a)
+        self.assertAlmostEqual(scale[0, 1, 1], .025/.031)
+        np.testing.assert_allclose(scale[:, 0], 1.)
+        g[0] = -.2
+        pred[0] = 0.
+        changed = v.recalibration(pred, g, a)
+        np.testing.assert_allclose(changed[0], scale[0], atol=1e-12)
+        self.assertEqual(changed[1, 1, 1], 3.)
+
+    def test_calibration_cannot_help_by_scaling_both_heads_equally(self):
+        p = self.rng.uniform(.0001, .005, (6, 5, 2, 2))
+        factor = self.rng.uniform(.3, 3., (6, 1, 2, 1))
+        np.testing.assert_array_equal(v.decide(p), v.decide(p*factor))
+        with self.assertRaises(ValueError):
+            v.recalibration(p[:1], np.zeros((1, 6)), np.ones((1, 6), bool))

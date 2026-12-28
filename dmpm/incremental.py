@@ -538,11 +538,83 @@ def cue_study():
     return record
 
 
+def recalibration(pred, g, a):
+    """Previous-visit calibration on other people only, with sparse-cell shrinkage.
+
+    A multiplier is estimated for each chosen action conditional on prior use.
+    A participant contributes nothing to the factors applied to that person.
+    """
+    if (pred.shape != (len(g), g.shape[1]-1, 2, 2) or g.shape != a.shape
+            or not np.isfinite(pred).all() or (pred < 0.).any()
+            or len(g) < 2 or not a[:, 0].all()):
+        raise ValueError("need aligned participants and observed moments")
+    prev, current = a[:, :-1], a[:, 1:]
+    z = np.arange(2)
+    selected = ((prev[..., None, None] == z[:, None]) &
+                (current[..., None, None] == z[None, :]))
+    def leave_out(y):
+        totals = (selected*y).sum(1)
+        return np.stack([totals[np.arange(len(g)) != i].sum(0) for i in range(len(g))])
+    ratio = (.025+leave_out(targets(g[:, 1:])))/(.025+leave_out(pred))
+    return np.clip(ratio, 1/3, 3.)
+
+
+def cost_transfer(raw):
+    """Replay S2 error calibration into visits 3 and 4. No target outcomes in fit."""
+    prior_rows, early = cohorts(raw)
+    prior = l.common_coefficients(prior_rows)
+    mechanisms = ("linked", "state_window")
+    history = {k: replay(prior, pairs, mechanisms) for k, pairs in early.items()}
+    _, old, new, _ = ts.load(raw)
+    _, old_ny, new_ny, _ = ts.load(raw, reverse=True)
+    old_slow, new_slow = b.slow(raw)
+    fourth = {"lisbon": list(zip(old[:, -N:], new)),
+              "ny": list(zip(old_ny[:, -N:], new_ny)),
+              "slow": list(zip(old_slow, new_slow))}
+    reports = {}
+    for visit, groups in (("third", next_visit(raw)), ("fourth", fourth)):
+        reports[visit] = {}
+        for name, pairs in groups.items():
+            x, development = history["lisbon" if name == "ny" else "ny"]
+            z, first = history[name]
+            w, evaluated = replay(prior, pairs, mechanisms)
+            rows = {}
+            for model in mechanisms:
+                f = fit(x, development[model][1])
+                past = first[model][1]
+                pre, _ = estimate(z, past[:, 0], f)
+                scale = recalibration(pre, past, decide(pre))
+                _, g = evaluated[model]
+                future, _ = estimate(w, g[:, 0], f)
+                base = decide(future)
+                calibrated = future*scale[:, None]
+                a = decide(calibrated)
+                net = payoff(g, a).mean(1)
+                old_net = payoff(g, base).mean(1)
+                stop = np.broadcast_to(np.arange(g.shape[1]) < 2, g.shape)
+                truth = targets(g[:, 1:])
+                def calibration_error(p):
+                    # Four potentially available heads, not only those selected.
+                    return float(np.abs((p-truth).mean((0, 1))).mean())
+                rows[model] = dict(net=float(net.mean()), raw=float(old_net.mean()),
+                                   scale=scale.mean(0).tolist(),
+                                   calibration=[calibration_error(j) for j in (future, calibrated)],
+                                   versus_raw=b.contrast(net-old_net, 12),
+                                   versus50=b.contrast(net-payoff(g, stop, False).mean(1), 12),
+                                   versus_all=b.contrast(net-(g-READ).mean(1), 12),
+                                   net_tail=tail(net), original_tail=tail(old_net),
+                                   changes=int((a != base).sum()), wins=int((net > old_net).sum()),
+                                   active=[int(base.sum()), int(a.sum())])
+            reports[visit][name] = rows
+    return reports
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("archive", type=Path, nargs="?")
     option = ap.add_mutually_exclusive_group()
     option.add_argument("--cue-study", action="store_true", help="synthetic cue reliability test")
+    option.add_argument("--recalibrate", action="store_true", help="previous-visit cost calibration")
     option.add_argument("--exchange", action="store_true", help="swap entire read schedules")
     option.add_argument("--next-visit", action="store_true", help="test strength and timing at visit 3")
     args = ap.parse_args()
@@ -551,7 +623,7 @@ def main():
     else:
         if args.archive is None:
             ap.error("an archive is required for the human studies")
-        run = schedule_test if args.exchange else second if args.next_visit else study
+        run = cost_transfer if args.recalibrate else schedule_test if args.exchange else second if args.next_visit else study
         result = run(args.archive.read_bytes())
     print(json.dumps(result, allow_nan=False, sort_keys=True))
 
