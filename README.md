@@ -16,6 +16,8 @@
 
 **越不相信，反而记得越牢？** [在五语首页改变同一条消息的背景](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-zh-Hans)。一条反对消息让相信程度从 84.5% 降至 70.2%，模拟中的旧权重却从 0.800 升至 0.826。原规则由关联与旧强度决定增减方向。按证据方向修改后，旧权重降至 0.774。[判读、写回、缓存错误与估值网络](REVERSAL.md#interpretation)分别给出稳定和反转时的成败条件。
 
+[选择预测与长期记忆](REVERSAL.md#external-results) 在另一项研究的 24 人、4,800 次选择中，只挡住短期读取，24 人的预测全变差。只阻止冲突记录转入长期，21 人改善。三机制平均损失低于滑窗、高于 Q 学习，两项差异都不确定。
+
 **为什么永久删除有时更好？** [跨参与者、跨访次的反转学习检验](REVERSAL.md#results)先用 24 人开发，再预测另外 16 人第二次来访的 1,279 次选择。固定参数时，仅禁短期读取使损失从 0.388 升至 0.445。阻止冲突记录转入长期统计则降至 0.332，同时限制两条路径时降至 0.320。新组合胜过普通 Q 学习和滑窗，但按人校准后两种对手都略好，差异尚不确定。
 
 **值得再读四票吗？** 在[估值网络实验](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-zh-Hans)里，先看六票，只让 5% 的题追加复核。每万题中，解除“末两票一致就不查”的限制多答对 5.24 题，增加该类训练样例又多答对 5.22 题。最后与简单票差规则打平。切换复核费用，比较错率、纠错收益和阈值校准。[精确回放与代码](PROTOCOL.md#value-net)
@@ -251,6 +253,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **反馈实验的外推边界。** [配对敏感性检验](PROTOCOL.md#coupling)固定 48 份合成脚本，只改变两路行动的随机配对方式。纠错后预计有 34.32 至 46.40 对仍会分开。两路都没有错误事件、但各自随机行动时，也有 42.85 对。下一步让同一开局对应两种未揭示的后续情境，并对照同样随机条件下从未发生错误的两条路径。
 
+**2026-12-28 进度。** [真人外部检验](REVERSAL.md#external-results)已完成，24 人和相应题序今后只作已见样本。新的[判读实验](REVERSAL.md#interpretation)确认原更新规则下，证据的解释只能调节旧权重改变的大小。未观测主动打开、来源理解或延迟回忆。下一步须在未打开前预测查证意愿，区分是否获取信息与获取后如何判读。可主动查证的 50 人数据未计分，须独立冻结允许查证的模型和对照。
+
 **前期进度，2026-12-27。** 三机制的完整消融、C4 迁移、联合调权和 ORCA 复核回放已接入。程序和独立逐条算法已核对所选参数下的预测。新的[反转学习验证](REVERSAL.md#results)已单独报告。早期实验的独立开发选档复核与受限通信验证仍待完成。合成实验中保留全部历史、按时间衰减和按情境查找各有获胜条件。真人选择预测中，变号衰减相对同质量对照未显示稳定改善。下一项主检验是“过去对来源的判断，能否预报一个人接下来选择哪条证据，并改变阅读后的信念”。按下列顺序接续。
 
 1. **先划清能验证的部分。** [真人阅读](PROTOCOL.md#restudy)有选择、时长与简答成绩，[重复判断](PROTOCOL.md#repetition)有真假评分。两份资料的参与者和任务不同，不可以拼成同一个人的连续经历。[合成作者](PROTOCOL.md#writing)只检查信息隔离和评分，不作为本人预测效果的实证。
@@ -263,7 +267,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **首页核验。** 五种语言各有研究假设、动态权重示例、数据结果与证据限制。四种屏宽共核对 100 个页面状态和 2,020 个示例参数组合。完整实验目录和详细方案保留中文。
 
-**本轮复核。** 2026-12-28，Python 3.12.15 完整环境通过 752 项测试，含命令行与临时目录测试。Python 3.14.9 标准库模式通过 370 项，另 382 项因可选依赖跳过。本轮新增 14 项判读与写回测试，另核过首页 5 种语言、4 种宽度和 600 个交互状态。反转学习此前新增 16 项测试，覆盖时序、拆分、短期抑制和转存、删除语义、按人评分及诊断。此前新增三项抽审测试，核对原始来源映射、随机序列与收益方向。时序测试分别改变单次选择或反馈，检查之后的请求会不会改变当前路由、同一人的重复记录是否改变人均得分，以及评分是否拒绝错位的试次。多语首页和四个实验面板已在 320、390、768、1280 像素宽度核查，共 100 种语言、页面和宽度组合。估值页在 375、1280 像素宽度下逐项核过五种语言与六种设置的 420 个得分。原五种语言界面均在 390 和 1250 像素宽度验证，两次核查实验的网页与 Python 算法对照 672 行，无策略分歧。真人选择页另在 375 和 1280 像素宽度逐行核对了 870 组显示值（7 种检验，另含两组区间切换，5 种语言，2 种宽度）。合成收益面板读取程序穷举的各格期望，在浏览器内计算费用与净收益。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
+**本轮复核。** 2026-12-28，Python 3.12.15 完整环境通过 756 项测试，含命令行与临时目录测试。同一解释器用 `-S` 关闭可选依赖后通过 370 项，另 386 项跳过。本轮新增 14 项判读与写回测试、4 项外部预测测试，另核过首页 5 种语言、4 种宽度和 600 个交互状态。反转学习此前新增 16 项测试，覆盖时序、拆分、短期抑制和转存、删除语义、按人评分及诊断。此前新增三项抽审测试，核对原始来源映射、随机序列与收益方向。时序测试分别改变单次选择或反馈，检查之后的请求会不会改变当前路由、同一人的重复记录是否改变人均得分，以及评分是否拒绝错位的试次。多语首页和四个实验面板已在 320、390、768、1280 像素宽度核查，共 100 种语言、页面和宽度组合。估值页在 375、1280 像素宽度下逐项核过五种语言与六种设置的 420 个得分。原五种语言界面均在 390 和 1250 像素宽度验证，两次核查实验的网页与 Python 算法对照 672 行，无策略分歧。真人选择页另在 375 和 1280 像素宽度逐行核对了 870 组显示值（7 种检验，另含两组区间切换，5 种语言，2 种宽度）。合成收益面板读取程序穷举的各格期望，在浏览器内计算费用与净收益。此前对话特征的 BFGS 复算在三档等权损失上与主实现相差小于 7×10⁻¹¹。Rust 片段尚未编译。
 
 **此前复核。** 2026-12-26 在 Python 3.12.15、NumPy 2.5.4、SciPy 1.18.1、openpyxl 3.1.5 环境通过 631 项测试。Python 3.14.9 用 `python -B -S -m unittest discover -s tests` 通过 327 项，另 304 项因可选依赖跳过。合成反例、公开观测和未能复现的比较分开记录。数据出处、运行命令及未通过的假设见[实验方案](PROTOCOL.md)。
 
@@ -278,6 +282,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 Different memory structures can make the same predictions. The results do not establish how personality or consciousness arises or show that a person can be reproduced.
 
 [A message can weaken belief while strengthening a trace.](REVERSAL.md#interpretation) In a simulation, a contradictory report lowered belief from 84.5% to 70.2%, yet the old weight rose from 0.800 to 0.826. Compare a directional update, a stale cache and a network that estimates the benefit of writing to memory. A reversal can turn that benefit into a loss.
+
+[Predicting choices and long-term memory](REVERSAL.md#external-results) Across 4,800 choices by 24 people, blocking short-term access alone hurt prediction for all 24. Blocking only the transfer of conflicting records to long-term memory helped 21. The three mechanisms had lower average loss than a sliding window and higher loss than Q-learning. Both differences were uncertain.
 
 [When does deletion help?](REVERSAL.md#results) We developed the models on 24 people and predicted 1,279 choices from 16 different people at their second visit. At fixed settings, keeping conflicting records out of long-term statistics helped. Blocking short-term access alone hurt. The combined model beat basic Q-learning and sliding windows but showed no advantage when both rivals received the same personal calibration.
 
@@ -317,6 +323,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 [讀到反證後，信念與記憶強度可能反向改變。](REVERSAL.md#interpretation) 模擬中，相信程度從 84.5% 降至 70.2%，舊權重卻從 0.800 升至 0.826。首頁可比較依證據方向更新的結果，以及估值網路在環境反轉時的失誤。
 
+[選擇預測與長期記憶](REVERSAL.md#external-results) 在另一項研究的 24 人、4,800 次選擇中，只阻止短期讀取，24 人的預測全變差。只阻止衝突記錄轉入長期，21 人改善。三機制的平均損失低於滑動視窗、高於 Q 學習，兩項差異都不確定。
+
 [何時刪除才有益？](REVERSAL.md#results) 我們用 24 人開發模型，再預測另外 16 人第二次到訪時的 1,279 次選擇。參數固定時，阻止衝突紀錄轉入長期統計可改善預測，單獨禁止短期讀取反而有害。組合模型勝過基礎 Q 學習與滑動視窗，但對手也採用相同的個人化校準後，優勢消失。
 
 [再讀四票值得嗎？](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-zh-Hant) · 限制 5% 的題目可以複核。解除末兩票相同就不查的限制後，每萬題多答對 5.24 題，加入這類訓練樣本再增加 5.22 題。簡單票差規則與增量網路打平。[方法與程式](PROTOCOL.md#value-net)
@@ -355,6 +363,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 [確信が弱まっても記憶の重みは増えるのか](REVERSAL.md#interpretation)　合成実験では、反対の情報を受けて確信が 84.5% から 70.2% に低下する一方、元の記憶の重みは 0.800 から 0.826 に増えた。証拠の向きを使う更新、古いキャッシュによる誤り、環境の逆転による価値推定の失敗を比較する。
 
+[選択予測と長期記憶](REVERSAL.md#external-results) 別の研究の24人、4,800回の選択で、短期の読み出しだけを止めると全員の予測が悪化しました。矛盾する記録の長期記憶への移行だけを止めると21人で改善しました。3つの機構を組み合わせた平均損失は移動窓より低く、Q学習より高いものの、どちらの差も不確かです。
+
 [削除はどんなときに役立つか](REVERSAL.md#results)　24 人のデータでモデルを開発し、別の 16 人の 2 回目の訪問で得た 1,279 回の選択を予測した。条件を固定すると、矛盾した記録を長期統計に加えない方が予測は改善し、短期の読み出しだけを止めると悪化した。統合モデルは基本的な Q 学習と移動窓を上回ったが、同じ個人別補正を適用した比較モデルに対する優位性は確認できなかった。
 
 [あと4票を読む価値はあるか](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#value-ja) · 再確認率5%では、最後の2票が一致した問題も対象にすると1万問あたり5.24問、その例を学習に加えるとさらに5.22問改善しました。票差だけの規則も最終モデルと同点です。[方法とコード](PROTOCOL.md#value-net)
@@ -392,6 +402,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 Distintas estructuras de memoria pueden producir las mismas predicciones. Estos resultados no explican aún el origen de la personalidad ni de la conciencia, ni demuestran que sea posible reproducir a una persona.
 
 [Menos confianza y más peso para un recuerdo.](REVERSAL.md#interpretation) En una simulación, un mensaje contrario redujo la confianza del 84,5 % al 70,2 %, mientras el peso anterior subió de 0,800 a 0,826. Comparamos una actualización que considera el sentido de la evidencia, errores de caché y fallos de la red de valor al invertirse el entorno.
+
+[Predicción de decisiones y memoria a largo plazo](REVERSAL.md#external-results) En 4.800 decisiones de 24 personas, bloquear solo el acceso a corto plazo empeoró la predicción para las 24. Evitar solo el paso de información contradictoria a la memoria a largo plazo la mejoró para 21. Los tres mecanismos tuvieron menos pérdida media que la ventana móvil y más que el aprendizaje Q. Ambas diferencias son inciertas.
 
 [¿Cuándo ayuda borrar un recuerdo?](REVERSAL.md#results) Desarrollamos los modelos con 24 personas y predijimos 1.279 elecciones de otras 16 en su segunda visita. Con parámetros fijos, excluir los registros contradictorios de las estadísticas a largo plazo mejoró la predicción. Bloquear solo el acceso inmediato la empeoró. El modelo combinado superó al aprendizaje Q básico y a la ventana móvil, pero perdió su ventaja al calibrar también los dos modelos por persona.
 
