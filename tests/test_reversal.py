@@ -19,8 +19,8 @@ if np is not None:
 
 @unittest.skipIf(np is None, "requires NumPy and SciPy")
 class ReversalTests(unittest.TestCase):
-    def panel(self, n=4, length=95):
-        rng = np.random.default_rng(512)
+    def panel(self, n=4, length=95, seed=512):
+        rng = np.random.default_rng(seed)
         panel = rng.choice([-1., 1.], size=(n, length, 3))
         panel[:, 7::19, :2] = 0
         return panel
@@ -87,15 +87,24 @@ class ReversalTests(unittest.TestCase):
                 self.assertEqual(len(seen), 40)
 
     def test_prediction_precedes_choice_and_feedback(self):
-        x = self.panel(1)[0]
-        y = x.copy()
-        y[20:, :2] *= -1
-        u, a = r.features(x)
-        v, b = r.features(y)
-        np.testing.assert_array_equal(u[:21], v[:21])
-        for k in a:
-            np.testing.assert_array_equal(a[k][:21], b[k][:21])
-        self.assertFalse(np.allclose(a["Q"][21:], b["Q"][21:]))
+        # Flipping both at once would preserve the shared evidence a*r.
+        x = self.panel(1, length=36)[0]
+        cues, states = r.features(x)
+        for pos, (choice, reward, _) in enumerate(x):
+            # A manufactured answer in a missing slot must differ from the last signal.
+            changes = ([(-choice, reward), (choice, -reward)] if choice else
+                       [(1., 1. if cues[pos, 2] <= 0 else -1.)])
+            for action, result in changes:
+                y = x.copy()
+                y[pos, :2] = action, result
+                other, changed = r.features(y)
+                end = pos+1
+                np.testing.assert_array_equal(cues[:end], other[:end])
+                for key in states:
+                    np.testing.assert_array_equal(states[key][:end], changed[key][:end])
+                if end < len(x):
+                    self.assertNotEqual(cues[end, 2], other[end, 2],
+                                        "the next prediction must see the changed evidence")
 
     def test_only_past_feedback_changes_later_state(self):
         x = self.panel(1)[0]
@@ -154,17 +163,23 @@ class ReversalTests(unittest.TestCase):
 
     def test_personalization_cannot_use_suffix_labels(self):
         train = self.panel()
-        test = self.panel(2)
-        other = test.copy()
-        other[:, r.CUT:, :2] *= -1
+        test = self.panel(2, seed=513)
         a, ids = r.predictors(train, test)
-        b, ids2 = r.predictors(train, other)
-        self.assertEqual(ids, ids2)
-        for k in a:
-            np.testing.assert_allclose(a[k][:, :r.CUT+1], b[k][:, :r.CUT+1])
+        for column in (0, 1):
+            other = test.copy()
+            other[0, r.CUT:, column] *= -1
+            b, ids2 = r.predictors(train, other)
+            self.assertEqual(ids, ids2)
+            for key in a:
+                # No access to the first scored response, or to anyone else's future.
+                np.testing.assert_allclose(a[key][0, :r.CUT+1], b[key][0, :r.CUT+1],
+                                           rtol=0, atol=1e-12)
+                np.testing.assert_allclose(a[key][1], b[key][1], rtol=0, atol=1e-12)
+            self.assertFalse(np.allclose(a["fit_linked"][0, r.CUT+1:],
+                                         b["fit_linked"][0, r.CUT+1:]))
 
     def test_decomposition_and_intervals(self):
-        out = r.evaluate(self.panel(), self.panel(3))
+        out = r.evaluate(self.panel(), self.panel(3, seed=514))
         gains = out["gain_low_high_people"]
         self.assertEqual(len(gains), 16)
         self.assertAlmostEqual(gains["short_part"][0]+gains["archive_part"][0],
