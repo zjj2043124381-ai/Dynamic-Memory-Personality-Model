@@ -8,6 +8,8 @@
 
 <a id="quick-zh-hans"></a>
 
+**[怎么分配有限的记忆读取次数？](ACCESS.md#external-results)**　另一项独立研究有 20 人、每人 5 轮。只用最近 25 次时，恢复档案让 18/20 人比停用获益。但 80 次里有 79 次选择保留旧信息，学到的读法没有超过统一保留。
+
 **[个人记忆何时值得恢复](INCREMENTAL.md#dose)**　在同一研究的 87 人中分开预测误停、漏读和误恢复的损失。第三次任务中，里斯本主组动态策略胜过只读前 50 次，但交换读取时刻表后仍保留 74% 的平均优势。尚不能确认成功匹配个人时机。 [等费用交换检验](INCREMENTAL.md#exchange)
 
 **[连续停读的代价](INCREMENTAL.md#horizon-results)**　训练网络估计未来最多 75 次的净收益。12 组比较中，11 组的平均收益超过只估计接下来 25 次的网络，3 组超过用训练数据选定的停读点。校正区间均包含零。
@@ -310,6 +312,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 ## English
 
+**[How should a fixed memory budget be shared?](ACCESS.md#external-results)**　In an independent dataset of 20 participants with five visits each, with a 25-choice window, 18 of 20 people benefited from reopening a profile compared with keeping it off. The rule retained old information 79 times out of 80 and did not beat uniform retention.
+
 **[When should a memory be read again?](INCREMENTAL.md#dose)**　We separated the costs of stopping early, staying off and restarting in 87 people from the same study. At visit three in Lisbon, adaptive access beat stopping at 50 choices. Swapping schedules preserved 74% of that advantage. A benefit from matching the timing to the person remains uncertain. [Equal-cost schedule test](INCREMENTAL.md#exchange)
 
 **[Costs of prolonged suspension](INCREMENTAL.md#horizon-results)**　Training on up to 75 choices improved mean returns over a 25-choice target in 11 of 12 comparisons. It beat a fixed cutoff chosen on training data in 3. All adjusted intervals included zero.
@@ -369,6 +373,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-zh-hant"></a>
 
 ## 繁體中文
+
+**[怎麼分配有限的記憶讀取次數？](ACCESS.md#external-results)**　另一項獨立研究有 20 人，每人 5 輪。只用最近 25 次時，恢復檔案讓 18/20 人比停用獲益。但 80 次中有 79 次選擇保留舊資訊，學到的讀法沒有超過統一保留。
 
 **[個人記憶何時值得恢復](INCREMENTAL.md#dose)**　在同一研究的 87 人中分別預測誤停、漏讀和誤恢復的損失。第三次任務中，里斯本主組的動態策略勝過只讀前 50 次，但交換讀取時刻表後仍保留 74% 的平均優勢。個人與時機匹配的效益尚待驗證。 [相同費用的交換檢驗](INCREMENTAL.md#exchange)
 
@@ -430,6 +436,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## 日本語
 
+**[限られた記憶の読み出しをどう配分するか](ACCESS.md#external-results)**　別の研究で20人が5回ずつ参加しました。直近25回の予測では、読み出しを停止したままにするより再開した方が20人中18人で改善しました。ただし80回中79回で古い情報を保持し、一律に保持する方法を上回りませんでした。
+
 **[記憶の利用をいつ再開するか](INCREMENTAL.md#dose)**　同じ研究の87人について停止、読み逃し、再開に伴う損失を分けました。第3回のリスボンでは50回後に停止する方法を上回りましたが、計画を交換しても差の74%が残りました。個人に時期を合わせる効果は未確認です。 [同じ費用での計画交換](INCREMENTAL.md#exchange)
 
 **[停止が続くコスト](INCREMENTAL.md#horizon-results)**　最大75回分の純利益を学習すると、25回分だけを学ぶ場合より12条件中11条件で平均利益が増えました。訓練データで決めた固定停止点を上回ったのは3条件で、補正後の区間はすべてゼロを含みました。
@@ -489,6 +497,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-es"></a>
 
 ## Español
+
+**[¿Cómo repartir un presupuesto fijo de memoria?](ACCESS.md#external-results)**　Otro estudio siguió a 20 personas durante cinco sesiones. Con las últimas 25 elecciones, reactivar el perfil mejoró la predicción en 18 de 20 personas frente a mantenerlo inactivo. La regla conservó la información en 79 de 80 casos y no superó la retención uniforme.
 
 **[¿Cuándo conviene volver a consultar un recuerdo?](INCREMENTAL.md#dose)**　En 87 personas del mismo estudio separamos el coste de detenerse, mantener la pausa y reanudar. En la tercera sesión de Lisboa, la estrategia adaptativa superó al corte tras 50 decisiones. Al intercambiar los horarios quedó un 74% de la ventaja. El valor de personalizar el momento sigue sin confirmarse. [Intercambio con igual coste](INCREMENTAL.md#exchange)
 
