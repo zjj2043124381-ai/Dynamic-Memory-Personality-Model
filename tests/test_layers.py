@@ -158,3 +158,28 @@ class LayerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             l.owner_test(np.zeros((2, 2, 150, 3)), np.array([0, 1]),
                          None, None, None, None, "net")
+
+    def test_expert_cells_preserve_original_and_held_masks(self):
+        x = l.designs(self.rows)["linked"]
+        y = self.rows[:, 0]
+        priors = l.b.profiles(np.zeros(13), x, -y)
+        p = l.forecasts(x, y, priors)
+        a = np.array([3, 7, 6, 5, 0, 3])
+        cells = l.expert_cells(x, y, p[:4], priors, a)
+        full = l.b.protected(p, y)[1]
+        np.testing.assert_allclose(cells[:, 1], l.b.pick(full, a), atol=1e-12)
+        np.testing.assert_allclose(cells[:, 0], l.b.pick(full, a & 3), atol=1e-12)
+        # At trial 26, the short history is the whole preceding history.
+        np.testing.assert_allclose(cells[1, 1:3], cells[1, 3:5])
+        np.testing.assert_allclose(np.ptp(cells[[0, 4, 5]], axis=1), 0., atol=1e-12)
+        with self.assertRaises(ValueError):
+            l.expert_cells(x, y, p[:4], priors, a | 4)
+
+    def test_no_profile_means_no_prior_difference(self):
+        x = l.designs(self.rows)["Q"]
+        y = self.rows[:, 0]
+        ps = l.b.profiles(np.zeros(13), x, -y)
+        p = l.forecasts(x, y, ps)
+        g = l.expert_cells(x, y, p[:4], ps, np.array([0, 4, 4, 4, 4, 4]))
+        np.testing.assert_allclose(g[:, 1], g[:, 2], atol=1e-12)
+        np.testing.assert_allclose(g[:, 3], g[:, 4], atol=1e-12)

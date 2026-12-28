@@ -93,7 +93,7 @@ def profiles(common, x, y):
 
 def protected(prob, y):
     """Each block can spend only 1/B of the original total risk allowance."""
-    if (prob.shape not in ((4, STEPS), (8, STEPS)) or y.shape != (STEPS,) or not np.isin(y, [-1, 1]).all()
+    if (prob.shape not in ((4, STEPS), (6, STEPS), (8, STEPS)) or y.shape != (STEPS,) or not np.isin(y, [-1, 1]).all()
             or not ((prob > 0) & (prob < 1)).all()):
         raise ValueError("invalid potential forecasts")
     p = prob.reshape(len(prob), B, BLOCK)

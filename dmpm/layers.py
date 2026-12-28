@@ -412,18 +412,78 @@ def identity(raw):
     return out
 
 
+def expert_cells(x, y, p, priors, actions):
+    """Cross the fit horizon and prior of the second half of the mixture.
+
+    All readouts are frozen at the start of a block, even for full history.
+    The first half of each forecast continues online. Rows never move across
+    time, and no new actions are selected from these counterfactual scores.
+    """
+    if (p.shape != (4, N) or actions.shape != (B,) or actions[0] & 4
+            or not np.isin(actions, MASKS).all()):
+        raise ValueError("invalid locked decisions")
+    chosen = p[(actions & 3).repeat(W), np.arange(N)]
+    cells = np.tile(chosen, (4, 1))
+    for j in np.flatnonzero(actions & 4):
+        t = j*W
+        arm = actions[j] & 3
+        for cell, (start, center) in enumerate(((t-W, 0), (t-W, arm), (0, 0), (0, arm))):
+            beta = ts.r.ridge(x[start:t], y[start:t], priors[center], 5.)
+            cells[cell, t:t+W] = .5*(chosen[t:t+W]+expit(x[t:t+W] @ beta))
+    # Row 0 is always the protected common reference, row 1 has no extra read.
+    prob = np.vstack((p[0], chosen, cells))
+    return b.protected(prob, y)[1][:, 1:]
+
+
+def factorial(raw):
+    """Exploratory matched-price analysis on the two Lisbon groups only."""
+    ny, dev, fixed, paced = early(raw)
+    prior = common_coefficients(ny)
+    x, labels = panel(prior, dev[:, 0], dev[:, 1], ("linked",))
+    fit = b.estimate(x, labels["linked"][1], np.arange(len(dev)) % 4 == 3, fee=FEE)
+    out = {}
+    for name, sample in (("primary", fixed), ("slower", paced)):
+        z = np.stack([b.information(a, c) for a, c in sample])
+        a, fee = policies(z, fit)[1]["net"]
+        effects = []
+        for (old, cur), arm in zip(sample, a):
+            x0 = b.designs(old)["linked"]
+            x1 = b.designs(cur)["linked"]
+            ps = b.profiles(prior["linked"], x0, old[:, 0])
+            y = cur[:, 0]
+            p = forecasts(x1, y, ps)
+            g = expert_cells(x1, y, p[:4], ps, arm)
+            original = b.protected(p, y)[1]
+            np.testing.assert_allclose(g[:, 1], b.pick(original, arm), rtol=0., atol=1e-12)
+            np.testing.assert_allclose(g[:, 0], b.pick(original, arm & 3), rtol=0., atol=1e-12)
+            prices = np.tile(FEE[arm, None]+fee, (1, 5))
+            prices[:, 0] = FEE[arm & 3]+fee
+            effects.append((g-prices).mean(0))
+        none, sc, sp, fc, fp = np.stack(effects).T
+        out[name] = dict(blocks=int(np.count_nonzero(a & 4)),
+                         people=int(np.any(a & 4, axis=1).sum()),
+                         means=[float(v.mean()) for v in (none, sc, sp, fc, fp)],
+                         short_minus_full=b.contrast((sc+sp-fc-fp)/2, 8),
+                         profile_minus_common=b.contrast((sp+fp-sc-fc)/2, 8),
+                         interaction=b.contrast((sp-sc)-(fp-fc), 8),
+                         short_profile_minus_none=b.contrast(sp-none, 8))
+    return out
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("archive", type=Path)
     p.add_argument("--stress", action="store_true")
     mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--factorial", action="store_true", help="hold the access decisions fixed")
     mode.add_argument("--identity", action="store_true", help="all within-group archive pairings")
     mode.add_argument("--transfer", action="store_true", help="run the separate New York experiment")
     args = p.parse_args()
-    if args.identity:
+    if args.identity or args.factorial:
         if args.stress:
-            p.error("identity only uses the human cohorts")
-        print(json.dumps(identity(args.archive.read_bytes()), sort_keys=True, allow_nan=False))
+            p.error("archive and mixture controls only use human choices")
+        control = identity if args.identity else factorial
+        print(json.dumps(control(args.archive.read_bytes()), sort_keys=True, allow_nan=False))
         return
     experiment = transfer if args.transfer else study
     print(json.dumps(experiment(args.archive.read_bytes(), stress=args.stress),
