@@ -561,18 +561,23 @@ def recalibration(pred, g, a, *, all_actions=False):
     return np.clip(ratio, 1/3, 3.)
 
 
+def fourth_pairs(raw):
+    """Fixed and slow groups for third-to-fourth visit replay."""
+    _, old, new, _ = ts.load(raw)
+    _, old_ny, new_ny, _ = ts.load(raw, reverse=True)
+    old_slow, new_slow = b.slow(raw)
+    return {"lisbon": list(zip(old[:, -N:], new)),
+            "ny": list(zip(old_ny[:, -N:], new_ny)),
+            "slow": list(zip(old_slow, new_slow))}
+
+
 def cost_transfer(raw, *, all_actions=False):
     """Replay S2 error calibration into visits 3 and 4. No target outcomes in fit."""
     prior_rows, early = cohorts(raw)
     prior = l.common_coefficients(prior_rows)
     mechanisms = ("linked", "state_window")
     history = {k: replay(prior, pairs, mechanisms) for k, pairs in early.items()}
-    _, old, new, _ = ts.load(raw)
-    _, old_ny, new_ny, _ = ts.load(raw, reverse=True)
-    old_slow, new_slow = b.slow(raw)
-    fourth = {"lisbon": list(zip(old[:, -N:], new)),
-              "ny": list(zip(old_ny[:, -N:], new_ny)),
-              "slow": list(zip(old_slow, new_slow))}
+    fourth = fourth_pairs(raw)
     reports = {}
     for visit, groups in (("third", next_visit(raw)), ("fourth", fourth)):
         reports[visit] = {}

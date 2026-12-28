@@ -7,7 +7,7 @@ except ImportError:
     np = None
 
 if np is not None:
-    from dmpm import ensemble as e, incremental as v
+    from dmpm import ensemble as e, horizon as h, incremental as v
 
 
 @unittest.skipIf(np is None, "requires NumPy and SciPy")
@@ -250,3 +250,69 @@ class AccessCosts(unittest.TestCase):
         self.assertAlmostEqual(factors[1, 0, 0], (.025+6*.00075)/.031)
         self.assertAlmostEqual(factors[1, 1, 0], 1.)
         self.assertAlmostEqual(factors[1, 1, 1], .025/.031)
+
+    def test_window_labels_count_one_restart_and_handle_short_tail(self):
+        g = np.array([[.018, .004, -.001, .003, 0., .003]])
+        y = h.labels(g, True)
+        np.testing.assert_allclose(y, [[.018, .004, .002]])
+        np.testing.assert_allclose(h.labels(g, False), [[.018, .004, 0.]])
+        costs = v.targets(y[:, 1:])
+        np.testing.assert_allclose(costs[0, :, 0, 0], [.003-v.RESUME, .001-v.RESUME])
+        np.testing.assert_allclose(costs[0, :, 1, 0], [.003, .001])
+
+    def test_block_extensions_are_held_and_the_last_partial_block_is_billed(self):
+        a = h.expand(np.array([[True, False, True]]), 6)
+        np.testing.assert_array_equal(a, [[1, 0, 0, 0, 1, 1]])
+        g = np.full(a.shape, .003)
+        net = h.ledger(g, a, h.starts(6))
+        self.assertAlmostEqual(float(net[0]*6), .006-2*v.CHECK-v.RESUME)
+        self.assertAlmostEqual(h.ledger(g, a, [])[0]*6, .006-v.RESUME)
+        with self.assertRaises(ValueError):
+            h.expand(np.array([[True, False]]), 6)
+
+    def test_window_inputs_only_see_the_prefix(self):
+        x = v.signals(self.old, self.stream)
+        alt = self.stream.copy()
+        alt[100:] *= -1
+        y = v.signals(self.old, alt)
+        np.testing.assert_array_equal(h.spans(x[None])[:, :2], h.spans(y[None])[:, :2])
+        np.testing.assert_array_equal(h.spans(x[None])[0, :, -1], [3, 3, 3, 2])
+
+    def test_plan_covariance_matches_all_person_permutations(self):
+        from itertools import permutations
+        g = self.rng.normal(size=(3, 6))
+        a = h.expand(np.array([[1, 0, 0], [1, 0, 1], [1, 1, 0]], bool), 6)
+        own = h.ledger(g, a, h.starts(6))
+        swaps = [h.ledger(g, a[list(p)], h.starts(6)) for p in permutations(range(3))]
+        self.assertAlmostEqual(h.matching(g, a), own.mean()-np.mean(swaps))
+        self.assertAlmostEqual(h.matching(g, np.ones_like(a)), 0.)
+
+    def test_same_cost_retiming_only_swaps_legal_three_block_runs(self):
+        # A single return can occur in either full window after the first.
+        g = np.zeros((1, 12))
+        g[:, 4:7] = .02
+        a = h.expand(np.array([[True, False, True, False, False]]), 12)
+        s = h.timing(g, a)
+        self.assertEqual((s["eligible"], s["flexible"]), (2, 1))
+        self.assertAlmostEqual(s["gain"], .03/12)
+        self.assertEqual(h.timing(g, np.ones_like(a))["flexible"], 0)
+
+    def test_missed_read_costs_agree_with_earlier_one_step_decomposition(self):
+        g = self.rng.normal(size=(6, 6))
+        a = self.rng.random((6, 6)) < .5
+        a[:, 0] = True
+        r = v.mistakes(g, a, v.targets(g[:, 1:]))
+        b = h.regret(g, a)
+        for k in b:
+            self.assertAlmostEqual(b[k], r["continue" if k == "continued_use" else k]["cost"])
+
+    def test_zero_signal_control_pays_for_probes_and_prefers_stopping(self):
+        x = self.rng.normal(size=(4, 5, 3))
+        g = np.zeros((4, 6))
+        result = h.compare(x, g, x, g)
+        self.assertEqual(set(result["deltas"]), {"stop50", "always", "dev_cut", "instant", "frequent"})
+        self.assertEqual(result["cut"], 0)
+        self.assertEqual(result["policies"]["span"]["reads"], 4)
+        self.assertLess(result["deltas"]["dev_cut"][0], 0.)
+        with self.assertRaises(ValueError):
+            h.compare(x, g, x, g[:, :-1])
