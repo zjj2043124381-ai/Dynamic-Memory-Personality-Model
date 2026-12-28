@@ -71,8 +71,10 @@ def decode(d):
                                      np.where(valid, r, 0), 2*flip-3)))
 
 
-def load_panel(path, *, test=False):
-    """Only decompress requested members. Development never loads visit 2."""
+def load_panel(path, *, test=False, revisit=False):
+    """Defaults are unchanged. Explicit revisit pairs the first 24 visitors."""
+    if test and revisit:
+        raise ValueError("choose the holdout or the development revisit")
     raw = Path(path).read_bytes()
     if hashlib.sha256(raw).hexdigest() != DIGEST:
         raise ValueError("not the specified RL_retest_OSF_v3.zip")
@@ -90,7 +92,7 @@ def load_panel(path, *, test=False):
             raise ValueError("expected 40 complete visit pairs")
         order = np.random.Generator(np.random.PCG64(SPLIT_SEED)).permutation(ids)
         chosen = order[24:] if test else order[:24]
-        visit = 2 if test else 1
+        visit = 2 if (test or revisit) else 1
         return np.stack([decode(loadmat(io.BytesIO(archive.read(pairs[int(i), visit])),
                                         variable_names=["A", "R", "a_side", "random_lr", "T"],
                                         squeeze_me=True, struct_as_record=False))
