@@ -93,13 +93,13 @@ def profiles(common, x, y):
 
 def protected(prob, y):
     """Each block can spend only 1/B of the original total risk allowance."""
-    if (prob.shape != (4, STEPS) or y.shape != (STEPS,) or not np.isin(y, [-1, 1]).all()
+    if (prob.shape not in ((4, STEPS), (8, STEPS)) or y.shape != (STEPS,) or not np.isin(y, [-1, 1]).all()
             or not ((prob > 0) & (prob < 1)).all()):
         raise ValueError("invalid potential forecasts")
-    p = prob.reshape(4, B, BLOCK)
+    p = prob.reshape(len(prob), B, BLOCK)
     base = p[:1]
     actual = y.reshape(1, B, BLOCK)
-    balance = np.full((4, B), LIMIT)
+    balance = np.full((len(prob), B), LIMIT)
     gains = np.empty_like(p, dtype=float)
     for j in range(BLOCK):
         lower = np.exp(-.5*balance)
@@ -140,16 +140,16 @@ def panel(priors, old, current, models=MODELS):
                                 for k, records in outcomes.items()}
 
 
-def estimate(x, gains, calibrate):
-    """Three value regressions. Only calibration participants set the slopes."""
-    if (calibrate.dtype != np.bool_ or calibrate.shape != (len(x),) or
-            not calibrate.any() or calibrate.all() or gains.shape != (*x.shape[:2], 4)):
+def estimate(x, gains, calibrate, *, fee=FEE):
+    """One regression per nondefault route. Hold people out to set slopes."""
+    if (fee.shape not in ((4,), (8,)) or calibrate.dtype != np.bool_ or calibrate.shape != (len(x),) or
+            not calibrate.any() or calibrate.all() or gains.shape != (*x.shape[:2], len(fee))):
         raise ValueError("disjoint participant subsets required")
     train = ~calibrate
     x_fit = x[train].reshape(-1, x.shape[-1])
     x_cal = x[calibrate].reshape(-1, x.shape[-1])
     out = []
-    for j in range(1, 4):
+    for j in range(1, len(fee)):
         y = gains[train, :, j].ravel()
         target = gains[calibrate, :, j].ravel()
         mean, sd = float(y.mean()), max(float(y.std()), 1.e-8)
@@ -163,12 +163,12 @@ def estimate(x, gains, calibrate):
             slope = float(np.clip((d @ (target-target.mean()))/(d @ d + 1e-10), 0., 1.))
             adjustment[method] = (float(target.mean()-slope*p.mean()), slope)
         out.append((net, mean, sd, adjustment))
-    schedule = (gains.mean(0)-FEE).argmax(-1)
+    schedule = (gains.mean(0)-fee).argmax(-1)
     return out, schedule
 
 
 def predict(x, fitted, method):
-    scores = np.zeros((*x.shape[:-1], 4))
+    scores = np.zeros((*x.shape[:-1], 1+len(fitted[0])))
     for j, (net, mean, sd, adjustment) in enumerate(fitted[0], 1):
         a, b = adjustment[method]
         scores[..., j] = a+b*(mean+sd*rv._values(x, net)[method])
