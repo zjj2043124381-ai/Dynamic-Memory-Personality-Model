@@ -264,6 +264,26 @@ compare(r.load_panel("RL_retest_OSF_v3.zip"))
 
 **验证顺序。** 先锁原组合、阻断转存与延迟转存、无额外冲突抑制、校准 Q、双向 Q、校准滑窗和共享滑窗。所有方法共享同一预测时点和相同可见信息。先核对匿名合成夹具及两份独立实现，再确定可评分分母、主对比和同时区间。若只有平均损失改善，而某种切换方向的代价不可接受，保留该失败条件。没有新的独立序列时不声称对任意反转规律有效。
 
+
+<a id="external-pilot"></a>
+
+### 外部双选检验的计分约定
+
+**计分前固定。** 已检查表结构、列值域和分组，尚未计算任何模型在新样本上的成绩。采用[原作者的分析目录](https://github.com/dimarkov/pybefit/tree/813aeb5ad2c7bbed90ecd7d947bce9fe981c9702/examples/temporal_rev_learn)，按[转换代码](https://github.com/dimarkov/pybefit/blob/813aeb5ad2c7bbed90ecd7d947bce9fe981c9702/examples/temporal_rev_learn/behavioral_data/pilot/format_behavioral_data.py)的先导组版本读取 [responses.csv](https://raw.githubusercontent.com/dimarkov/pybefit/813aeb5ad2c7bbed90ecd7d947bce9fe981c9702/examples/temporal_rev_learn/behavioral_data/pilot/responses.csv) 和 [outcomes.csv](https://raw.githubusercontent.com/dimarkov/pybefit/813aeb5ad2c7bbed90ecd7d947bce9fe981c9702/examples/temporal_rev_learn/behavioral_data/pilot/outcomes.csv)。[原文](https://doi.org/10.3389/fnbeh.2022.962494)报告 14 人从规则版本开始，10 人从不规则版本开始。OSF 先导目录中按文件名筛选有 25 个正式工作空间文件，不直接从中选人。代码校验两张公开表的 Git 对象标识、分组、行序、时槽和缺答一致性。只发布汇总。
+
+* [外部检验代码](dmpm/external_reversal.py)只使用 Waltmann 等的原开发组第一访 24 人拟合群体先验。新研究只用本人的前 80 个时槽校准，系数此后锁定。第 81–800 个时槽只做描述，第 801–1000 个时槽为主结果。各时槽先预测再用本次反馈更新状态，缺答仍计时。每人有效选择平均负对数似然，再给每人相同权重。
+* 位置随机化字段未导出，双方都去掉位置惯性列。这是共同去除该线索的迁移版本。其余五个行为线索、六个记忆尺度和两级正则化一致。组别只用于分层汇总。程序不读正确答案表、未选牌的真实回报、未来反转点或作者模型参数。
+* 同时报告原三机制 linked 和一个改版 delay。改版将每次有反馈时移出的证据暂存，等下一次有反馈时，只有新证据方向与暂存方向一致才转入长期。期间缺答使暂存量衰减，缺答当次移出的量不新增暂存。这里两次经历可能相关，一致不能算独立核实。A–D 沿用上文固定系数，另列可自校准的四个对照。
+* 18 项配对差共用双侧 Bonferroni 95% 区间，单位为人。分别对原版和改版比较 Q、滑窗、双向 Q、共享滑窗、去长期，再比较两版、两项其余消融和五项 A–D 对比。某版相对前四个强对手的区间下界都大于零才称同时胜出，改版还需单列与原版的比较。预先保留两种切换方向和失败例。每个条件只有一种题序，区间不覆盖新题序的不确定性。
+* 50 人可查证组保持独立，暂不计分。该任务若继续，须先单独锁定三类行动的预测规则。不得按本次成绩选择其模型或重调先导组。
+
+将两份未转码 CSV 与前述压缩包放在仓库根目录后运行。测试使用模拟数据和独立逐迹复算。
+
+```bash
+python -B -m unittest discover -s tests -p test_external_reversal.py
+python -B -m dmpm.external_reversal RL_retest_OSF_v3.zip responses.csv outcomes.csv
+```
+
 <a id="interpretation"></a>
 
 ## 从理解一条消息到改写旧记忆
