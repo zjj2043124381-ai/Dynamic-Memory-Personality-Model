@@ -1758,6 +1758,27 @@ function repeatSource(n, reverse, recovery) {
       </div>
       <a data-keep="13" href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/REVERSAL.md#reserve"></a>
     </div>
+    <div class="hmRead" role="group" aria-labelledby="rtCueTitle">
+      <div class="hmEyebrow" data-keep="20"></div>
+      <h2 id="rtCueTitle" data-keep="21"></h2>
+      <p data-keep="22"></p>
+      <div class="hmReadGrid">
+        <form id="rtCueForm">
+          <label><span data-keep="23"></span><select id="rtCueCost">
+            <option value="0">0</option><option value="0.5">0.5</option><option value="1" selected>1</option><option value="2">2</option>
+          </select></label>
+        </form>
+        <div aria-live="polite">
+          <dl>
+            <div><dt data-keep="24"></dt><dd id="rtCueAll"></dd></div>
+            <div><dt data-keep="25"></dt><dd id="rtCuePersonal"></dd></div>
+            <div><dt data-keep="26"></dt><dd id="rtCueCount"></dd></div>
+          </dl>
+          <p class="hmSmall" data-keep="28"></p>
+        </div>
+      </div>
+      <a data-keep="29" href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/REVERSAL.md#overlap-results"></a>
+    </div>
     <div class="hmEvidence">
       <h2 data-home="findings"></h2>
       <div class="hmRow"><h3 data-keep="17"></h3><p data-keep="18"></p><a href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/REVERSAL.md#switch-results"><span data-keep="19"></span> →</a></div>
@@ -2859,7 +2880,17 @@ function repeatSource(n, reverse, recovery) {
     "查看证据与反例",
     "旧反馈的方向必须保留吗？",
     "27 人的 6,480 个后段位置中，按条件恢复比按选项滑窗预测得更准。只保留冲突总量也取得了相近的分数。两批数据中，让强化学习和滑窗也能切换策略后，记忆模型都没有显示稳定优势。",
-    "查看预定检验和探索结果"
+    "查看预定检验和探索结果",
+    "真人数据 · 29 人",
+    "旧关联更清楚，新关联会受损吗？",
+    "睡眠中有声音提示的材料与未提示的材料相比，早学关联的正确率高 5.29 个百分点，晚学关联低 8.28 个百分点。14 人同时出现这两个方向的差异。",
+    "晚学损失相对早学收益的权重",
+    "全部提示的估算净值",
+    "按睡前表现选人的估算净值",
+    "选中人数",
+    "个百分点",
+    "改动权重只改变评分。按人预测未显示稳定优势。观测差来自不同材料，不能认定同一条记忆被恢复或破坏。",
+    "查看配对结果与误差范围"
   ],
   "zh-Hant": [
     "遺忘與恢復 · 合成實驗",
@@ -2881,7 +2912,17 @@ function repeatSource(n, reverse, recovery) {
     "查看證據與反例",
     "舊回饋的方向必須保留嗎？",
     "27 人的 6,480 個後段位置中，依條件恢復比按選項滑動視窗預測得更準。只保留衝突總量也取得了相近的分數。兩批資料中，讓強化學習和滑動視窗也能切換策略後，記憶模型都沒有顯示穩定優勢。",
-    "查看事前檢驗和探索結果"
+    "查看事前檢驗和探索結果",
+    "真人資料 · 29 人",
+    "舊關聯更清楚，新關聯會受損嗎？",
+    "比較睡眠中有聲音提示與沒有提示的材料，先學關聯的正確率高 5.29 個百分點，後學關聯低 8.28 個百分點。14 人同時呈現這兩個方向的差異。",
+    "後學損失相對先學收益的權重",
+    "全部提示的估計淨值",
+    "依睡前表現選人的估計淨值",
+    "選中人數",
+    "個百分點",
+    "調整權重只改變評分。個人化預測未顯示穩定優勢。差異來自不同材料，無法認定同一條記憶被恢復或破壞。",
+    "查看配對結果與誤差範圍"
   ],
   "en": [
     "Forgetting and retrieval · Simulation",
@@ -2903,7 +2944,17 @@ function repeatSource(n, reverse, recovery) {
     "See the evidence",
     "Do we need the original sign of old feedback?",
     "Across 6,480 late trials from 27 people, selective recall beat a separate sliding window for each option. Keeping only the amount of disputed evidence scored similarly. In neither sample did memory clearly win once the competing models could also switch strategies.",
-    "See planned and exploratory tests"
+    "See planned and exploratory tests",
+    "Human data · 29 people",
+    "What happens to the newer association?",
+    "For items cued during sleep, accuracy was 5.29 percentage points higher for earlier associations and 8.28 points lower for later ones than for uncued items. Both differences appeared in 14 people.",
+    "Weight of a later loss relative to an earlier gain",
+    "Estimated net score if everyone is cued",
+    "Estimated score using presleep performance",
+    "People selected",
+    "pp",
+    "The weight changes the scoring rule. Personalization showed no clear advantage. Different items were compared, so these results cannot establish that a particular memory was restored or lost.",
+    "See paired results and uncertainty"
   ],
   "ja": [
     "忘却と想起 · シミュレーション",
@@ -2925,7 +2976,17 @@ function repeatSource(n, reverse, recovery) {
     "検証結果を見る",
     "古いフィードバックの向きは必要か",
     "27人の後半6,480試行では、条件付きの再利用が選択肢別の移動窓より正確でした。矛盾する証拠の総量だけを残しても同程度の成績でした。比較モデルにも戦略の切り替えを許すと、どちらの標本でも記憶モデルの優位性は確認できませんでした。",
-    "事前に定めた検証と探索的分析"
+    "事前に定めた検証と探索的分析",
+    "実験データ · 29人",
+    "先に学んだことを思い出すと、後の学習に何が起きる？",
+    "睡眠中に音の手がかりを与えた項目では、与えなかった項目より、先に学んだ連合の正答率が5.29ポイント高く、後から学んだ連合は8.28ポイント低くなりました。両方の差が見られたのは14人です。",
+    "先の学習の利得に対する後の学習の損失の重み",
+    "全員に提示した場合の推定純得点",
+    "就寝前の成績で選んだ場合の推定純得点",
+    "選ばれた人数",
+    "ポイント",
+    "重みが変えるのは採点方法です。個人別の選択に明確な優位性はありません。比べた項目が異なるため、特定の記憶が回復したか失われたかは判断できません。",
+    "対応のある比較と推定の幅を見る"
   ],
   "es": [
     "Olvido y recuperación · Simulación",
@@ -2947,12 +3008,33 @@ function repeatSource(n, reverse, recovery) {
     "Ver la evidencia",
     "¿Hace falta recordar el signo de la señal original?",
     "En 6.480 ensayos finales de 27 personas, la recuperación selectiva superó a una ventana móvil por opción. Conservar solo la cantidad de evidencia en conflicto dio resultados similares. Al permitir que los otros modelos también cambiaran de estrategia, la ventaja dejó de ser clara en ambas muestras.",
-    "Ver pruebas previstas y análisis exploratorios"
+    "Ver pruebas previstas y análisis exploratorios",
+    "Datos de 29 personas",
+    "¿Qué ocurre con lo aprendido después?",
+    "En los ítems con señales sonoras durante el sueño, el acierto superó al de los ítems sin señal en 5,29 puntos porcentuales para las primeras asociaciones y fue 8,28 puntos menor para las posteriores. Ambas diferencias aparecieron en 14 personas.",
+    "Peso de la pérdida posterior frente a la ganancia inicial",
+    "Saldo estimado al dar señales a todos",
+    "Saldo estimado al elegir según el rendimiento previo",
+    "Personas seleccionadas",
+    "pp",
+    "El peso solo cambia la puntuación. La selección individual no mostró una ventaja clara. Se compararon ítems distintos y no se puede afirmar que un recuerdo concreto se recuperara o se perdiera.",
+    "Ver comparaciones e incertidumbre"
   ]
 }
   function renderKeep(){
     const w=keepWords[current]
     for(const el of root.querySelectorAll("[data-keep]"))el.textContent=w[+el.dataset.keep]
+    // Public aggregate contrasts, Joensen et al. Sheet7. See dmpm.overlap.
+    const cueCost=by("CueCost")
+    for(const opt of cueCost.options)opt.textContent=Number(opt.value).toLocaleString(current)+" ×"
+    const cueRows=[[0.05287356321839086,0.05287356321839086,29],[0.011494252873563265,-0.015517241379310275,26],[-0.02988505747126433,-0.006896551724137929,1],[-0.11264367816091951,0,0]]
+    const [all,personal,count]=cueRows[cueCost.selectedIndex]
+    for(const [id,num] of [["CueAll",all],["CuePersonal",personal]]){
+      const target=by(id)
+      target.textContent=(num>0?"+":"")+(100*num).toLocaleString(current,{minimumFractionDigits:2,maximumFractionDigits:2})+" "+w[27]
+      target.dataset.minus=String(num<0)
+    }
+    by("CueCount").textContent=count+" / 29"
     const chance=by("KeepChance"),votes=by("KeepVotes")
     for(const opt of chance.options)opt.textContent=(100*Number(opt.value)).toLocaleString(current)+"%"
     // Uniform prior, eight independent checks. Every count is equally likely.
@@ -2968,6 +3050,8 @@ function repeatSource(n, reverse, recovery) {
       el.dataset.minus=String(v<0)
     }
   }
+  by("CueCost").addEventListener("change",renderKeep)
+  by("CueForm").addEventListener("submit",e=>e.preventDefault())
   by("KeepForm").addEventListener("change",renderKeep)
   by("KeepForm").addEventListener("submit",e=>e.preventDefault())
   function showOverview(){

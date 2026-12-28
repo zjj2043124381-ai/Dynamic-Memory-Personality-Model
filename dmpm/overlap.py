@@ -25,7 +25,7 @@ COLUMNS = "ABCDKLMNPQRS"
 EPS = 1e-10
 
 
-def decode(content):
+def decode(content, *, matched=False):
     """Read only the checked archive's three four-column accuracy blocks."""
     if hashlib.sha256(content).hexdigest() != DIGEST:
         raise ValueError("expected unmodified 2LvlDta.xlsx from OSF q2sfv")
@@ -49,12 +49,13 @@ def decode(content):
     for start, label in zip(("A", "K", "P"), ("T1", "T2 Not tested", "T2 Tested")):
         if read(start+"2") != label:
             raise ValueError("condition order changed")
-    for j, col in enumerate(COLUMNS):
+    columns = COLUMNS+("FGHIUVWX" if matched else "")
+    for j, col in enumerate(columns):
         if read(col+"5") != ("NTMR", "TMR")[j % 2]:
             raise ValueError("cue order changed")
         if j % 2 == 0 and read(col+"4") != ("1st encoded", "2nd encoded")[j//2 % 2]:
             raise ValueError("pair order changed")
-    return np.array([[read(c+str(i)) for c in COLUMNS] for i in range(6, 35)])
+    return np.array([[read(c+str(i)) for c in columns] for i in range(6, 35)])
 
 
 def contrasts(rows):
@@ -149,11 +150,64 @@ def evaluate(rows):
             "policy": rules(baseline, main)}
 
 
+def stress(rows):
+    """Post-hoc checks. The final eight columns are only for reconciliation."""
+    if rows.shape != (29, 20):
+        raise ValueError("expected both scoring grids")
+    raw, matched = rows[:, :12], rows[:, 12:]
+    baseline, delta, _ = contrasts(raw)
+    if not np.isfinite(matched).all() or (matched < 0).any() or (matched > 1).any():
+        raise ValueError("invalid matched score")
+    for values, denom in ((raw, 30), (matched, 28)):
+        if np.max(np.abs(values*denom-np.rint(values*denom))) > EPS:
+            raise ValueError("unexpected test denominator")
+
+    def t_stat(x):
+        spread = x.std(ddof=1)
+        return float(x.mean()*np.sqrt(len(x))/spread) if spread > EPS else None
+
+    gain, harm = delta.T
+    a, b, c, d, e, f, g, h = matched.T
+    check = [t_stat(x) for x in (gain, harm, gain+harm, b+d-a-c, f-e, g-h)]
+    # At most one binary result per person can be flipped, not one per cell.
+    available = np.rint(30*raw[:, 4:8]).astype(int)
+    views = np.vstack([np.zeros(4, dtype=int), np.eye(4, dtype=int), -np.eye(4, dtype=int)])
+    options = available[:, None, :]+views[None, :, :]
+    valid = ((options >= 0) & (options <= 30)).all(axis=-1)
+    early, late = options[..., 1]-options[..., 0], options[..., 2]-options[..., 3]
+    def bounds(indicator):
+        return [int(np.all(indicator | ~valid, axis=1).sum()),
+                int(np.any(indicator & valid, axis=1).sum())]
+    joint = bounds((early > 0) & (late > 0))
+    positive = bounds(early-late > 0)
+    net = early-late
+    low = np.where(valid, net, 999).min(1).mean()/30
+    high = np.where(valid, net, -999).max(1).mean()/30
+    # Separately, one change TOTAL. Every affected training fold is refit.
+    matrix = projection(baseline)
+    y = net[:, 0].copy()
+    values = []
+    for i, j in np.argwhere(valid[:, 1:]):
+        changed = y.copy()
+        changed[i] = net[i, j+1]
+        chosen = (matrix @ changed) > EPS
+        values.append([chosen.sum(), (chosen*changed).mean()/30])
+    return {"paired_t": check, "one_per_person": {
+                "both": joint, "net_positive": positive, "net_mean": [low, high]},
+            "one_total": {"cases": len(values), "min": np.min(values, axis=0).tolist(),
+                          "max": np.max(values, axis=0).tolist()}}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("table", type=Path)
+    parser.add_argument("--audit", action="store_true", help="also check the adjusted scores and one-answer perturbations")
     args = parser.parse_args()
-    print(json.dumps(evaluate(decode(args.table.read_bytes())), indent=2, allow_nan=False))
+    x = decode(args.table.read_bytes(), matched=args.audit)
+    report = evaluate(x[:, :12])
+    if args.audit:
+        report["stress"] = stress(x)
+    print(json.dumps(report, indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":

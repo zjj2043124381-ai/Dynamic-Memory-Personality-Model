@@ -16,6 +16,8 @@
 
 **越不相信，反而记得越牢？** [在五语首页改变同一条消息的背景](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#about-zh-Hans)。一条反对消息让相信程度从 84.5% 降至 70.2%，模拟中的旧权重却从 0.800 升至 0.826。原规则由关联与旧强度决定增减方向。按证据方向修改后，旧权重降至 0.774。[判读、写回、缓存错误与估值网络](REVERSAL.md#interpretation)分别给出稳定和反转时的成败条件。
 
+[旧关联更清楚，新关联会受损吗？](REVERSAL.md#overlap-results) 睡眠中有声音提示的材料与未提示的材料相比，早学关联的正确率高 5.29 个百分点，晚学关联低 8.28 个百分点。14 人同时出现这两个方向的差异。 改动权重只改变评分。按人预测未显示稳定优势。观测差来自不同材料，不能认定同一条记忆被恢复或破坏。
+
 [旧反馈的方向必须保留吗？](REVERSAL.md#switch-results) 27 人的 6,480 个后段位置中，按条件恢复比按选项滑窗预测得更准。只保留冲突总量也取得了相近的分数。两批数据中，让强化学习和滑窗也能切换策略后，记忆模型都没有显示稳定优势。
 
 [真人主动查证](REVERSAL.md#active-results) 50 人的 9,993 次有效决定中，36 人在按条件恢复时比持续隔离预测得更好。但抹掉旧反馈的正负方向也取得了相近成绩。 [现在用不上，值得先留着吗？](REVERSAL.md#reserve)
@@ -259,7 +261,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **反馈实验的外推边界。** [配对敏感性检验](PROTOCOL.md#coupling)固定 48 份合成脚本，只改变两路行动的随机配对方式。纠错后预计有 34.32 至 46.40 对仍会分开。两路都没有错误事件、但各自随机行动时，也有 42.85 对。下一步让同一开局对应两种未揭示的后续情境，并对照同样随机条件下从未发生错误的两条路径。
 
-**2026-12-28 进度。** 已完成[双选 24 人](REVERSAL.md#external-results)、[主动查证 50 人](REVERSAL.md#active-results)和[规则切换 27 人](REVERSAL.md#switch-results)的时间外预测。[三机制的八种组合与可切换对手](REVERSAL.md#switch-audit)尚无跨任务的稳定赢家。[五步反例](REVERSAL.md#old-sign)说明旧方向在什么条件下可能改变选择。下一批需留出新人与新题序，单列超时，区分查证、相信与行为，同时计入被恢复内容对新学习的干扰。
+**2026-12-28 进度。** [29 人重叠关联实验](REVERSAL.md#overlap-results)已按人复算并做留一人预测。按睡前两项成绩选择提示没有优于训练组平均。五语首页可调整新旧知识的相对权重。此前的[双选 24 人](REVERSAL.md#external-results)、[主动查证 50 人](REVERSAL.md#active-results)和[规则切换 27 人](REVERSAL.md#switch-results)是不同的预测任务。[三机制及等预算切换](REVERSAL.md#switch-audit)未证实跨任务稳定优势。下一步用新批次区分只读恢复与恢复写回，检查新知识损害、拒绝率和持续污染。
 
 | 哪个问题仍未解决 | 当前证据 | 下一次检验 |
 | --- | --- | --- |
@@ -282,7 +284,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **首页核验。** 五种语言各有研究假设、动态权重示例、数据结果与证据限制。四种屏宽共核对 100 个页面状态和 2,020 个示例参数组合。完整实验目录和详细方案保留中文。
 
-**本轮复核。** 2026-12-28，Python 3.12.15 完整环境 779 项测试通过。关闭可选依赖后 370 项通过、409 项跳过。新增 11 项测试覆盖刺激与按键映射、资料完整性、时间隔离、三机制开关和等预算切换。五种语言共核对 405 组保留与读取决策、20 种语言与宽度组合、报告链接和数值复算。[检验规则、反例及未决项](REVERSAL.md#switching)已更新。此前的 Rust 片段仍未编译。
+**本轮复核。** Python 3.12.15 完整环境通过 790 项，关闭可选依赖后 370 项通过、420 项跳过。[新增测试](tests/test_overlap.py)覆盖方向、分母、留整人、平手、评分边界和扰动。五语首页核对 425 组交互结果和 20 种语言与宽度组合。原有 Rust 片段尚未编译。
 
 **此前复核。** 2026-12-26 在 Python 3.12.15、NumPy 2.5.4、SciPy 1.18.1、openpyxl 3.1.5 环境通过 631 项测试。Python 3.14.9 用 `python -B -S -m unittest discover -s tests` 通过 327 项，另 304 项因可选依赖跳过。合成反例、公开观测和未能复现的比较分开记录。数据出处、运行命令及未通过的假设见[实验方案](PROTOCOL.md)。
 
@@ -297,6 +299,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 Different memory structures can make the same predictions. The results do not establish how personality or consciousness arises or show that a person can be reproduced.
 
 [A message can weaken belief while strengthening a trace.](REVERSAL.md#interpretation) In a simulation, a contradictory report lowered belief from 84.5% to 70.2%, yet the old weight rose from 0.800 to 0.826. Compare a directional update, a stale cache and a network that estimates the benefit of writing to memory. A reversal can turn that benefit into a loss.
+
+[What happens to the newer association?](REVERSAL.md#overlap-results) For items cued during sleep, accuracy was 5.29 percentage points higher for earlier associations and 8.28 points lower for later ones than for uncued items. Both differences appeared in 14 people. The weight changes the scoring rule. Personalization showed no clear advantage. Different items were compared, so these results cannot establish that a particular memory was restored or lost.
 
 [Do we need the original sign of old feedback?](REVERSAL.md#switch-results) Across 6,480 late trials from 27 people, selective recall beat a separate sliding window for each option. Keeping only the amount of disputed evidence scored similarly. In neither sample did memory clearly win once the competing models could also switch strategies.
 
@@ -342,6 +346,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 [讀到反證後，信念與記憶強度可能反向改變。](REVERSAL.md#interpretation) 模擬中，相信程度從 84.5% 降至 70.2%，舊權重卻從 0.800 升至 0.826。首頁可比較依證據方向更新的結果，以及估值網路在環境反轉時的失誤。
 
+[舊關聯更清楚，新關聯會受損嗎？](REVERSAL.md#overlap-results) 比較睡眠中有聲音提示與沒有提示的材料，先學關聯的正確率高 5.29 個百分點，後學關聯低 8.28 個百分點。14 人同時呈現這兩個方向的差異。 調整權重只改變評分。個人化預測未顯示穩定優勢。差異來自不同材料，無法認定同一條記憶被恢復或破壞。
+
 [舊回饋的方向必須保留嗎？](REVERSAL.md#switch-results) 27 人的 6,480 個後段位置中，依條件恢復比按選項滑動視窗預測得更準。只保留衝突總量也取得了相近的分數。兩批資料中，讓強化學習和滑動視窗也能切換策略後，記憶模型都沒有顯示穩定優勢。
 
 [真人主動查證](REVERSAL.md#active-results) 在 50 人的 9,993 次有效決定中，36 人在按條件恢復時比持續隔離預測得更好。但抹掉舊回饋的正負方向也得到相近成績。 [現在用不上，值得先留著嗎？](REVERSAL.md#reserve)
@@ -386,6 +392,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 [確信が弱まっても記憶の重みは増えるのか](REVERSAL.md#interpretation)　合成実験では、反対の情報を受けて確信が 84.5% から 70.2% に低下する一方、元の記憶の重みは 0.800 から 0.826 に増えた。証拠の向きを使う更新、古いキャッシュによる誤り、環境の逆転による価値推定の失敗を比較する。
 
+[先に学んだことを思い出すと、後の学習に何が起きる？](REVERSAL.md#overlap-results) 睡眠中に音の手がかりを与えた項目では、与えなかった項目より、先に学んだ連合の正答率が5.29ポイント高く、後から学んだ連合は8.28ポイント低くなりました。両方の差が見られたのは14人です。 重みが変えるのは採点方法です。個人別の選択に明確な優位性はありません。比べた項目が異なるため、特定の記憶が回復したか失われたかは判断できません。
+
 [古いフィードバックの向きは必要か](REVERSAL.md#switch-results) 27人の後半6,480試行では、条件付きの再利用が選択肢別の移動窓より正確でした。矛盾する証拠の総量だけを残しても同程度の成績でした。比較モデルにも戦略の切り替えを許すと、どちらの標本でも記憶モデルの優位性は確認できませんでした。
 
 [情報を調べる選択](REVERSAL.md#active-results) 50人の有効な選択9,993件では、記録を隔離し続けるよりも条件付きで読み出す方が36人で予測が改善しました。ただし、矛盾した過去の結果の正負を捨てたモデルも同程度の成績でした。 [今は使えない記憶を残す価値は？](REVERSAL.md#reserve)
@@ -429,6 +437,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 Distintas estructuras de memoria pueden producir las mismas predicciones. Estos resultados no explican aún el origen de la personalidad ni de la conciencia, ni demuestran que sea posible reproducir a una persona.
 
 [Menos confianza y más peso para un recuerdo.](REVERSAL.md#interpretation) En una simulación, un mensaje contrario redujo la confianza del 84,5 % al 70,2 %, mientras el peso anterior subió de 0,800 a 0,826. Comparamos una actualización que considera el sentido de la evidencia, errores de caché y fallos de la red de valor al invertirse el entorno.
+
+[¿Qué ocurre con lo aprendido después?](REVERSAL.md#overlap-results) En los ítems con señales sonoras durante el sueño, el acierto superó al de los ítems sin señal en 5,29 puntos porcentuales para las primeras asociaciones y fue 8,28 puntos menor para las posteriores. Ambas diferencias aparecieron en 14 personas. El peso solo cambia la puntuación. La selección individual no mostró una ventaja clara. Se compararon ítems distintos y no se puede afirmar que un recuerdo concreto se recuperara o se perdiera.
 
 [¿Hace falta recordar el signo de la señal original?](REVERSAL.md#switch-results) En 6.480 ensayos finales de 27 personas, la recuperación selectiva superó a una ventana móvil por opción. Conservar solo la cantidad de evidencia en conflicto dio resultados similares. Al permitir que los otros modelos también cambiaran de estrategia, la ventaja dejó de ser clara en ambas muestras.
 

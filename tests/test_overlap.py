@@ -83,3 +83,33 @@ class OverlapTests(unittest.TestCase):
         rng = np.random.default_rng(77)
         x = rng.random((29, 12))
         self.assertEqual(o.evaluate(x), o.evaluate(x))
+
+    def test_one_answer_is_not_two_independent_edits(self):
+        x = np.full((29, 20), .5)
+        r = o.stress(x)
+        self.assertEqual(r["one_per_person"]["both"], [0, 0])
+        self.assertEqual(r["one_per_person"]["net_positive"], [0, 29])
+        self.assertEqual(r["one_total"]["cases"], 29*8)
+        np.testing.assert_allclose(r["one_per_person"]["net_mean"], [-1/30, 1/30])
+
+    def test_perturbations_at_ceiling_and_floor(self):
+        x = np.zeros((29, 20))
+        x[:, [5, 6]] = 1.
+        r = o.stress(x)
+        self.assertEqual(r["one_total"]["cases"], 29*4)
+        self.assertEqual(r["one_per_person"]["both"], [29, 29])
+        x[:, 8] = .12345
+        with self.assertRaises(ValueError):
+            o.stress(x)
+        with self.assertRaises(ValueError):
+            o.stress(x[:, :12])
+
+    def test_extra_columns_never_enter_policy(self):
+        x = np.random.default_rng(6).integers(0, 31, (29, 20))/30
+        x[:, 12:] = .5
+        a = o.stress(x)
+        x[:, 12:] = np.random.default_rng(11).integers(0, 29, (29, 8))/28
+        b = o.stress(x)
+        self.assertNotEqual(a["paired_t"], b["paired_t"])
+        self.assertEqual(a["one_per_person"], b["one_per_person"])
+        self.assertEqual(a["one_total"], b["one_total"])
