@@ -1,0 +1,280 @@
+"""Estimate the cost of a missed read and a harmful read separately.
+
+A full-information replay on fixed choices, not an intervention on participants.
+Only the first block's paired gain is an input, and both forecasts are paid for
+and available then. Subsequent action decisions use no shadow profile scores.
+"""
+from __future__ import annotations
+
+import argparse
+import io
+import json
+from pathlib import Path
+import zipfile
+
+import numpy as np
+from scipy.special import expit
+
+from . import block_value as b, layers as l, twostep as ts
+
+READ, RESUME, CHECK = .001, .00025, .00010
+W, N = b.BLOCK, b.STEPS
+MODELS = l.MODELS
+FAMILY = 10
+
+
+def cohorts(raw):
+    """Keep all 300 target trials in chronological order for the fixed task."""
+    _, changing, _, slow = l.early(raw)
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        files = ts.verified_members(z, ts.ENTRY, ts.CONTENT)
+        arms = []
+        for group, n in zip(ts.GROUPS, ts.COUNTS):
+            ids = sorted({p for k, p, _ in files if k == group}, key=int)
+            if len(ids) != n:
+                raise ValueError("unexpected fixed-task sample")
+            arm = []
+            for p in ids:
+                history = ts.decode(z.read(files[group, p, "1"]))[-N:]
+                data = z.read(files[group, p, "2"])
+                size = data.count(b" :trial-")
+                if size not in (300, 310):
+                    raise ValueError("unexpected second session")
+                arm.append((history, ts.decode(data, size)[:300]))
+            arms.append(arm)
+    return changing[:, 0], {"lisbon": arms[1]+arms[2], "ny": arms[0],
+                            "slow": list(zip(slow[:, 0], slow[:, 1]))}
+
+
+def signals(history, current):
+    """Compact past summaries. No participant identifier or access to future choices."""
+    if history.shape != (N, 3) or current.shape not in ((N, 3), (2*N, 3)):
+        raise ValueError("unexpected observation window")
+    old = b.moments(history)
+    reliability = np.abs(b.moments(history[:75])-b.moments(history[75:]))
+    rows = []
+    for t in range(W, len(current), W):
+        actual = b.moments(current[:t])
+        recent = b.moments(current[t-W:t])
+        drift = abs(actual-old)
+        same = (recent-old)*(actual-old)
+        age = W/t
+        rows.append(np.r_[age, np.log1p(t/W), abs(old), reliability, drift, same,
+                          old*actual, abs(recent-actual)])
+    return np.stack(rows)
+
+
+def replay(prior, pairs, models=MODELS):
+    """All learning is chronological. The archive changes a prior, not the events."""
+    vocab = {k: [] for k in models}
+    info = []
+    for history, now in pairs:
+        info.append(signals(history, now))
+        source, target = l.designs(history, models), l.designs(now, models)
+        for k in models:
+            profiles = b.profiles(prior[k], source[k], history[:, 0])
+            p = ts.forecast(target[k], now[:, 0], profiles)
+            loss = ts.score(p[0], now[:, 0]).reshape(-1, W).mean(1)
+            # Process the risk budgets in groups of six. No forecast reset.
+            gross = np.concatenate([b.protected(p[:, j:j+N], now[j:j+N, 0])[1][:, 3]
+                                    for j in range(0, len(now), N)])
+            vocab[k].append((loss, gross))
+    return np.stack(info), {k: np.stack(v).transpose(1, 0, 2) for k, v in vocab.items()}
+
+
+def inputs(info, first):
+    if first.shape != (len(info),):
+        raise ValueError("one paid probe per person")
+    probe = np.broadcast_to(first[:, None], info.shape[:2])
+    return np.concatenate((info, probe[..., None]), axis=-1)
+
+
+def targets(gross):
+    """For prior OFF then ON, return missed upside and realized downside."""
+    d = gross[..., None]-READ-np.array([RESUME, 0.])
+    return np.stack((np.maximum(d, 0.), np.maximum(-d, 0.)), axis=-1)
+
+
+def fit(info, gross):
+    """Fit two costs for each previous access state with shared hidden units.
+
+    The hidden representation and training inputs are shared across both states.
+    All four nonnegative outputs have a common scale. No held-out calibration.
+    """
+    if info.shape[:2] != gross[:, 1:].shape or not np.isfinite(gross).all():
+        raise ValueError("unaligned examples")
+    x = inputs(info, gross[:, 0]).reshape(-1, info.shape[-1]+1)
+    y = targets(gross[:, 1:]).reshape(-1, 4)
+    mu, sd = x.mean(0), np.maximum(x.std(0), 1.e-7)
+    x = np.clip((x-mu)/sd, -3., 3.)
+    scale = max(1.e-6, np.sqrt((y*y).mean()))
+    target = y/scale
+    models = []
+    for seed in (2901, 2902, 2903, 2904):
+        rng = np.random.default_rng(seed)
+        w = [rng.normal(0., 1./np.sqrt(x.shape[1]), (x.shape[1], 8)), np.zeros(8),
+             rng.normal(0., .1, (8, 4)), np.log(np.expm1(target.mean(0)+1.e-4))]
+        m, v = [[np.zeros_like(a) for a in w] for _ in range(2)]
+        for step in range(1, 81):
+            h = np.tanh(x @ w[0]+w[1])
+            z = h @ w[2]+w[3]
+            residual = (np.logaddexp(0., z)-target)*expit(z)/len(x)
+            back = (residual @ w[2].T)*(1.-h*h)
+            grad = (x.T @ back+.01*w[0], back.sum(0),
+                    h.T @ residual+.01*w[2], residual.sum(0))
+            for j, g in enumerate(grad):
+                m[j] = .9*m[j]+.1*g
+                v[j] = .999*v[j]+.001*g*g
+                w[j] -= .01*(m[j]/(1.-.9**step))/(np.sqrt(v[j]/(1.-.999**step))+1.e-8)
+        models.append(w)
+    # A direct signed linear forecast shares the same legal inputs.
+    d = gross[:, 1:].ravel()-READ
+    ridge = np.linalg.solve(x.T @ x+len(x)*.2*np.eye(x.shape[1]), x.T @ (d-d.mean()))
+    return mu, sd, scale, models, (d.mean(), ridge)
+
+
+def estimate(info, first, fitted):
+    mu, sd, scale, nets, (intercept, coef) = fitted
+    z = np.clip((inputs(info, first)-mu)/sd, -3., 3.)
+    pred = np.mean([np.logaddexp(0., np.tanh(z @ u+v) @ w+bias)
+                    for u, v, w, bias in nets], axis=0)
+    return scale*pred.reshape(*z.shape[:2], 2, 2), z @ coef+intercept
+
+
+def decide(scores, *, forbid_restart=False, loss_weight=1.):
+    """Previous action is the only endogenous input. Ties go to OFF."""
+    if (scores.ndim != 4 or scores.shape[-2:] != (2, 2)
+            or not np.isfinite(scores).all() or np.any(scores < 0)):
+        raise ValueError("expected finite, nonnegative costs")
+    n, count = scores.shape[:2]
+    take = np.ones((n, count+1), bool)
+    for j in range(count):
+        last = take[:, j]
+        cost = scores[np.arange(n), j, last.astype(int)]
+        take[:, j+1] = (cost[:, 0] > loss_weight*cost[:, 1]) & (last | (not forbid_restart))
+    return take
+
+
+def signed(value):
+    d = value[..., None]-np.array([RESUME, 0.])
+    return np.stack((np.maximum(d, 0.), np.maximum(-d, 0.)), axis=-1)
+
+
+def payoff(g, a, metered=True, *, read=READ, resume=RESUME, check=CHECK):
+    if a.shape != g.shape or a.dtype != np.bool_ or not np.isfinite(g).all():
+        raise ValueError("need aligned gross outcomes and binary decisions")
+    again = np.zeros_like(a)
+    again[:, 1:] = ~a[:, :-1] & a[:, 1:]
+    return a*(g-read)-again*resume-metered*check*(np.arange(a.shape[1]) > 0)
+
+
+def mistakes(g, a, costs):
+    """Decompose one-block regret against the same preceding access state."""
+    prev, now = a[:, :-1], a[:, 1:]
+    if not a[:, 0].all():
+        raise ValueError("missing paid probe")
+    def select(values):
+        return np.take_along_axis(values, prev[..., None, None].astype(int), axis=2)[:, :, 0]
+    actual, pred = select(targets(g[:, 1:])), select(costs)
+    names = {(True, False): "suspend", (False, True): "restore",
+             (True, True): "continue", (False, False): "remain_off"}
+    out = {}
+    for (last, on), name in names.items():
+        mask = (prev == last) & (now == on)
+        x, z = actual[..., int(on)][mask], pred[..., int(on)][mask]
+        out[name] = dict(count=len(x), errors=int((x > 0).sum()),
+                         cost=float(x.sum()/a.size), predicted=float(z.sum()/a.size))
+    return out
+
+
+def choose_cut(train):
+    """Choose a single cutoff on development persons, including never and always."""
+    total = np.r_[0., np.cumsum((train-READ).mean(0))]
+    return int(total.argmax())
+
+
+def policies(train, fit_result, x, probe):
+    cost, linear = estimate(x, probe, fit_result)
+    days = x.shape[1]+1
+    pos = np.arange(days)
+    def fixed(k):
+        return np.broadcast_to(pos < k, (len(x), days))
+    time = np.broadcast_to((train[:, 1:days]-READ).mean(0), linear.shape)
+    return cost, {"dynamic": (decide(cost), True),
+                  "lockout": (decide(cost, forbid_restart=True), True),
+                  "cautious": (decide(cost, loss_weight=2.), True),
+                  "linear": (decide(signed(linear)), True),
+                  "clock": (decide(signed(time)), False),
+                  "cut": (fixed(choose_cut(train[:, :days])), False),
+                  "first50": (fixed(2), False), "always": (fixed(days), False),
+                  "common": (fixed(0), False)}
+
+
+def tail(x):
+    return float(np.sort(x)[:int(np.ceil(len(x)/4))].mean())
+
+
+def evaluate(development, sample, *, models=MODELS):
+    train_x, train = development
+    x, data = sample
+    losses, by_model, fixed, selection = {}, {}, {}, {}
+    for k in models:
+        shared, g = data[k]
+        fit_result = fit(train_x, train[k][1])
+        costs, policies_k = policies(train[k][1], fit_result, x, g[:, 0])
+        net = {key: payoff(g, a, m) for key, (a, m) in policies_k.items()}
+        losses[k] = shared-net["dynamic"]
+        cut = choose_cut(train[k][1][:, :g.shape[1]])
+        fixed[k] = shared-net["cut"]
+        dev_on = np.arange(g.shape[1]) < cut
+        selection[k] = float((train[k][0][:, :g.shape[1]]
+                              -dev_on*(train[k][1][:, :g.shape[1]]-READ)).mean())
+        by_model[k] = dict(loss=float(losses[k].mean()), base=float(shared.mean()),
+                           cut=int(cut*W), cut_loss=float(fixed[k].mean()))
+        if k == "linked":
+            linked, linked_p, estimated, gross = net, policies_k, costs, g
+    if "linked" not in models:
+        raise ValueError("missing reference architecture")
+    avg = {k: v.mean(1) for k, v in linked.items()}
+    d = avg["dynamic"]
+    arms = {k: dict(net=float(gain.mean()), tail=tail(gain),
+                    positive=int((gain > 0).sum()),
+                    contrast=b.contrast(d-gain, FAMILY)) for k, gain in avg.items()}
+    for k in models:
+        by_model[k]["contrast"] = b.contrast((losses[k]-losses["linked"]).mean(1), FAMILY)
+        by_model[k]["cut_contrast"] = b.contrast((fixed[k]-losses["linked"]).mean(1), FAMILY)
+    winner = min(selection, key=selection.get)
+    a = linked_p["dynamic"][0]
+    delta = linked["dynamic"]-linked["first50"]
+    diagnostics = {}
+    for key, sl in (("first", slice(0, 6)), ("late", slice(6, None))):
+        if delta[:, sl].size:
+            diagnostics[key] = b.contrast(delta[:, sl].mean(1), FAMILY)
+    extra = {}
+    for label, prices in (("free", (0., 0., 0.)), ("no_meter", (READ, RESUME, 0.)),
+                          ("double", (2*READ, 2*RESUME, 2*CHECK))):
+        extra[label] = float((payoff(gross, a, read=prices[0], resume=prices[1], check=prices[2])
+                              -payoff(gross, linked_p["first50"][0], False, read=prices[0],
+                                      resume=prices[1], check=prices[2])).mean())
+    return dict(fixed_winner=winner, n=len(x), trials=int(gross.size*W), models=by_model, policies=arms,
+                moves=mistakes(gross, a, estimated), by_block=a.sum(0).tolist(),
+                versus_first50=diagnostics, repriced=extra,
+                versus_first50_wins=int((delta.mean(1) > 0).sum()),
+                versus_first50_worst=float(delta.mean(1).min()))
+
+
+def study(raw):
+    shared, samples = cohorts(raw)
+    priors = l.common_coefficients(shared)
+    frames = {k: replay(priors, v) for k, v in samples.items()}
+    return {k: evaluate(frames["lisbon" if k == "ny" else "ny"], v) for k, v in frames.items()}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("archive", type=Path)
+    print(json.dumps(study(ap.parse_args().archive.read_bytes()), allow_nan=False, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()
