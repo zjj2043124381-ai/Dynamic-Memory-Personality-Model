@@ -237,3 +237,33 @@ class Access(unittest.TestCase):
         malformed["linked"] = (np.ones(4), frames["linked"][1])
         with self.assertRaises(ValueError):
             bench.compare((x, frames), (x, malformed))
+
+    def test_conflict_gate_needs_an_opposing_direction_and_support(self):
+        old, new = np.ones((150, 3)), np.ones((100, 3))
+        new[:, 2] = 0.
+        common = np.full(4, .5)
+        np.testing.assert_array_equal(a.conflict_mask(old, new, common), [1, 1, 1, 0])
+        new[4:, 0] = -1
+        self.assertTrue(a.conflict_mask(old, new, common).all())
+        with self.assertRaises(ValueError):
+            a.conflict_mask(old, new[1:], common)
+
+    def test_partial_cache_reproduces_both_extremes_without_changing_history(self):
+        old, new = np.ones((150, 3)), np.ones((150, 3))
+        new[100:, 2] = 0.
+        common = np.full(4, .5)
+        full = a.frame(old, new, common, 25)[1]
+        keep = a.frame(old, new, common, 25, retain=np.ones(4, bool))[1]
+        stop = a.frame(old, new, common, 25, retain=np.zeros(4, bool))[1]
+        np.testing.assert_array_equal(full, keep)
+        np.testing.assert_array_equal(full[:4], stop[:4])
+        np.testing.assert_allclose(stop[4:], 0., atol=1e-14)
+
+    def test_matched_cache_randomization_charges_for_the_gate(self):
+        p = np.ones((150, 3))
+        panel = a.cache_panel([(p, p)]*4, np.full(4, .5), 150)
+        result = a.cache_report(panel)
+        self.assertEqual(result["counts"], [0, 0, 0, 0, 4])
+        self.assertAlmostEqual(result["matched_gain"], 0.)
+        self.assertAlmostEqual(result["uniform"]["paired"][0], -a.CHECK/6)
+        self.assertAlmostEqual(result["full"]["paired"][0], -a.CHECK/6)

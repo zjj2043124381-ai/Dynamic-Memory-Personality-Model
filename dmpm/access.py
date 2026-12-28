@@ -111,7 +111,7 @@ def counts(rows):
     return np.bincount(k, minlength=4), np.bincount(k, rows[:, 2], minlength=4)
 
 
-def frame(old, now, common, window):
+def frame(old, now, common, window, *, retain=None):
     if (old.shape != (LEN, 3) or now.shape != (LEN, 3)
             or np.shape(common) != (4,) or window not in (BLOCK, LEN)):
         raise ValueError("need two full sessions and a declared memory length")
@@ -126,6 +126,11 @@ def frame(old, now, common, window):
     trials = past(history)
     wins = past(history*now[:, 2, None])
     p = (wins+12*np.stack((common, profile))[:, k])/(trials+12)
+    if retain is not None:
+        if np.shape(retain) != (4,) or np.asarray(retain).dtype != np.bool_:
+            raise ValueError("need one retention flag per condition")
+        keep = np.asarray(retain)[k[100:]]
+        p[1, 100:] = np.where(keep, p[1, 100:], p[0, 100:])
     # Two unused channels repeat the same predictions to use the existing cap.
     loss, increments = b.protected(np.vstack((p, p)), 2*now[:, 2]-1)
     g = increments[:, 1]
@@ -430,6 +435,59 @@ def robustness(archive, mat=None):
     return result
 
 
+def conflict_mask(old, prefix, common):
+    """Suppress only a contrary shift supported by five observed rows."""
+    if len(prefix) != 100:
+        raise ValueError("make the cache decision after exactly four blocks")
+    n, w = counts(old)
+    a, u = counts(prefix)
+    return ~((a >= 5) & ((w-n*common)*(u-a*common) < 0))
+
+
+def cache_panel(pairs, common, window):
+    """All 16 potential masks, recomputing the loss cap separately for each."""
+    masks = (np.arange(16)[:, None] & (1 << np.arange(4))) != 0
+    sums, selected = [], []
+    for old, now in pairs:
+        chosen = conflict_mask(old, now[:100], common)
+        selected.append(int(chosen @ (1 << np.arange(4))))
+        sums.append([frame(old, now, common, window, retain=m)[1][4:].sum()
+                     for m in masks])
+    return np.asarray(sums), np.asarray(selected), masks
+
+
+def cache_report(panel, visits=2):
+    gross, selected, masks = panel
+    i = np.arange(len(selected))
+    if gross.shape != (len(i), 16) or not np.isfinite(gross).all():
+        raise ValueError("incomplete mask panel")
+    size = masks.sum(1)
+    retain = size[selected]
+    same = retain[:, None] == size
+    uniform = (same*gross).sum(1)/same.sum(1)
+    # Read price and gains up to the end of the fourth block cancel.
+    value = gross[i, selected]
+    def summary(change):
+        people = (change/6).reshape(-1, visits).mean(1)
+        return dict(paired=v.b.contrast(people, 6), wins=int((people > 0).sum()),
+                    tail=v.tail(people), worst=float(people.min()))
+    return dict(counts=np.bincount(retain, minlength=5).tolist(),
+                full=summary(value-gross[:, -1]-CHECK),
+                uniform=summary(value-uniform-CHECK),
+                discard=summary(value-WRITE-CHECK),
+                matched_gain=float((value-uniform).mean()/6),
+                keep_all=float((gross[:, -1]-WRITE).mean()/6),
+                avoid=int(((gross[:, -1] < WRITE) & (value > WRITE+CHECK)).sum()),
+                damage=int(((gross[:, -1] > WRITE) & (value < WRITE+CHECK)).sum()))
+
+
+def cache_study(archive):
+    common, _ = development(archive)
+    pairs = changing(archive)
+    return {name: cache_report(cache_panel(pairs, common, length))
+            for name, length in (("prefix", LEN), ("window", BLOCK))}
+
+
 def study(archive, mat):
     prior, train = development(archive)
     rows = table(mat)
@@ -445,11 +503,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("table", type=Path, nargs="?",
-                        help="required except for --bounded on the changing task alone")
+                        help="required except with --conflict or --bounded on the changing task")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--bounded", action="store_true", help="caps on personal reallocations")
     mode.add_argument("--audit", action="store_true", help="fixed totals and other archives")
+    mode.add_argument("--conflict", action="store_true", help="fixed return and selective cache")
     args = parser.parse_args()
+    if args.conflict:
+        if args.table is not None:
+            parser.error("--conflict uses the changing task alone")
+        print(json.dumps(cache_study(args.archive.read_bytes()), sort_keys=True, allow_nan=False))
+        parser.exit()
     run = robustness if args.bounded else diagnostics if args.audit else study
     if args.table is None and not args.bounded:
         parser.error("the external behavioral table is required")
