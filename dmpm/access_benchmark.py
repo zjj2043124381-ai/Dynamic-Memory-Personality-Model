@@ -78,7 +78,9 @@ def compare(dev, test):
     for name in v.MODELS:
         old_loss, old = ref[name]
         loss, g = target[name]
-        scores[name] = policy((x, old, old_loss), (z, g, loss))
+        if old_loss.shape != old.shape or loss.shape != g.shape or g.shape[1] != 6:
+            raise ValueError("need six paired loss and gain blocks per visit")
+        scores[name] = policy((x, old, old_loss.mean(1)), (z, g, loss.mean(1)))
     chosen = min(scores, key=lambda k: scores[k]["development"])
     anchor = scores["linked"]
     details = {}

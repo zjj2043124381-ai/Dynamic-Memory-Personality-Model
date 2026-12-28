@@ -190,7 +190,7 @@ class Access(unittest.TestCase):
 
     def test_benchmark_keeps_all_predictors_identical_on_a_null(self):
         x = self.rng.normal(size=(8, 5, 4))
-        v = {k: (np.full(8, .7), np.zeros((8, 6))) for k in bench.v.MODELS}
+        v = {k: (np.full((8, 6), .7), np.zeros((8, 6))) for k in bench.v.MODELS}
         res = bench.compare((x, v), (x, v))
         self.assertEqual(len(res["tests"]), 25)
         for key in bench.PRIMARY:
@@ -221,3 +221,19 @@ class Access(unittest.TestCase):
             self.assertAlmostEqual(old["net"][key].mean(), ext["gains"][key])
             self.assertAlmostEqual((old["net"][key]-old["fixed"][key][1]).mean(),
                                    ext["contrasts"][("time" if key == "timing" else key)+"_fixed"]["paired"][0])
+
+    def test_action_replay_hands_six_real_blocks_to_summary(self):
+        pairs = [(self.rng.choice([-1., 1.], (150, 3)),
+                  self.rng.choice([-1., 1.], (150, 3))) for j in range(4)]
+        prior = bench.v.l.common_coefficients(self.rng.choice([-1., 1.], (3, 150, 3)))
+        x, frames = bench.v.replay(prior, pairs)
+        summary = bench.compare((x, frames), (x, frames))
+        for name in bench.v.MODELS:
+            losses = frames[name][0]
+            self.assertEqual(losses.shape, (4, 6))
+            self.assertAlmostEqual(summary["models"][name]["references"]["no_access"],
+                                   losses.mean())
+        malformed = dict(frames)
+        malformed["linked"] = (np.ones(4), frames["linked"][1])
+        with self.assertRaises(ValueError):
+            bench.compare((x, frames), (x, malformed))

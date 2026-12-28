@@ -414,9 +414,11 @@ def bounded(train, test, visits, blocks=3):
     return results
 
 
-def robustness(archive, mat):
+def robustness(archive, mat=None):
     common, people = development(archive)
-    cohorts = {"external": (external(table(mat)), 4), "changing": (changing(archive), 2)}
+    cohorts = {"changing": (changing(archive), 2)}
+    if mat is not None:
+        cohorts["external"] = (external(table(mat)), 4)
     result = {}
     for k, length in (("prefix", LEN), ("window", BLOCK)):
         dev = panel(people, common, length)
@@ -442,11 +444,15 @@ def study(archive, mat):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
-    parser.add_argument("table", type=Path)
+    parser.add_argument("table", type=Path, nargs="?",
+                        help="required except for --bounded on the changing task alone")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--bounded", action="store_true", help="caps on personal reallocations")
     mode.add_argument("--audit", action="store_true", help="fixed totals and other archives")
     args = parser.parse_args()
     run = robustness if args.bounded else diagnostics if args.audit else study
-    print(json.dumps(run(args.archive.read_bytes(), args.table.read_bytes()),
+    if args.table is None and not args.bounded:
+        parser.error("the external behavioral table is required")
+    mat = None if args.table is None else args.table.read_bytes()
+    print(json.dumps(run(args.archive.read_bytes(), mat),
                      sort_keys=True, allow_nan=False))
