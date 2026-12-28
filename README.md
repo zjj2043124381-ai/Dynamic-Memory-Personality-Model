@@ -8,6 +8,8 @@
 
 <a id="quick-zh-hans"></a>
 
+**[个人档案含有什么信息](LAYERS.md#lisbon)**　在同一研究的 87 人、13,050 次早期选择中，固定读取本人的习惯和经验，在三组都比使用同组其他人的档案好。按需读取在里斯本主组胜过动作滑窗，尚未全面胜过学习转移的模型或状态滑窗。纽约组的简单停读规则仍有竞争力。 [本人档案与错配对照](LAYERS.md#identity)
+
 **[记忆估值网络](REVERSAL.md#block-results)**　在另外 20 人的 3,000 次选择中，三机制比本次 Q 学习基线损失低，和滑动窗口仍难分胜负。网络从未完全停用档案。它相对全开的微小净优势来自假设的读取费折扣。 [为什么会省钱？](REVERSAL.md#block-cost)
 
 **[何时值得调用个人记忆](REVERSAL.md#screen-results)**　同一天的两步任务中，限损后里斯本 40 人中有 34 人预测改善，纽约只有 11/27。另 42 人遇到环境规律变化时，按上一轮成绩停用的 6 份档案中，有 5 份这轮其实能带来净收益。
@@ -226,6 +228,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 | 检验 | 已复现的结果 | 下一步怎样推翻当前解释 |
 | --- | --- | --- |
+| [三层记忆和错配对照](LAYERS.md) | 87 人的早期任务显示本人档案包含可迁移信号。调整读法后，在三个组里都未证明动态策略优于固定调用。两段确认能在模拟反转中暂停旧习惯 | 在全新样本预先固定截止点和恢复标准，对比强基线、误触发与真实读取成本 |
 | [调用前估值](REVERSAL.md#block-valuation) | 在留出的慢速组，完整三机制对 Q 学习的预测优势在估值前已存在。网络始终调用至少一部分参数。个人习惯反转时，合成检验发现估值器给错了降权对象 | 用新样本检验多次确认后分项暂停和恢复，加入模型化强化学习，测量分开读取的真实成本 |
 | [个人记忆的使用与费用](REVERSAL.md#external-protection) | 两地及另一个变化任务共 109 人、32,700 次第四轮选择。分期开放风险预算让档案影响更多预测，平均收益没有提高。上轮成绩筛查漏掉 5 人 | 用未参与设计的新样本区分人和环境的变化，计入筛查费、恢复代价及漏开机会损失 |
 | [判读和写回](REVERSAL.md#interpretation) | 800 组合成条件下，判读偏置使即时概率平均绝对变化 3.91 个百分点，写回后的隔离测验只变 0.065 个百分点。缓存遗漏旧权重使 570 格判读出错 | 单独操纵证据方向、来源独立性和旧状态版本，按真实延迟选择衡量写入净收益。检验在关系改变时能否及时停写 |
@@ -302,6 +305,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 ## English
 
+**[Does the archive need to match the person?](LAYERS.md#lisbon)**　Across 13,050 early choices from 87 returning participants, a fixed read of habits and feedback worked better with the correct archive in all three cohorts. In the main Lisbon group the adaptive model beat an action window. There was no general win over learned transitions or a state window. A simple cutoff remained competitive in New York. [Archive substitution test](LAYERS.md#identity)
+
 **[Valuing memory before use](REVERSAL.md#block-results)**　On 3,000 choices from 20 new participants, the three-mechanism model beat this Q-learning baseline. Its lead over a sliding window was uncertain. It always loaded some history. The small net edge over loading everything came from assuming partial reads cost less. [See the cost breakdown](REVERSAL.md#block-cost)
 
 **[When to use a personal history](REVERSAL.md#screen-results)** · With a loss cap and a hypothetical fee, predictions improved for 34 of 40 people in Lisbon and 11 of 27 in New York. In a separate group of 42 facing changing transitions, a rule based on the previous session withheld six profiles. Five would have helped in the next session.
@@ -355,6 +360,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-zh-hant"></a>
 
 ## 繁體中文
+
+**[個人檔案包含什麼資訊](LAYERS.md#lisbon)**　同一研究的 87 人、13,050 次早期選擇中，固定讀取本人的習慣與經驗在三組都優於使用同組其他人的檔案。自適應策略在里斯本主組勝過動作視窗，尚未全面勝過學習轉移的模型或狀態視窗。紐約組的簡單停讀規則仍有競爭力。 [本人與錯配檔案對照](LAYERS.md#identity)
 
 **[記憶估值網路](REVERSAL.md#block-results)**　在另外 20 人的 3,000 次選擇中，三機制比本次 Q 學習基準損失低，與滑動視窗仍難分勝負。網路從未完全停用檔案。相對全開的微小淨優勢來自假設的讀取費折扣。 [費用怎麼算？](REVERSAL.md#block-cost)
 
@@ -410,6 +417,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## 日本語
 
+**[本人の記憶を使う意味](LAYERS.md#lisbon)**　同じ研究の87人による初期の13,050回の選択を再分析しました。習慣と経験を常に使う場合、3群とも本人の記録が他者の記録より有効でした。リスボン主群で適応モデルは行動窓を上回りましたが、遷移を学ぶモデルや状態窓に対する全般的な優位性は示せませんでした。 [本人と他者の記録を比較](LAYERS.md#identity)
+
 **[記憶を使う前の価値推定](REVERSAL.md#block-results)**　新たな20人の3,000回の選択では、3つの機構を組み合わせたモデルは今回のQ学習より損失が小さかった。移動窓との差は不確かだった。毎回、一部の履歴は利用した。全件利用に対するわずかな純利得は、部分的な読み出しが安いという仮定に依存した。 [費用の内訳](REVERSAL.md#block-cost)
 
 **[個人の履歴を使う条件](REVERSAL.md#screen-results)**　損失に上限を設け、仮の費用を引いても、リスボンで40人中34人、ニューヨークで27人中11人の予測が改善した。遷移規則が変わる別の42人では、前回の成績を理由に外した6人のうち5人は、履歴を使えば改善していた。
@@ -463,6 +472,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-es"></a>
 
 ## Español
+
+**[¿Importa de quién es la memoria?](LAYERS.md#lisbon)**　Reanalizamos 13.050 elecciones tempranas de 87 personas del mismo estudio. Al consultar siempre hábitos y experiencias, usar el historial correcto ayudó en los tres grupos. El modelo adaptativo superó la ventana por acción en el grupo principal de Lisboa. No hubo una ventaja general frente a las transiciones aprendidas ni la ventana por estado. [Prueba de intercambio de historiales](LAYERS.md#identity)
 
 **[Valorar la memoria antes de usarla](REVERSAL.md#block-results)**　En 3.000 decisiones de 20 personas nuevas, el modelo de tres mecanismos superó a esta versión de aprendizaje Q. La ventaja frente a una ventana móvil fue incierta. Siempre usó parte del historial. La leve ventaja neta frente a leerlo todo dependió del menor coste supuesto de la lectura parcial. [Ver los costes](REVERSAL.md#block-cost)
 

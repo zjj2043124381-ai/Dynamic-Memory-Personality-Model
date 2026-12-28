@@ -402,6 +402,28 @@ html { scroll-padding-top:12px }
 #rtHomeSteps h3 span{color:var(--warm);font-size:.88rem;margin-right:10px;font-weight:600}
 .hmRow{display:grid;grid-template-columns:minmax(150px,1fr) 2.45fr minmax(110px,.85fr);gap:20px;align-items:baseline;padding:20px 0;border-top:1px solid var(--line)}
 .hmRow a{justify-self:end}
+#rtLayerView{border-top:1px solid var(--line);padding:22px 0 26px}
+.lyHeading,.lyHeading label{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px 18px}
+#rtLayerView h3{margin:0}
+#rtLayerView p{max-width:88ch;margin:12px 0}
+#rtLayerPick{max-width:100%;border:1px solid var(--cool);border-radius:6px;background:transparent;color:inherit;padding:7px 10px;font:inherit}
+#rtLayerList{padding:8px 0 16px}
+.lyLine{display:grid;align-items:center;grid-template-columns:1fr minmax(170px,1.65fr) minmax(246px,1.25fr);gap:10px 22px;padding:10px 0;font-size:.94rem}
+.lyLine+.lyLine{border-top:1px solid var(--line)}
+.lyLine small{text-align:right;font-size:.9rem;font-variant-numeric:tabular-nums}
+.lyAxis{display:block;position:relative;height:24px;background:linear-gradient(90deg,transparent 0,transparent calc(50% - .5px),currentColor calc(50% - .5px),currentColor calc(50% + .5px),transparent calc(50% + .5px))}
+.lyAxis b,.lyAxis i{display:block;position:absolute;top:50%;background:currentColor}
+.lyAxis b{height:3px;border-radius:3px;transform:translateY(-50%)}
+.lyAxis i{width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%)}
+.lyAxis[data-clear="true"]{color:var(--cool)}
+.lyLine:last-child .lyAxis:after{content:"0";position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:.8rem}
+#rtLayerFinding{font-weight:650}
+#rtLayerNote{font-size:.91rem}
+@media(max-width:820px){
+ .lyLine{grid-template-columns:minmax(0,1fr);gap:3px}
+ .lyLine small{text-align:left;grid-row:2;font-size:.86rem}
+ .lyAxis{height:18px}
+}
 #rtHistoryFee label{display:block;margin-top:14px;font-size:.93rem}
 #rtUseFee{display:block;width:100%;margin:10px 0;accent-color:#14644d;cursor:pointer}
 .rtFeeValues{display:flex;gap:6px 20px;flex-wrap:wrap}
@@ -1785,6 +1807,21 @@ function repeatSource(n, reverse, recovery) {
     </div>
     <div class="hmEvidence">
       <h2 data-home="findings"></h2>
+      <section id="rtLayerView" aria-labelledby="rtLayerTitle">
+        <div class="lyHeading">
+          <h3 id="rtLayerTitle"></h3>
+          <label><span id="rtLayerLabel"></span>
+            <select id="rtLayerPick">
+              <option value="0"></option><option value="1"></option><option value="2"></option>
+            </select>
+          </label>
+        </div>
+        <p id="rtLayerCaption"></p>
+        <div id="rtLayerList" role="list" aria-describedby="rtLayerCaption"></div>
+        <p id="rtLayerFinding" aria-live="polite"></p>
+        <p id="rtLayerNote"></p>
+        <a id="rtLayerLink" href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/LAYERS.md"></a>
+      </section>
       <div class="hmRow">
         <h3 data-home="blockName"></h3>
         <p data-home="blockSummary"></p>
@@ -2442,6 +2479,7 @@ function repeatSource(n, reverse, recovery) {
         "暂时想不起来和永久丢失，可能在今天给出相同答案。换个时间再提示，比较两者能否恢复。"
       ]
     ],
+    "layers": ["三层记忆能胜过哪些预测模型？", "比较组别", "里斯本 · 40 人", "里斯本慢速 · 20 人", "纽约 · 27 人", "动作滑窗", "Q 学习", "学习转移的强化学习", "状态滑窗", "混合模型", "横线是多重比较校正后的区间。圆点在零线右侧时，三机制的平均预测损失较低。单位为每次选择的自然对数损失，已计假设的读取费用。", "只有动作滑窗的区间完全在零右侧。旧习惯在 240 次决定中全部启用。", "学习转移的模型平均损失最低，五个差值的区间均跨零。", "连续两段冲突后允许暂时停用旧习惯。近期再加权一次也没启用，五个差值的区间均跨零。", "设计、结果与复现", "差值和校正区间", "里斯本用原估值，纽约用连续两段确认。各组来自同一研究，按人统计，部分数据已在前期研究中使用。"],
     "blockName": "记忆估值网络 · 真人验证 · 20 人",
     "blockSummary": "在另外 20 人的 3,000 次选择中，三机制比本次 Q 学习基线损失低，和滑动窗口仍难分胜负。网络从未完全停用档案。它相对全开的微小净优势来自假设的读取费折扣。",
     "blockCost": "为什么会省钱？",
@@ -2497,6 +2535,7 @@ function repeatSource(n, reverse, recovery) {
         "一時想不起來與永久遺失，今天可能給出相同答案。隔一段時間再提供提示，觀察兩者能否恢復。"
       ]
     ],
+    "layers": ["三層記憶能勝過哪些預測模型？", "比較組別", "里斯本 · 40 人", "里斯本慢速 · 20 人", "紐約 · 27 人", "動作滑動視窗", "Q 學習", "學習轉移的強化學習", "狀態滑動視窗", "混合模型", "橫線是多重比較校正後的區間。圓點在零線右側時，三機制的平均預測損失較低。單位為每次選擇的自然對數損失，已計假設的讀取費用。", "只有動作視窗的區間完全在零右側。舊習慣在 240 次決定中全部啟用。", "學習轉移的模型平均損失最低，五個差值的區間均跨零。", "連續兩段衝突後允許暫停舊習慣。近期再加權一次也沒啟用，五個差值的區間均跨零。", "設計、結果與重現", "差值及校正區間", "里斯本用原估值，紐約用連續兩段確認。各組來自同一研究，依人統計，部分資料已在先前研究使用。"],
     "blockName": "記憶估值網路 · 真人驗證 · 20 人",
     "blockSummary": "在另外 20 人的 3,000 次選擇中，三機制比本次 Q 學習基準損失低，與滑動視窗仍難分勝負。網路從未完全停用檔案。相對全開的微小淨優勢來自假設的讀取費折扣。",
     "blockCost": "費用怎麼算？",
@@ -2552,6 +2591,7 @@ function repeatSource(n, reverse, recovery) {
         "An inaccessible memory and a deleted one may lead to the same answer today. A later reminder can reveal a difference."
       ]
     ],
+    "layers": ["When does layered memory predict choices better?", "Cohort", "Lisbon · 40 people", "Lisbon, slower pace · 20", "New York · 27 people", "Action window", "Q-learning", "Learned transitions", "State window", "Hybrid", "Lines show intervals adjusted for multiple comparisons. A dot to the right of zero means lower average loss for the three-mechanism model. Units are nats per choice, including assumed read costs.", "Only the action window comparison clears zero. The model used its habit profile in all 240 decisions.", "The learned-transition model had the lowest average loss. All five intervals cross zero.", "A conflict had to persist for two blocks. The model never selected extra recency weighting. All five intervals cross zero.", "Design, results and code", "Difference and adjusted interval", "Lisbon used the original value rule and New York used two-block confirmation. These participant-level comparisons reuse cohorts from one study."],
     "blockName": "Valuing memory before use · Human data · 20 people",
     "blockSummary": "On 3,000 choices from 20 new participants, the three-mechanism model beat this Q-learning baseline. Its lead over a sliding window was uncertain. It always loaded some history. The small net edge over loading everything came from assuming partial reads cost less.",
     "blockCost": "See the cost breakdown",
@@ -2607,6 +2647,7 @@ function repeatSource(n, reverse, recovery) {
         "今は思い出せない記憶も、消えた記憶も、同じ答えを生むことがあります。後で再び手がかりを示して違いを調べます。"
       ]
     ],
+    "layers": ["三層の記憶はどの予測モデルに勝てるか", "対象集団", "リスボン · 40人", "リスボン低速 · 20人", "ニューヨーク · 27人", "行動の移動窓", "Q学習", "遷移を学習する強化学習", "状態別の移動窓", "混合モデル", "横線は多重比較を補正した区間です。点がゼロより右なら、三機構モデルの平均予測損失が小さくなります。単位は1選択当たりの自然対数損失で、仮定した読取費用を含みます。", "区間全体が正になったのは行動窓との比較だけです。習慣の情報は240回すべてで使われました。", "平均損失は遷移を学習するモデルで最小でした。5つの区間はすべてゼロを含みます。", "2区間連続の不一致で旧習慣の利用を止められます。直近の情報を重くする経路は選ばれず、5つの区間はすべてゼロを含みます。", "設計、結果と再現方法", "差と補正後の区間", "リスボンは元の価値推定、ニューヨークは2区間での確認を使用。同じ研究の参加者を再分析し、個人単位で比較しました。"],
     "blockName": "記憶を使う前の価値推定 · 行動データ · 20人",
     "blockSummary": "新たな20人の3,000回の選択では、3つの機構を組み合わせたモデルは今回のQ学習より損失が小さかった。移動窓との差は不確かだった。毎回、一部の履歴は利用した。全件利用に対するわずかな純利得は、部分的な読み出しが安いという仮定に依存した。",
     "blockCost": "費用の内訳",
@@ -2662,6 +2703,7 @@ function repeatSource(n, reverse, recovery) {
         "Un recuerdo inaccesible y uno borrado pueden producir la misma respuesta hoy. Una pista posterior permite comprobar si hay una diferencia."
       ]
     ],
+    "layers": ["¿Cuándo mejora la predicción con tres capas de memoria?", "Grupo", "Lisboa · 40 personas", "Lisboa, ritmo lento · 20", "Nueva York · 27 personas", "Ventana por acción", "Aprendizaje Q", "Transiciones aprendidas", "Ventana por estado", "Modelo mixto", "Las líneas muestran intervalos ajustados por comparaciones múltiples. Un punto a la derecha de cero indica una pérdida media menor para el modelo de tres mecanismos. La unidad es el nat por elección, con costes de lectura supuestos.", "Solo el intervalo frente a la ventana por acción queda por encima de cero. El modelo usó los hábitos previos en las 240 decisiones.", "El modelo que aprende transiciones tuvo la menor pérdida media. Los cinco intervalos incluyen el cero.", "Se exigió conflicto durante dos bloques seguidos. El modelo nunca dio peso adicional a los datos recientes. Los cinco intervalos incluyen el cero.", "Diseño, resultados y código", "Diferencia e intervalo ajustado", "Lisboa usó la regla de valoración original y Nueva York exigió dos bloques de confirmación. Los análisis por persona reutilizan grupos de un mismo estudio."],
     "blockName": "Valorar la memoria antes de usarla · Datos de 20 personas",
     "blockSummary": "En 3.000 decisiones de 20 personas nuevas, el modelo de tres mecanismos superó a esta versión de aprendizaje Q. La ventaja frente a una ventana móvil fue incierta. Siempre usó parte del historial. La leve ventaja neta frente a leerlo todo dependió del menor coste supuesto de la lectura parcial.",
     "blockCost": "Ver los costes",
@@ -3099,6 +3141,41 @@ function repeatSource(n, reverse, recovery) {
   by("KeepForm").addEventListener("submit",e=>e.preventDefault())
   // The selected 36 profiles are fixed. Only the fourth-session use fee changes.
   // Source: dmpm.twostep --screen, linked. Net rates at c = .001 include screening.
+  const layerDeltas=[[[0.004549,0.001483,0.007614],[0.003173,-0.000108,0.006454],[0.002232,-0.000773,0.005237],[0.002041,-0.000607,0.00469],[0.003059,-0.000317,0.006435]],[[0.001103,-0.003922,0.006127],[0.001406,-0.005929,0.008741],[-0.001579,-0.009793,0.006635],[-0.001394,-0.008215,0.005427],[0.000289,-0.00789,0.008468]],[[0.001064,-0.001694,0.003823],[0.00079,-0.003754,0.005335],[0.001013,-0.003698,0.005725],[0.002685,-0.00143,0.0068],[-0.000652,-0.005784,0.004479]]]
+  function renderLayers(){
+    const t=overview[current].layers
+    const pick=by("LayerPick")
+    const group=Number(pick.value)
+    by("LayerTitle").textContent=t[0]
+    by("LayerLabel").textContent=t[1]
+    Array.from(pick.options).forEach((o,i)=>{o.textContent=t[2+i]})
+    by("LayerCaption").textContent=t[10]
+    by("LayerFinding").textContent=t[11+group]
+    by("LayerLink").textContent=t[14]+" →"
+    by("LayerNote").textContent=t[16]
+    const fmt=x=>x.toLocaleString(current,{minimumFractionDigits:6,maximumFractionDigits:6,signDisplay:"exceptZero"})
+    const list=by("LayerList")
+    list.setAttribute("aria-label",t[15])
+    list.replaceChildren(...layerDeltas[group].map(([mean,lo,hi],i)=>{
+      const item=document.createElement("div"),label=document.createElement("span")
+      const axis=document.createElement("span"),bar=document.createElement("b")
+      const dot=document.createElement("i"),value=document.createElement("small")
+      item.className="lyLine"
+      item.setAttribute("role","listitem")
+      label.textContent=t[5+i]
+      axis.className="lyAxis"
+      axis.setAttribute("aria-hidden","true")
+      axis.dataset.clear=String(lo>0||hi<0)
+      bar.style.left=(50+5000*lo)+"%"
+      bar.style.width=(5000*(hi-lo))+"%"
+      dot.style.left=(50+5000*mean)+"%"
+      value.textContent=fmt(mean)+" ["+fmt(lo)+", "+fmt(hi)+"]"
+      axis.append(bar,dot)
+      item.append(label,axis,value)
+      return item
+    }))
+  }
+  by("LayerPick").addEventListener("change",renderLayers)
   function personalGains(fee){
     return [0.003969428833162378+(.001-fee), 0.0035312271860119425+(36/42)*(.001-fee)]
   }
@@ -3114,6 +3191,7 @@ function repeatSource(n, reverse, recovery) {
   }
   by("UseFee").addEventListener("input",renderHistoryFee)
   function showOverview(){
+    renderLayers()
     renderHistoryFee()
     renderLoop()
     renderKeep()
