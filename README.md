@@ -8,6 +8,8 @@
 
 <a id="quick-zh-hans"></a>
 
+**[个人记忆何时值得恢复](INCREMENTAL.md#dose)**　在同一研究的 87 人中分开预测误停、漏读和误恢复的损失。第三次任务中，里斯本主组动态策略胜过只读前 50 次，但交换读取时刻表后仍保留 74% 的平均优势。尚不能确认成功匹配个人时机。 [等费用交换检验](INCREMENTAL.md#exchange)
+
 **[个人档案含有什么信息](LAYERS.md#lisbon)**　在同一研究的 87 人、13,050 次早期选择中，固定读取本人的习惯和经验，在三组都比使用同组其他人的档案好。按需读取在里斯本主组胜过动作滑窗，尚未全面胜过学习转移的模型或状态滑窗。纽约组的简单停读规则仍有竞争力。 [本人档案与错配对照](LAYERS.md#identity)
 
 **[记忆估值网络](REVERSAL.md#block-results)**　在另外 20 人的 3,000 次选择中，三机制比本次 Q 学习基线损失低，和滑动窗口仍难分胜负。网络从未完全停用档案。它相对全开的微小净优势来自假设的读取费折扣。 [为什么会省钱？](REVERSAL.md#block-cost)
@@ -228,6 +230,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 | 检验 | 已复现的结果 | 下一步怎样推翻当前解释 |
 | --- | --- | --- |
+| [误停、漏读与误恢复](INCREMENTAL.md) | 在第 3 次任务的里斯本 40 人中，动态读法优于同起始强度的前 50 次停读。时刻表与本人匹配的增量未通过等费用检验 | 优先检验个人时机的净增量、持续漏读和新样本中的最差群体损害 |
 | [三层记忆和错配对照](LAYERS.md) | 87 人的早期任务显示本人档案包含可迁移信号。调整读法后，在三个组里都未证明动态策略优于固定调用。两段确认能在模拟反转中暂停旧习惯 | 在全新样本预先固定截止点和恢复标准，对比强基线、误触发与真实读取成本 |
 | [调用前估值](REVERSAL.md#block-valuation) | 在留出的慢速组，完整三机制对 Q 学习的预测优势在估值前已存在。网络始终调用至少一部分参数。个人习惯反转时，合成检验发现估值器给错了降权对象 | 用新样本检验多次确认后分项暂停和恢复，加入模型化强化学习，测量分开读取的真实成本 |
 | [个人记忆的使用与费用](REVERSAL.md#external-protection) | 两地及另一个变化任务共 109 人、32,700 次第四轮选择。分期开放风险预算让档案影响更多预测，平均收益没有提高。上轮成绩筛查漏掉 5 人 | 用未参与设计的新样本区分人和环境的变化，计入筛查费、恢复代价及漏开机会损失 |
@@ -305,6 +308,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 ## English
 
+**[When should a memory be read again?](INCREMENTAL.md#dose)**　We separated the costs of stopping early, staying off and restarting in 87 people from the same study. At visit three in Lisbon, adaptive access beat stopping at 50 choices. Swapping schedules preserved 74% of that advantage. A benefit from matching the timing to the person remains uncertain. [Equal-cost schedule test](INCREMENTAL.md#exchange)
+
 **[Does the archive need to match the person?](LAYERS.md#lisbon)**　Across 13,050 early choices from 87 returning participants, a fixed read of habits and feedback worked better with the correct archive in all three cohorts. In the main Lisbon group the adaptive model beat an action window. There was no general win over learned transitions or a state window. A simple cutoff remained competitive in New York. [Archive substitution test](LAYERS.md#identity)
 
 **[Valuing memory before use](REVERSAL.md#block-results)**　On 3,000 choices from 20 new participants, the three-mechanism model beat this Q-learning baseline. Its lead over a sliding window was uncertain. It always loaded some history. The small net edge over loading everything came from assuming partial reads cost less. [See the cost breakdown](REVERSAL.md#block-cost)
@@ -360,6 +365,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-zh-hant"></a>
 
 ## 繁體中文
+
+**[個人記憶何時值得恢復](INCREMENTAL.md#dose)**　在同一研究的 87 人中分別預測誤停、漏讀和誤恢復的損失。第三次任務中，里斯本主組的動態策略勝過只讀前 50 次，但交換讀取時刻表後仍保留 74% 的平均優勢。個人與時機匹配的效益尚待驗證。 [相同費用的交換檢驗](INCREMENTAL.md#exchange)
 
 **[個人檔案包含什麼資訊](LAYERS.md#lisbon)**　同一研究的 87 人、13,050 次早期選擇中，固定讀取本人的習慣與經驗在三組都優於使用同組其他人的檔案。自適應策略在里斯本主組勝過動作視窗，尚未全面勝過學習轉移的模型或狀態視窗。紐約組的簡單停讀規則仍有競爭力。 [本人與錯配檔案對照](LAYERS.md#identity)
 
@@ -417,6 +424,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## 日本語
 
+**[記憶の利用をいつ再開するか](INCREMENTAL.md#dose)**　同じ研究の87人について停止、読み逃し、再開に伴う損失を分けました。第3回のリスボンでは50回後に停止する方法を上回りましたが、計画を交換しても差の74%が残りました。個人に時期を合わせる効果は未確認です。 [同じ費用での計画交換](INCREMENTAL.md#exchange)
+
 **[本人の記憶を使う意味](LAYERS.md#lisbon)**　同じ研究の87人による初期の13,050回の選択を再分析しました。習慣と経験を常に使う場合、3群とも本人の記録が他者の記録より有効でした。リスボン主群で適応モデルは行動窓を上回りましたが、遷移を学ぶモデルや状態窓に対する全般的な優位性は示せませんでした。 [本人と他者の記録を比較](LAYERS.md#identity)
 
 **[記憶を使う前の価値推定](REVERSAL.md#block-results)**　新たな20人の3,000回の選択では、3つの機構を組み合わせたモデルは今回のQ学習より損失が小さかった。移動窓との差は不確かだった。毎回、一部の履歴は利用した。全件利用に対するわずかな純利得は、部分的な読み出しが安いという仮定に依存した。 [費用の内訳](REVERSAL.md#block-cost)
@@ -472,6 +481,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-es"></a>
 
 ## Español
+
+**[¿Cuándo conviene volver a consultar un recuerdo?](INCREMENTAL.md#dose)**　En 87 personas del mismo estudio separamos el coste de detenerse, mantener la pausa y reanudar. En la tercera sesión de Lisboa, la estrategia adaptativa superó al corte tras 50 decisiones. Al intercambiar los horarios quedó un 74% de la ventaja. El valor de personalizar el momento sigue sin confirmarse. [Intercambio con igual coste](INCREMENTAL.md#exchange)
 
 **[¿Importa de quién es la memoria?](LAYERS.md#lisbon)**　Reanalizamos 13.050 elecciones tempranas de 87 personas del mismo estudio. Al consultar siempre hábitos y experiencias, usar el historial correcto ayudó en los tres grupos. El modelo adaptativo superó la ventana por acción en el grupo principal de Lisboa. No hubo una ventaja general frente a las transiciones aprendidas ni la ventana por estado. [Prueba de intercambio de historiales](LAYERS.md#identity)
 
