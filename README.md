@@ -14,6 +14,8 @@
 
 **[每人只能恢复一次，谁该先读？](RENEWAL.md#paired-time)**　42 人中，两人各有一次机会。学习等待代价后，23 人比按当次收益排序有所改善，平均损失却更高，两种策略都落后于同额抽签。
 
+**[模型有分歧时，抽签更好吗？](RENEWAL.md#agreement-results)**　42 人配对中，三机制模型只在三项判断同意时决定先后，比始终用总分少损失 12.36，但比随机保留同样多次判断多损失 11.79。
+
 **[记忆权重该跟着情境变吗？](GATING.md#stress-results)**　在复用的 42 人样本中，边预测边调整权重并保护强固定方案，让 29 人改善。受损最重的 11 人平均仍有损失。两种方法都持续读取，慢节奏任务没有复现明确优势。 [20 人限幅验证](ACCESS.md#bounded-external)
 
 **[怎么分配有限的记忆读取次数？](ACCESS.md#external-results)**　另一项独立研究有 20 人、每人 5 轮。只用最近 25 次时，恢复档案让 18/20 人比停用获益。但 80 次里有 79 次选择保留旧信息，学到的读法没有超过统一保留。
@@ -326,6 +328,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **[One restart per person. Who goes first?](RENEWAL.md#paired-time)**　With one restart each, learning the cost of waiting helped 23 of 42 people compared with ranking immediate gains. Mean loss rose. Both rules lost to an equal-budget lottery.
 
+**[When the scores disagree, should we draw lots?](RENEWAL.md#agreement-results)**　Among 42 people, relying on the model only when all three rankings agreed lowered loss by 12.36 versus using the total score every time. Randomly keeping as many model decisions lowered loss by a further 11.79.
+
 **[When should memory weights change?](GATING.md#stress-results)**　On 42 previously studied participants, sequential mixing with a strong fixed predictor helped 29. The bottom 11 still lost on average. Both policies kept reading. The advantage was inconclusive in the paced task. [Allocation caps in 20 people](ACCESS.md#bounded-external)
 
 **[How should a fixed memory budget be shared?](ACCESS.md#external-results)**　In an independent dataset of 20 participants with five visits each, with a 25-choice window, 18 of 20 people benefited from reopening a profile compared with keeping it off. The rule retained old information 79 times out of 80 and did not beat uniform retention.
@@ -395,6 +399,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 **[按時點對齊恢復名額](RENEWAL.md#matched)**　在轉移變化組，收縮模型增加了 108 次恢復。保留原來的選擇，再按相同時點隨機補足，平均損失更低。慢節奏組只要去掉特定一人，結論就可能翻轉。
 
 **[每人只能恢復一次，誰該先讀？](RENEWAL.md#paired-time)**　42 人中，兩人各有一次機會。學習等待代價後，23 人比按當次收益排序有所改善，平均損失卻更高，兩種策略都落後於同額抽籤。
+
+**[模型有分歧時，抽籤更好嗎？](RENEWAL.md#agreement-results)**　42 人配對中，三機制模型只在三項判斷同意時決定先後，比始終用總分少損失 12.36，但比隨機保留同樣多次判斷多損失 11.79。
 
 **[記憶權重該跟著情境變嗎？](GATING.md#stress-results)**　在重用的 42 人樣本中，逐步調權並保護強固定方案，讓 29 人改善。受損最重的 11 人平均仍有損失。兩種方法都持續讀取，慢節奏任務沒有重現明確優勢。 [20 人限幅驗證](ACCESS.md#bounded-external)
 
@@ -466,6 +472,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 **[一人一回なら、誰が先に再開すべきか](RENEWAL.md#paired-time)**　待つことで失う利益を学習すると、当日の利益で順位を決める場合に比べ、42人中23人で改善しました。平均損失は増え、どちらも同じ回数の抽選に及びませんでした。
 
+**[判断が割れたら抽選に戻すべきか](RENEWAL.md#agreement-results)**　42人の比較では、三つの順位が一致した場合だけモデルに任せると、総合点を毎回使う場合より損失が12.36減りました。同じ回数だけ無作為に任せると、さらに11.79減りました。
+
 **[記憶の重みはいつ変えるべきか](GATING.md#stress-results)**　既存の42人のうち、強い固定方式と逐次的に混合すると29人が改善しました。下位11人は平均で損失が残りました。どちらも毎回読み出し、低速課題では優位性が明確ではありませんでした。 [20人の配分上限の検証](ACCESS.md#bounded-external)
 
 **[限られた記憶の読み出しをどう配分するか](ACCESS.md#external-results)**　別の研究で20人が5回ずつ参加しました。直近25回の予測では、読み出しを停止したままにするより再開した方が20人中18人で改善しました。ただし80回中79回で古い情報を保持し、一律に保持する方法を上回りませんでした。
@@ -535,6 +543,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 **[Igualar las reanudaciones en cada momento](RENEWAL.md#matched)**　En el grupo con transiciones cambiantes, la contracción añadió 108 reanudaciones. Conservar la selección inicial y cubrir esas plazas al azar en los mismos momentos redujo aún más la pérdida. En el grupo lento, excluir a una sola persona podía invertir el resultado.
 
 **[Una reanudación por persona. ¿A quién le toca primero?](RENEWAL.md#paired-time)**　Aprender el coste de esperar mejoró la predicción en 23 de 42 personas frente a ordenar por el beneficio inmediato. La pérdida media aumentó. Ambas reglas perdieron frente al sorteo con el mismo cupo.
+
+**[¿Conviene sortear cuando hay desacuerdo?](RENEWAL.md#agreement-results)**　En 42 personas, usar el modelo solo cuando coincidían los tres criterios redujo la pérdida en 12,36 frente a usar siempre la puntuación total. Conservar al azar el mismo número de decisiones la redujo otros 11,79.
 
 **[¿Cuándo conviene ajustar el peso de la memoria?](GATING.md#stress-results)**　Al combinar la red con un predictor fijo sólido, mejoraron 29 de 42 participantes ya estudiados. Los 11 con peor resultado aún perdieron en promedio. Ambos métodos siguieron leyendo. La ventaja fue incierta en la tarea lenta. [Límites de asignación en 20 personas](ACCESS.md#bounded-external)
 

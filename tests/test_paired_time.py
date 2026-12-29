@@ -21,6 +21,96 @@ class PairedTime(unittest.TestCase):
         self.x = rng.integers(-2, 3, size=self.b.shape)
         self.group = np.array([0]*3+[1]*4)
 
+    def test_components_add_and_have_expected_sign(self):
+        early = np.array([2, -3, 0, 4, -2])
+        late = np.array([-5, 1, 2, 2, -6])
+        v = p.components(early, late)
+        np.testing.assert_array_equal(v[:, 0], v[:, 1]+v[:, 2])
+        np.testing.assert_array_equal(v[:, 1], [2, -1, -2, 2, 0])
+        np.testing.assert_array_equal(v[:, 2], [5, -3, 0, 0, 4])
+
+    def test_joint_head_uses_early_features(self):
+        y = np.arange(6*p.r.N).reshape(6, -1)*.002-.14
+        info = y[:, :, None]
+        dev = p.r.Tree(info, y, np.zeros(len(y)))
+        held = info[:3]+5
+        def fake(x, labels, test):
+            np.testing.assert_array_equal(labels, p.components(x[:, 0], -x[:, 0]))
+            return np.stack((np.broadcast_to(test, (3, 3)), np.zeros((3, 3))), -1)
+
+        with patch.object(p.r, "local_values", return_value=y), \
+                patch.object(p.r, "value_net", side_effect=fake):
+            v = p.joint_scores(dev, held, -y)
+        self.assertEqual(v.shape, (3, 4, 3))
+        np.testing.assert_allclose(v[..., 0], held[:, p.r.HISTORIES["paused"], 0])
+
+    def test_calibrated_heads_can_disagree_with_value(self):
+        # Five histories. All columns calibrated by their own predicted values.
+        b = np.array([[2, -6], [7, -1], [9, -1], [9, -7], [5, -5]])*.001
+        x = np.array([[12, 6, 6], [9, 6, 3], [9, 6, 3], [12, 9, 3], [10, 5, 5]])
+        truth = p.components(b[:, 0], b[:, 1])*1000
+        for t, score in zip(truth.T, x.T):
+            for level in np.unique(score):
+                self.assertAlmostEqual(t[score == level].mean(), level)
+        score = np.stack([x, -x], axis=1)[:, :, None, :]
+        r = p.agreement(score, b[:, :, None], np.zeros(5))
+        self.assertEqual((r["accepted"], r["available"], r["comparisons"]), (1, 8, 10))
+        for key, gross in (("first", 225.), ("thin", 28.125), ("agree", -25.)):
+            self.assertAlmostEqual((r[key]["mean"]+r["fee"])*1e6, gross)
+        self.assertAlmostEqual(r["over_thin"]["mean"]*1e6, -53.125)
+        self.assertFalse(r["passed"])
+
+    def test_stratum_matching_and_deletion(self):
+        x = np.stack((self.x, -self.x, self.x), axis=-1)
+        x[:3, :, :, 1] *= -1
+        v, counts = p.votes(x, self.group)
+        self.assertGreater(counts["accepted"], 0)
+        self.assertLess(counts["accepted"], counts["available"])
+        np.testing.assert_array_equal(v["thin"][:3, :3], v["first"][:3, :3])
+        np.testing.assert_array_equal(v["thin"][3:, 3:], 0)
+        self.assertAlmostEqual(p.agreement(x, self.b, self.group)["over_thin"]["mean"], 0.)
+        rng = np.random.default_rng(76)
+        x = rng.integers(0, 5, size=x.shape)
+        x[4:] += np.arange(3)[:, None, None, None]
+        result = p.agreement(x, self.b, self.group)
+        hold = []
+        for i in range(len(x)):
+            keep = np.arange(len(x)) != i
+            y, b, g = x[keep], self.b[keep], self.group[keep]
+            margin = []
+            for group in np.unique(g):
+                idx = np.flatnonzero(g == group)
+                avg = []
+                for a, z in combinations(range(4), 2):
+                    for k in range(2):
+                        raw = []
+                        hits = []
+                        for one, two in combinations(idx, 2):
+                            d = np.sign(y[one, a, k]-y[two, a, k])
+                            if d[0]:
+                                delta = b[:, a, k]-b[:, z, k]
+                                raw.append(d[0]*(delta[one]-delta[two])/8)
+                                hits.append(np.all(d == d[0]))
+                        avg.append((sum(raw)*sum(hits)/max(len(raw), 1)) /
+                                   (len(idx)*(len(idx)-1)/2))
+                margin.extend([np.mean(avg)]*len(idx))
+            hold.append(np.mean(margin)-result["fee"])
+        self.assertAlmostEqual(result["thin"]["loo_min"], min(hold))
+        self.assertAlmostEqual(result["thin"]["loo_max"], max(hold))
+
+    def test_empty_acceptance_still_pays(self):
+        x = np.zeros(self.b.shape+(3,))
+        r = p.agreement(x, self.b, self.group)
+        self.assertEqual((r["available"], r["accepted"]), (0, 0))
+        self.assertAlmostEqual(r["thin"]["mean"], -r["fee"])
+        with self.assertRaises(ValueError):
+            p.agreement(x[:, :1], self.b[:, :1], self.group)
+        with self.assertRaises(ValueError):
+            p.agreement(x, self.b, np.array([0, 0, 1, 1, 1, 1, 1]))
+        x[0, 0, 0, 1] = np.nan
+        with self.assertRaises(ValueError):
+            p.agreement(x, self.b, self.group)
+
     def test_enumerate_diagonals(self):
         for offline in (False, True):
             block = p.paired(self.x, self.b, hindsight=offline)

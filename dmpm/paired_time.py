@@ -185,7 +185,105 @@ def evaluate(scores, benefit, groups, kind):
                            arms["amount"]["bottom"]) > 0)
 
 
-def study(archive, table=None):
+def components(y, z):
+    """Now vs waiting, avoided missed gain, avoided harmful restoration."""
+    return np.stack((y-z, np.maximum(y, 0)-np.maximum(z, 0),
+                     np.maximum(-z, 0)-np.maximum(-y, 0)), axis=-1)
+
+
+def joint_scores(dev, info, future):
+    """Fit three related targets at once. Only early features enter the network."""
+    labels = components(r.local_values(dev), future)
+    result = []
+    for node in r.HISTORIES["paused"]:
+        lo = 1 << (node.bit_length()-1)
+        level = slice(lo, 2*lo)
+        pred = r.value_net(dev.info[:, level].reshape(-1, info.shape[-1]),
+                           labels[:, level].reshape(-1, 3), info[:, node])
+        result.append(pred[..., 0]-pred[..., 1])
+    return np.stack(result, axis=1)
+
+
+def votes(scores, groups):
+    """Expected signed allocation. Zero is an exchangeable lottery, not no service."""
+    groups = np.asarray(groups)
+    early, _ = np.triu_indices(scores.shape[1], 1)
+    differences = np.sign(scores[:, None, early]-scores[None, :, early])
+    first = differences[..., 0]
+    agree = np.where((differences == first[..., None]).all(axis=-1), first, 0.)
+    thin = np.zeros_like(first)
+    count = accepted = available = 0
+    for g in np.unique(groups):
+        idx = np.flatnonzero(groups == g)
+        if len(idx) < 2:
+            raise ValueError("no partner in a retained group")
+        rows, cols = np.triu_indices(len(idx), 1)
+        i, j = idx[rows], idx[cols]
+        # Sample the same number of non-tied pairs without replacement within
+        # each instruction group, visit pair, and prefix. Only the mean is used.
+        k = np.count_nonzero(agree[i, j], axis=0)
+        m = np.count_nonzero(first[i, j], axis=0)
+        prob = np.divide(k, m, out=np.zeros_like(k, dtype=float), where=m > 0)
+        thin[i, j] = first[i, j]*prob
+        thin[j, i] = -thin[i, j]
+        accepted += int(k.sum())
+        available += int(m.sum())
+        count += first[i, j].size
+    return (dict(first=first, agree=agree, thin=thin),
+            dict(accepted=accepted, available=available, comparisons=count))
+
+
+def agreement(scores, benefit, groups):
+    """Group-matched fallback audit, with deletion on both participant axes."""
+    s, b = np.asarray(scores), np.asarray(benefit)
+    g = np.asarray(groups)
+    if (b.ndim != 3 or b.shape[1] < 2 or not b.shape[2] or s.shape != b.shape+(3,)
+            or g.shape != (len(b),) or len(g) < 3 or not all(
+                x.dtype.kind in "iuf" and np.isfinite(x).all() for x in (s, b))):
+        raise ValueError("expected finite people x visits x prefixes and three scores")
+    s, b = s.astype(float), b.astype(float)
+    early, late = np.triu_indices(b.shape[1], 1)
+    fee = r.CHECK / (2*r.B)
+
+    def evaluate(keep):
+        rank, counts = votes(s[keep], g[keep])
+        mask = eligible(g[keep], "within")
+        truth = components(b[keep][:, early], b[keep][:, late])
+        values = {}
+        for name, d in rank.items():
+            # Per-person /4 is equivalent to the four-cell pair mean /8.
+            part = (d[..., None]*truth[:, None]/4).mean(axis=(2, 3))
+            person = np.column_stack([people(part[..., j], mask) for j in range(3)])
+            person[:, 0] -= fee
+            values[name] = person
+        for name in ("first", "thin"):
+            values["over_"+name] = values["agree"]-values[name]
+        return values, counts
+
+    ids = np.arange(len(g))
+    effects, result = evaluate(ids)
+    deleted = [evaluate(ids[ids != i])[0] for i in ids]
+    result["participants"] = len(g)
+    result["fee"] = fee
+    for name, data in effects.items():
+        per = data[:, 0]
+        mean = float(per.mean())
+        drop = np.array([row[name][:, 0].mean() for row in deleted])
+        result[name] = dict(mean=mean, bottom=float(np.sort(per)[:(len(g)+3)//4].mean()),
+                            improved=int((per > 1e-12).sum()),
+                            less_missed=float(data[:, 1].mean()),
+                            less_wrong=float(data[:, 2].mean()),
+                            loo_min=float(drop.min()), loo_max=float(drop.max()),
+                            flips=int(((np.abs(drop) > 1e-12) & (mean*drop < 0)).sum())
+                            if abs(mean) > 1e-12 else 0)
+        if name in ("agree", "first", "thin"):
+            result[name]["versus_all"] = mean-float(b.mean())/2
+    result["passed"] = min(result["agree"]["mean"], result["agree"]["bottom"],
+                           result["over_first"]["mean"], result["over_thin"]["mean"]) > 0
+    return result
+
+
+def study(archive, table=None, *, consensus=False):
     g = r.g
     dev, test, priors = g.action_samples(archive)
     _, _, groups = g.v.ts.load_changing(archive)
@@ -199,8 +297,11 @@ def study(archive, table=None):
             raise ValueError("incomplete visits")
         def pack(x):
             return x.reshape(len(labels), visits, -1)
-        scores = {k: pack(v) for k, v in heads(train, target.info, future).items()}
         b = pack(r.local_values(target)[:, r.HISTORIES["paused"]]/r.B)
+        if consensus:
+            score = joint_scores(train, target.info, future)
+            return agreement(score.reshape(*b.shape, 3), b, labels)
+        scores = {k: pack(v) for k, v in heads(train, target.info, future).items()}
         return {kind: evaluate(scores, b, labels, kind) for kind in splits}
 
     late = later_pairs(archive, dev, condition=False)
@@ -221,7 +322,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("table", type=Path, nargs="?")
+    parser.add_argument("--agreement", action="store_true",
+                        help="run the shared three-score test with matched fallback")
     args = parser.parse_args()
     print(json.dumps(study(args.archive.read_bytes(),
-                           args.table.read_bytes() if args.table else None),
+                           args.table.read_bytes() if args.table else None,
+                           consensus=args.agreement),
                      sort_keys=True, allow_nan=False))
