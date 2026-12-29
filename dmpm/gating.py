@@ -457,12 +457,122 @@ def stress(archive, mat):
     return out
 
 
+# An irreversible stop decision restores the distinction between mixing and reading.
+STOP_FAMILY = 18
+
+
+def paid_path(dev, target):
+    """Every outcome here is on a continuously paid path, including the probe."""
+    x, train = expanded_inputs(*dev)
+    z, pay = expanded_inputs(*target)
+    costs = a.READ*(np.arange(train.shape[2]) > 0)
+    anchor = int((-np.log(train).mean((0, 1))+costs).argmin())
+    mix = mixer(x, train, z)
+    predicted = (mix*pay).sum(2)
+    shared = pay[:, :, 0]
+    protected, _ = mixture(np.stack((pay[:, :, anchor], predicted), axis=2), [1.-ALPHA, ALPHA])
+    gain = np.log(protected/shared)-a.READ-a.CHECK
+    return np.stack((gain, np.abs(protected-shared), np.abs(shared-.5)), axis=2)
+
+
+def heldout_path(train):
+    if len(train[0]) < 2*FOLDS:
+        raise ValueError("insufficient development sample")
+    result = np.empty((len(train[0]), T, 3))
+    for j in range(FOLDS):
+        mask = np.arange(len(result)) % FOLDS == j
+        result[mask] = paid_path(tuple(x[~mask] for x in train), tuple(x[mask] for x in train))
+    return result
+
+
+def past_only(path):
+    """Summary at the end of an already paid block."""
+    if (path.ndim != 3 or path.shape[2] != 3 or not W <= path.shape[1] < T
+            or path.shape[1] % W or not np.isfinite(path).all()):
+        raise ValueError("need one to five complete blocks")
+    out = []
+    for seen in (path, path[:, -W:]):
+        g = seen[:, :, 0]
+        out.extend((g.mean(1), g.std(1), (g < 0).mean(1), seen[:, :, 1].mean(1),
+                    seen[:, :, 2].mean(1)))
+    return np.column_stack(out)
+
+
+def stopping_times(history, target):
+    """Estimate the value of staying on until the end using legal prefixes only."""
+    if (history.shape[1:] != (T, 3) or target.shape[1:] != (T, 3)
+            or len(history) < 2*FOLDS or not np.isfinite(history).all()):
+        raise ValueError("invalid stopping paths")
+    folds = np.arange(len(history)) % FOLDS
+    ends = {k: np.full(len(target), T, int) for k in ("past", "value", "unanimous")}
+    for end in range(W, T, W):
+        x = past_only(history[:, :end])
+        y = history[:, end:, 0].mean(1)
+        for key, rows in ends.items():
+            live = rows == T
+            if not live.any():
+                continue
+            z = past_only(target[live, :end])
+            if key == "past":
+                value = z[:, 0]
+            else:
+                value = a.ridge(x, y, z)
+                if key == "unanimous":
+                    for fold in range(FOLDS):
+                        keep = folds != fold
+                        value = np.maximum(value, a.ridge(x[keep], y[keep], z))
+            rows[np.flatnonzero(live)[value <= 0]] = end
+    return ends
+
+
+def stop_report(history, target, visits):
+    ends = stopping_times(history, target)
+    g = target[:, :, 0]
+    if not np.isfinite(g).all():
+        raise ValueError("missing evaluation outcomes")
+    answer = {}
+    for key, end in ends.items():
+        kept = np.arange(T)[None, :] < end[:, None]
+        check = np.minimum(end, T-W)*a.CHECK/T
+        saved = np.where(kept, 0., -g).mean(1)
+        delta = saved-check
+        fifty = (np.where(kept, g, 0.).sum(1)-g[:, :2*W].sum(1))/T-check
+        answer[key] = dict(
+            duration=np.bincount(end//W, minlength=7)[1:].tolist(),
+            stopped=int((end < T).sum()), total=len(end),
+            skipped_blocks=int(((T-end)//W).sum()),
+            avoided=float(np.maximum(saved, 0).mean()),
+            missed=float(np.maximum(-saved, 0).mean()),
+            charge=float(check.mean()), errors=int((saved < -1.e-12).sum()),
+            always=contrast(delta, visits, family=STOP_FAMILY),
+            fifty=contrast(fifty, visits, family=STOP_FAMILY))
+    return answer
+
+
+def stopping(archive, mat):
+    common, old = a.development(archive)
+    human = a.external(a.table(mat))
+    ref = widened(old, common, "condition")[0]
+    target = widened(human, common, "condition")[0]
+    ext = stop_report(heldout_path(ref), paid_path(ref, target), 4)
+    train, test, priors = action_samples(archive)
+    def inputs(pairs):
+        return widened(pairs, priors["linked"], "linked")[0]
+    dev = inputs(train)
+    history = heldout_path(dev)
+    slow = list(zip(*v.b.slow(archive)))
+    return dict(external=ext, actions=stop_report(history, paid_path(dev, inputs(test)), 2),
+                paced=stop_report(history, paid_path(dev, inputs(slow)), 1))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("table", type=Path)
-    parser.add_argument("--stress", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--stress", action="store_true")
+    mode.add_argument("--stopping", action="store_true")
     args = parser.parse_args()
-    run = stress if args.stress else study
+    run = stopping if args.stopping else (stress if args.stress else study)
     print(json.dumps(run(args.archive.read_bytes(), args.table.read_bytes()),
                      sort_keys=True, allow_nan=False))

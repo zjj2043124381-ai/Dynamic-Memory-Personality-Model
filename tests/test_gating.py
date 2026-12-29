@@ -168,3 +168,45 @@ class Gating(unittest.TestCase):
         self.assertEqual(conf[0], conf[1])
         np.testing.assert_allclose(weights[0, 0], weights[1, 0])
         self.assertFalse(np.array_equal(pay[0], pay[1]))
+
+    def test_paid_path_and_protected_predictor_match(self):
+        data = g.widened([(self.old, self.now)]*8, self.common, "condition")
+        with patch.object(g, "STEPS", 1):
+            loss, _ = g.expanded(data, data, include_ablations=False)
+            gain = g.paid_path(data[0], data[0])[:, :, 0]
+            self.assertEqual(g.heldout_path(data[0]).shape, (8, 150, 3))
+        reference = g.fixed_menu(data[1])[0, 0]
+        np.testing.assert_allclose(reference-gain.mean(1), loss["guard"])
+
+    def test_no_features_from_unpaid_future(self):
+        history = np.full((8, 150, 3), -.01)
+        target = np.full((4, 150, 3), -.01)
+        target[:, 25:] = np.nan
+        times = g.stopping_times(history, target)
+        for end in times.values():
+            np.testing.assert_array_equal(end, np.full(4, 25))
+        with self.assertRaises(ValueError):
+            g.stop_report(history, target, 1)
+
+    def test_one_check_when_stopping_and_five_if_never_stopping(self):
+        for sign, checks in ((-1., 1), (1., 5)):
+            path = np.full((8, 150, 3), sign*.002)
+            for d in g.stop_report(path, path, 2).values():
+                self.assertAlmostEqual(d["charge"], checks*g.a.CHECK/6)
+                self.assertEqual(d["skipped_blocks"], 40 if sign < 0 else 0)
+                self.assertAlmostEqual(d["always"]["interval"][0],
+                                       d["avoided"]-d["missed"]-d["charge"])
+                self.assertAlmostEqual(d["fifty"]["interval"][0],
+                                       (.002/6 if sign < 0 else .002*4/6)-d["charge"])
+
+    def test_midtrajectory_exit_has_no_second_chance_to_peek(self):
+        path = np.full((8, 150, 3), .002)
+        path[:, 50:75, 0] = -.01
+        first = g.stopping_times(path, path)["past"]
+        np.testing.assert_array_equal(first, np.full(8, 75))
+        changed = path.copy()
+        changed[:, 75:, 0] = 9.
+        np.testing.assert_array_equal(first, g.stopping_times(path, changed)["past"])
+        self.assertEqual(g.stop_report(path, changed, 2)["past"]["errors"], 8)
+        with self.assertRaises(ValueError):
+            g.past_only(path[:, :60])
