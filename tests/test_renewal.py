@@ -145,3 +145,65 @@ class Renewal(unittest.TestCase):
             r.heldout(self.target)
         with self.assertRaises(ValueError):
             r.value_net(np.ones((6, 3)), np.zeros((6, 2)), np.ones((3, 3)))
+
+    def test_coordinates_precede_current_state_and_reward(self):
+        rows = self.rng.choice([-1., 1.], (150, 3))
+        other = rows.copy()
+        other[49:] *= -1
+        first, second = [r.coordinate_features(z) for z in (rows, other)]
+        for name in r.BASES:
+            x = first["dual_"+name]
+            self.assertEqual(x.shape, first[name].shape)
+            np.testing.assert_array_equal(x[:, :7], first[name][:, :7])
+            np.testing.assert_array_equal(x[:50], second["dual_"+name][:50])
+        with self.assertRaises(ValueError):
+            r.coordinate_features(rows[:-1])
+
+    def test_origins_recover_the_identical_action_grid(self):
+        h, z = self.rng.choice([-1., 1.], (2, 150, 3))
+        data = [(h, z, r.coordinate_features(h), r.coordinate_features(z))]
+        for name in ("linked", "state_window"):
+            prior = np.zeros(data[0][2][name].shape[1])
+            previous, _ = r.g.widened([(h, z)], prior, name)
+            current = r.action_grid(data, prior, name)
+            for a, b in zip(previous, current):
+                np.testing.assert_allclose(a, b, atol=1.e-13)
+
+    def test_equal_spend_and_terminal_recovery(self):
+        for j, plan in enumerate(r.GAPS):
+            self.assertEqual(r.payoff(plan), (5, 1))
+            self.assertEqual(format(32+plan, "b").index("0"), j+1)
+        mask = np.zeros((1, 4, 2), bool)
+        with self.assertRaises(ValueError):
+            r.gap_paths(mask)
+        mask[0, -1, 1] = True
+        plans, fees = r.gap_paths(mask)
+        np.testing.assert_array_equal(plans[0], [31, 29])
+        np.testing.assert_allclose(fees[0], np.array([4, 3])*r.CHECK/6)
+        mask[:, 0, :] = True
+        plans, fees = r.gap_paths(mask)
+        np.testing.assert_array_equal(plans[0], [15, 15])
+        np.testing.assert_allclose(fees, r.CHECK/6)
+
+    def test_one_gap_labels_and_fees_never_use_future_test_payoffs(self):
+        x = self.rng.normal(size=(8, 32, 3))
+        dev = r.Tree(x, self.rng.normal(size=(8, 32)), np.ones(8))
+        test = r.Tree(x, np.zeros((8, 32)), np.ones(8))
+        scores, notes = r.one_gap(dev, test)
+        self.assertEqual(sum(notes["mandatory"]["counts"]), 8)
+        self.assertEqual(notes["mandatory"]["counts"][-1], 0)
+        self.assertEqual(notes["mandatory"]["harmed"], 0)
+        for key in ("mandatory", "optional"):
+            self.assertAlmostEqual(scores[key].mean()-1., notes[key]["check"])
+        self.assertAlmostEqual(scores["uniform"].mean(), 1.)
+        self.assertAlmostEqual(scores["fixed"].mean(), 1.)
+
+    def test_restore_cost_once_on_every_return(self):
+        p = np.full((1, 150, 7), .7)
+        z = (p, np.ones((1, 150)), np.zeros((1, 150), int))
+        with patch.object(r.g, "STEPS", 2):
+            m = r.schedules(r.build(self.grid, z).gain)
+        for plan in r.GAPS:
+            expected = -(5*(r.READ+r.CHECK)+r.RESUME)/6
+            self.assertAlmostEqual(m[0, plan], expected)
+        self.assertAlmostEqual(m[0, 10], -(3*(r.READ+r.CHECK)+2*r.RESUME)/6)

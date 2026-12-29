@@ -334,10 +334,154 @@ def study(archive, mat):
     return result
 
 
+# Separate post hoc study, with a common budget and a guaranteed next-block return.
+SECOND = 33
+SLOTS = np.array([1, 3, 7, 15])
+GAPS = np.array([15, 23, 27, 29])  # 101111, 110111, 111011, 111101
+BASES = ("linked", "Q", "window")
+
+
+def coordinate_features(rows):
+    """Project state evidence back onto actions, using only earlier transitions."""
+    if rows.shape != (T, 3) or not np.isin(rows, (-1, 1)).all():
+        raise ValueError("expected a complete action history")
+    old = g.v.l.designs(rows, (*BASES, "state_window"))
+    a, state, reward = rows.T
+    other = g.v.b.designs(np.column_stack((state, a, reward)))
+    pos = np.arange(T)
+    start = np.maximum(0, pos-16)
+    trail = np.r_[0., np.cumsum(a*state)]
+    direction = ((trail[pos]-trail[start])/(pos-start+2.))[:, None]
+    for name in BASES:
+        memory = (old[name][:, 7:]+direction*other[name][:, 7:])/2.
+        old["dual_"+name] = np.column_stack((old[name][:, :7], memory))
+    return old
+
+
+def action_grid(pairs, prior, name):
+    """The feature map is the only change to the seven-channel action predictors."""
+    outputs = []
+    for old, now, h, x in pairs:
+        delta = g.v.b.profiles(prior, h[name], old[:, 0])[3]-prior
+        p = g.v.ts.forecast(x[name], now[:, 0], prior+np.array(g.STRENGTHS)[:, None]*delta)
+        c = np.r_[4, 2*(now[:-1, 2] > 0).astype(int)+(now[:-1, 0]*now[:-1, 1] > 0)]
+        outputs.append((p.T, (now[:, 0]+1.)/2, c))
+    return tuple(np.stack(q) for q in zip(*outputs))
+
+
+def choose_gap(dev, info):
+    """Take a gap now or wait. Last compulsory slot is automatic and free."""
+    values = schedules(dev.gain)
+    # Benefits are per task, scaled to block units for the recursion.
+    benefit = (values[:, GAPS]-values[:, -1, None])*B
+    future = np.zeros((len(values), 2))
+    fold = np.arange(len(values)) % g.FOLDS
+    flags = np.empty((len(info), 4, 2), bool)
+    for j in reversed(range(4)):
+        x = dev.info[:, SLOTS[j]]
+        z = info[:, SLOTS[j]]
+        # Heads 0 and 1 learn optional and compulsory timing. Third is immediate.
+        now = benefit[:, j]
+        y = np.column_stack((now[:, None]-future, now))
+        def take(train, test):
+            estimates = value_net(x[train], y[train], test)
+            use = estimates[:, :2, 0] > estimates[:, :2, 1]
+            if j == 3:
+                use[:, 1] = True
+            return use
+        flags[:, j] = take(slice(None), z)
+        if j:
+            active = np.empty_like(future, bool)
+            for k in range(g.FOLDS):
+                active[fold == k] = take(fold != k, x[fold == k])
+            future = np.where(active, now[:, None], future)-CHECK
+            if j == 3:
+                future[:, 1] = now
+    return flags
+
+
+def gap_paths(flags):
+    if (flags.ndim != 3 or flags.shape[1:] != (4, 2) or flags.dtype != np.bool_
+            or not flags[:, -1, 1].all()):
+        raise ValueError("missing compulsory fallback")
+    first = np.where(flags.any(1), flags.argmax(1), 4)
+    ids = np.r_[GAPS, N-1][first]
+    counts = np.minimum(first+1, np.array([4, 3]))
+    return ids, counts*CHECK/B
+
+
+def one_gap(dev, test):
+    flags = choose_gap(dev, test.info)
+    paths, charges = gap_paths(flags)
+    values = schedules(test.gain)
+    best = int(schedules(dev.gain)[:, GAPS].mean(0).argmax())
+    gross = values[np.arange(len(paths))[:, None], paths]
+    gains = gross-charges
+    scores = dict(always=values[:, -1], optional=gains[:, 0], mandatory=gains[:, 1],
+                  uniform=values[:, GAPS].mean(1), fixed=values[:, GAPS[best]])
+    info = dict(chosen_block=best+2)
+    for j, key in enumerate(("optional", "mandatory")):
+        delta = gross[:, j]-scores["always"]
+        info[key] = dict(counts=[int((paths[:, j] == k).sum()) for k in (*GAPS, N-1)],
+                         harmed=int((delta < -1.e-12).sum()),
+                         lost=float(np.maximum(-delta, 0.).mean()),
+                         avoided=float(np.maximum(delta, 0.).mean()),
+                         check=float(charges[:, j].mean()),
+                         timing=float((gross[:, j]-scores["uniform"]).mean()))
+    return {k: test.public-y for k, y in scores.items()}, info
+
+
+def extra_report(data, name, visits):
+    own, details = data[name]
+    pairs = dict(optional_full=own["always"]-own["optional"],
+                 mandatory_uniform=own["uniform"]-own["mandatory"],
+                 mandatory_fixed=own["fixed"]-own["mandatory"])
+    if name == "linked":
+        for control in ("linked", "dual_Q", "dual_window", "state_window"):
+            for policy in ("always", "optional", "mandatory"):
+                pairs[policy+"_"+control] = data[control][0][policy]-data["dual_linked"][0][policy]
+    return dict(losses={k: {p: float(x.mean()) for p, x in v[0].items()} for k, v in data.items()},
+                focus=details, by_model={k: v[1] for k, v in data.items()},
+                comparisons={k: g.contrast(d, visits, family=SECOND) for k, d in pairs.items()})
+
+
+def extra(archive, mat):
+    common, old = g.a.development(archive)
+    train = g.widened(old, common, "condition")[0]
+    target = g.widened(g.a.external(g.a.table(mat)), common, "condition")[0]
+    ext = one_gap(heldout(train), build(train, target))
+    _, early = g.v.cohorts(archive)
+    shared = np.stack([h for h, _ in early["ny"]])
+    shared_x = [coordinate_features(row) for row in shared]
+    def prepare(pairs):
+        return [(h, z, coordinate_features(h), coordinate_features(z)) for h, z in pairs]
+    dev = prepare([(h, z[:T]) for h, z in early["lisbon"]])
+    _, people, _ = g.v.ts.load_changing(archive)
+    actions = prepare([(p[j, -T:], p[j+1, :T]) for p in people for j in range(2)])
+    slow = prepare(list(zip(*g.v.b.slow(archive))))
+    if tuple(map(len, (shared, dev, actions, slow))) != (27, 40, 84, 20):
+        raise ValueError("unexpected action panel")
+    main, paced = {}, {}
+    for name in ("linked", "dual_linked", "dual_Q", "dual_window", "state_window"):
+        prior = g.v.ts.r.ridge(np.stack([x[name] for x in shared_x]), shared[:, :, 0],
+                               np.zeros(shared_x[0][name].shape[1]), 3.)
+        train = action_grid(dev, prior, name)
+        learner = heldout(train)
+        for pairs, output in ((actions, main), (slow, paced)):
+            output[name] = one_gap(learner, build(train, action_grid(pairs, prior, name)))
+    out = dict(external=extra_report({"condition": ext}, "condition", 4),
+               actions=extra_report(main, "linked", 2), paced=extra_report(paced, "linked", 1))
+    if sum(len(d["comparisons"]) for d in out.values()) != SECOND:
+        raise ArithmeticError("incomplete extension comparisons")
+    return out
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("table", type=Path)
+    parser.add_argument('--one-gap', action='store_true')
     args = parser.parse_args()
-    print(json.dumps(study(args.archive.read_bytes(), args.table.read_bytes()),
+    run = extra if args.one_gap else study
+    print(json.dumps(run(args.archive.read_bytes(), args.table.read_bytes()),
                      sort_keys=True, allow_nan=False))
