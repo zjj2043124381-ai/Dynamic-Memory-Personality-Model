@@ -606,6 +606,85 @@ def ranked_half(local, score, visits):
     return outcome
 
 
+def matched_weights(raw, shrink):
+    """Uniform fill or trim without replacement, conditional on each raw set.
+
+    Return marginal inclusion probabilities. Each draw spends exactly the
+    shrink quota in every column. Only its expected loss is needed here.
+    """
+    if (raw.ndim != 2 or raw.shape != shrink.shape or not raw.size
+            or raw.dtype != np.bool_ or shrink.dtype != np.bool_):
+        raise ValueError("need matching nonempty boolean decisions")
+    m, k = raw.sum(0), shrink.sum(0)
+    # Empty pools have no entries in np.where. Keep their denominators safe.
+    keep = np.minimum(m, k)/np.maximum(m, 1)
+    add = np.maximum(k-m, 0)/np.maximum(len(raw)-m, 1)
+    return np.where(raw, keep, add)
+
+
+def matched_restore(local, raw, shrink, visits):
+    """Decompose raw minus shrink regret on common one-step opportunities.
+
+    Freeze the raw decisions, then randomly match shrink's count within each
+    visit and exact prefix. Positive targeting means shrink beats that match.
+    A forced change to all or none has no choice of recipients. Report only
+    descriptive person averages because the quotas couple people. Drop each
+    person with all visits, recomputing quotas with fitted scores frozen.
+    Count strict sign reversals only, treating +/- 1e-12 as zero.
+    """
+    if (local.ndim != 2 or local.shape[1] != N
+            or any(x.shape != local.shape or x.dtype.kind not in "iuf"
+                   or not np.isfinite(x).all() for x in (local, raw, shrink))
+            or isinstance(visits, bool) or not isinstance(visits, (int, np.integer))
+            or visits <= 0):
+        raise ValueError("need finite benefits, scores and a positive visit count")
+    n, remainder = divmod(len(local), int(visits))
+    if n < 2 or remainder:
+        raise ValueError("need two or more complete person-major records")
+
+    def average(x):
+        return float(x.mean(1).mean())
+
+    out = {}
+    for kind, cols in HISTORIES.items():
+        # Keep the same >= 0 tie rule as the actual residual policies.
+        b, a, s = [x[:, cols].reshape(n, -1) for x in (local, raw, shrink)]
+        b = b/B
+        a, s = a >= 0., s >= 0.
+        p = matched_weights(a, s)
+        k = s.sum(0)
+        diff = k-a.sum(0)
+        forced = (diff != 0) & ((k == 0) | (k == n))
+        best = np.maximum(b, 0.)
+        gain = (s-p)*b
+        targeting = average(gain)
+        people = np.arange(n)
+        deleted = np.empty(n)
+        no_choice = 0
+        for i in people:
+            keep = people != i
+            q = matched_weights(a[keep], s[keep])
+            deleted[i] = average((s[keep]-q)*b[keep])
+            no_choice += int(not ((q > 0.) & (q < 1.)).any())
+        flips = np.sign(targeting)*deleted < -1.e-12
+        sensitivity = dict(min_targeting=float(deleted.min()), max_targeting=float(deleted.max()),
+                           sign_flips=int(flips.sum()) if abs(targeting) > 1.e-12 else 0,
+                           zero=int((np.abs(deleted) <= 1.e-12).sum()), no_choice=no_choice)
+        out[kind] = dict(
+            people=n, per_person=b.shape[1], total=int(b.size),
+            raw_reads=int(a.sum()), shrink_reads=int(s.sum()),
+            added=int(np.maximum(diff, 0).sum()), trimmed=int(np.maximum(-diff, 0).sum()),
+            added_strata=int((diff > 0).sum()), trimmed_strata=int((diff < 0).sum()),
+            unchanged_strata=int((diff == 0).sum()), forced_strata=int(forced.sum()),
+            randomized_strata=int(((diff != 0) & ~forced).sum()),
+            raw_regret=average(best-a*b), matched_regret=average(best-p*b),
+            shrink_regret=average(best-s*b), total_gain=average((s.astype(float)-a)*b),
+            coverage=average((p-a)*b), targeting=targeting, leave_one_out=sensitivity,
+            added_targeting=average(gain*(diff > 0)), trimmed_targeting=average(gain*(diff < 0)),
+            unchanged_targeting=average(gain*(diff == 0)))
+    return out
+
+
 def residual_case(dev, test, visits):
     values = schedules(test.gain)
     scores, slopes = residual_scores(dev, test.info)
@@ -627,6 +706,7 @@ def residual_case(dev, test, visits):
             detail[name]["common"] = common_errors(local, rule)
             # A first pause on the last block cannot generate a later recovery.
             detail[name]["only_final_skipped"] = int((plan == N-2).sum())
+    detail["matched"] = matched_restore(local, scores[:, :, 1], scores[:, :, 2], visits)
     return losses, detail
 
 

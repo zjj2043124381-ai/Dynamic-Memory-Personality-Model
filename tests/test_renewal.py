@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from itertools import permutations, product
+from itertools import combinations, permutations, product
 
 try:
     import numpy as np
@@ -315,6 +315,97 @@ class Renewal(unittest.TestCase):
         with self.assertRaises(ValueError):
             r.ranked_half(local, score, 3)
 
+    def test_matched_weights_all_small_subsets_and_ties(self):
+        for n in range(1, 7):
+            masks = np.array(list(product([False, True], repeat=n))).T
+            for k in range(n+1):
+                target = np.broadcast_to((np.arange(n) < k)[:, None], masks.shape)
+                with np.errstate(divide="raise", invalid="raise"):
+                    p = r.matched_weights(masks, target)
+                self.assertTrue(((p >= 0.) & (p <= 1.)).all())
+                np.testing.assert_allclose(p.sum(0), k)
+                np.testing.assert_array_equal(r.matched_weights(masks[::-1], target[::-1]), p[::-1])
+                expected = []
+                for original in masks.T:
+                    m = int(original.sum())
+                    pool = np.flatnonzero(~original if k >= m else original)
+                    choices = []
+                    for subset in combinations(pool, abs(k-m)):
+                        chosen = original.copy()
+                        chosen[list(subset)] = k >= m
+                        self.assertEqual(chosen.sum(), k)
+                        choices.append(chosen)
+                    expected.append(np.mean(choices, axis=0))
+                np.testing.assert_allclose(p, np.array(expected).T)
+
+    def test_matched_restore_same_history_and_visit(self):
+        # Three people, two visits. Fill at node 2 in visit 1 (4 or -2),
+        # trim at node 6 in visit 2 (keep 2 or -4). Each matched regret is 3.
+        b = np.zeros((6, r.N))
+        a, s = np.full_like(b, -1.), np.full_like(b, -1.)
+        b[:, 2] = np.array([3, -100, 4, -100, -2, -100])*r.B
+        b[:, 6] = np.array([100, 2, 100, -4, 100, -2])*r.B
+        a[::2, 2], s[::2, 2] = [0, -1, -2], [.5, 0, -.5]
+        a[::2, 6] = s[::2, 6] = 1.
+        a[1::2, 6], s[1::2, 6] = [1, 0, -1], [0, -.5, -1]
+        d = r.matched_restore(b, a, s, 2)
+        q = d["paused"]
+        self.assertEqual((q["people"], q["per_person"], q["total"]), (3, 8, 24))
+        self.assertEqual((q["raw_reads"], q["shrink_reads"], q["added"], q["trimmed"]),
+                         (6, 6, 1, 1))
+        self.assertEqual((q["added_strata"], q["trimmed_strata"], q["unchanged_strata"],
+                          q["forced_strata"], q["randomized_strata"]), (1, 1, 6, 0, 2))
+        for key, expected in dict(raw_regret=8, matched_regret=6, shrink_regret=0,
+                                  coverage=2, targeting=6, total_gain=8, added_targeting=3,
+                                  trimmed_targeting=3, unchanged_targeting=0).items():
+            self.assertAlmostEqual(q[key], expected/24)
+        self.assertEqual(d["active"]["targeting"], 0.)
+        self.assertAlmostEqual(r.matched_restore(-b, a, s, 2)["paused"]["targeting"], -6/24)
+        order = [4, 5, 0, 1, 2, 3]
+        self.assertEqual(r.matched_restore(b[order], a[order], s[order], 2), d)
+
+    def test_matched_restore_zero_scores_and_forced_changes(self):
+        b = np.full((4, r.N), r.B)
+        a, s = np.full_like(b, -1), np.zeros_like(b)
+        for raw, shrink, sign in ((a, s, 1), (s, a, -1)):
+            for q in r.matched_restore(b, raw, shrink, 2).values():
+                self.assertEqual((q["forced_strata"], q["randomized_strata"]), (8, 0))
+                self.assertEqual((q["total_gain"], q["coverage"], q["targeting"]),
+                                 (sign, sign, 0.))
+                self.assertEqual(q["leave_one_out"]["no_choice"], 2)
+
+    def test_matched_deletions_recompute_quotas_across_all_visits(self):
+        # Two visits each. Keep D, add A and B from A/B/C. Benefits summed
+        # over visits are 14, -10, 0, 0. Dropping A/B/C/D gives targeting
+        # numerators -5, 7, 0, 4/3 on 24 opportunities instead of 32.
+        b = np.zeros((8, r.N))
+        a, s = np.full_like(b, -1.), np.full_like(b, -1.)
+        b[:, 2] = np.array([10, 4, -4, -6, 0, 0, 0, 0])*r.B
+        a[:, 2] = np.repeat([-1, -1, -2, 1], 2)
+        s[:, 2] = np.repeat([.5, .5, -.5, 1.], 2)
+        for sign in (1, -1):  # complementing both rules converts fill to trim
+            q = r.matched_restore(sign*b, sign*a, sign*s, 2)["paused"]
+            self.assertAlmostEqual(q["targeting"], 1/24)
+            d = q["leave_one_out"]
+            self.assertAlmostEqual(d["min_targeting"], -5/24)
+            self.assertAlmostEqual(d["max_targeting"], 7/24)
+            self.assertEqual((d["sign_flips"], d["zero"], d["no_choice"]), (1, 1, 1))
+
+    def test_matched_restore_invalid_inputs(self):
+        a = np.zeros((6, r.N))
+        flags = a >= 0
+        for x in (flags[:0], flags[:, :0], flags[:, 0], a):
+            with self.assertRaises(ValueError):
+                r.matched_weights(x, x)
+        for v in (0, -1, 4, 6, True, 1.5):
+            with self.assertRaises(ValueError):
+                r.matched_restore(a, a, a, v)
+        for x in (a*np.nan, np.full_like(a, np.inf), a[:, :-1], flags):
+            with self.assertRaises(ValueError):
+                r.matched_restore(a, x, a, 2)
+        with self.assertRaises(ValueError):
+            r.matched_restore(a[:0], a[:0], a[:0], 2)
+
     def test_shrinkage_center_is_fit_without_held_out_people(self):
         dev = r.Tree(self.rng.normal(size=(8, 32, 1)), self.rng.normal(size=(8, 32)), None)
         def estimate(x, y, z):
@@ -340,6 +431,8 @@ class Renewal(unittest.TestCase):
         self.assertEqual(info["shrink"]["changed"], 0)
         self.assertEqual(info["shrink"]["only_final_skipped"], 0)
         self.assertEqual(info["shrink"]["common"]["paused"]["reads"], 16)
+        self.assertEqual(info["matched"]["paused"]["shrink_reads"], 16)
+        self.assertEqual(info["matched"]["paused"]["targeting"], 0.)
 
     def test_last_block_pause_is_not_a_recovery_opportunity(self):
         for i in range(32):
