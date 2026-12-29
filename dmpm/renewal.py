@@ -120,20 +120,22 @@ def heldout(dev):
 
 
 def value_net(x, y, z):
-    """Three pairs of nonnegative conditional regret estimates, sharing eight units."""
-    if (x.ndim != 2 or y.shape != (len(x), 3) or z.shape[-1] != x.shape[-1]
+    """Pairs of nonnegative conditional regret estimates, sharing eight units."""
+    if (x.ndim != 2 or y.ndim != 2 or y.shape[1] not in (1, 3)
+            or len(y) != len(x) or z.shape[-1] != x.shape[-1]
             or not all(np.isfinite(t).all() for t in (x, y, z))):
         raise ValueError("bad training features or values")
     center, sd = x.mean(0), x.std(0).clip(1.e-7)
     x, z = [np.clip((t-center)/sd, -3., 3.) for t in (x, z)]
-    target = np.stack((y.clip(min=0), (-y).clip(min=0)), axis=2).reshape(len(x), 6)
-    scale = np.sqrt((target**2).mean(0).reshape(3, 2).mean(1)).clip(1.e-7).repeat(2)
+    pairs = y.shape[1]
+    target = np.stack((y.clip(min=0), (-y).clip(min=0)), axis=2).reshape(len(x), pairs*2)
+    scale = np.sqrt((target**2).mean(0).reshape(pairs, 2).mean(1)).clip(1.e-7).repeat(2)
     target /= scale
     output = []
     for seed in (3301, 3302):
         rng = np.random.default_rng(seed)
         params = [rng.normal(0., 1./np.sqrt(x.shape[1]), (x.shape[1], 8)), np.zeros(8),
-                  rng.normal(0., .05, (8, 6)), np.log(np.expm1(target.mean(0)+1.e-5))]
+                  rng.normal(0., .05, (8, 2*pairs)), np.log(np.expm1(target.mean(0)+1.e-5))]
         m, s = [[np.zeros_like(w) for w in params] for _ in range(2)]
         for step in range(1, 49):
             w, b, r, d = params
@@ -147,7 +149,7 @@ def value_net(x, y, z):
                 s[j] = .999*s[j]+.001*grad**2
                 params[j] -= .015*(m[j]/(1.-.9**step))/(np.sqrt(s[j]/(1.-.999**step))+1.e-8)
         output.append(scale*np.logaddexp(0., np.tanh(z@w+b)@r+d))
-    return np.mean(output, axis=0).reshape(*z.shape[:-1], 3, 2)
+    return np.mean(output, axis=0).reshape(*z.shape[:-1], pairs, 2)
 
 
 def decide(estimates, nodes):
@@ -272,7 +274,7 @@ def diagnostic(tree, rule, heads, plan, fees, menu):
                 predicted=float(pred.mean()), realized=float(true.mean()))
 
 
-def evaluate(dev, test):
+def evaluate(dev, test, visits=None):
     """Public inputs alone suffice to traverse a gap between two reads."""
     estimated = learn(dev, test.info)
     rule = decide(estimated, np.arange(N))
@@ -307,16 +309,16 @@ def compare(models, visits):
                         for k, r in models.items()})
 
 
-def domain(old, tests, priors):
+def domain(old, tests, priors, *, score=evaluate, summary=compare):
     """Fit once per base for all target samples, splitting people before evaluation."""
     out = {k: {} for k in tests}
     for name, prior in priors.items():
         train = g.widened(old, prior, name)[0]
         dev = heldout(train)
-        for key, (pairs, _) in tests.items():
+        for key, (pairs, visits) in tests.items():
             test = build(train, g.widened(pairs, prior, name)[0])
-            out[key][name] = evaluate(dev, test)
-    return {k: compare(v, tests[k][1]) for k, v in out.items()}
+            out[key][name] = score(dev, test, visits)
+    return {k: summary(v, tests[k][1]) for k, v in out.items()}
 
 
 def study(archive, mat):
@@ -476,12 +478,136 @@ def extra(archive, mat):
     return out
 
 
+# A one-step intervention followed by the same full-read fallback in both arms.
+THIRD = 30
+
+
+def local_values(tree):
+    future = np.zeros((len(tree.gain), 2*N))
+    delta = np.zeros_like(tree.gain)
+    for node in reversed(range(1, N)):
+        future[:, node] = tree.gain[:, node]+future[:, node*2+1]
+        delta[:, node] = future[:, node]-future[:, node*2]
+    return delta
+
+
+def replan(dev, info):
+    """Default to reading in case of disagreement. No test outcomes used."""
+    delta = local_values(dev)
+    fold = np.arange(len(delta)) % g.FOLDS
+    rule = np.zeros((len(info), N, 2), bool)
+    for level in range(1, B):
+        nodes = np.arange(2**(level-1), 2**level)
+        x, z = dev.info[:, nodes], info[:, nodes]
+        def buy(take):
+            p = value_net(x[take].reshape(-1, x.shape[-1]),
+                          delta[take][:, nodes].reshape(-1, 1), z)[:, :, 0]
+            return p[:, :, 0] >= p[:, :, 1]
+        full = buy(slice(None))
+        rule[:, nodes, 0] = full
+        rule[:, nodes, 1] = np.logical_or.reduce([full]+[buy(fold != k) for k in range(g.FOLDS)])
+    return rule
+
+
+def assignment(benefits, read, visits):
+    """Reassign entire response vectors across people within a cohort.
+
+    Hold visit, decision time, preceding status and the number of reads
+    fixed. The uniform permutation includes the identity. Its SD describes
+    reassignments of these people, not sampling error or a clinical null.
+    """
+    if (benefits.ndim != 2 or read.shape != benefits.shape or read.dtype != np.bool_
+            or not isinstance(visits, int) or visits <= 0 or benefits.shape[1] < 1
+            or len(read) % visits or len(read) < 2*visits or not np.isfinite(benefits).all()):
+        raise ValueError("need two or more complete, person-major records")
+    n = len(read)//visits
+    values = benefits.reshape(n, -1)
+    moves = read.reshape(n, -1)
+    # Entry i,j is the value for person i under j's binary decisions.
+    utility = values @ moves.T/values.shape[1]
+    observed = float(utility.trace()/n)
+    mean = float(utility.mean())
+    residual = utility-utility.mean(0)-utility.mean(1, keepdims=True)+mean
+    sd = float(np.linalg.norm(residual)/(n*np.sqrt(n-1)))
+    return dict(people=n, per_person=values.shape[1], value=observed,
+                random_value=mean, targeting=observed-mean, random_sd=sd,
+                versus_all=observed-float(values.mean()))
+
+
+def common_errors(local, rule, visits=None):
+    """Challenge a decision after an artificial gap, even if it never pauses."""
+    out = {}
+    for kind, cols in (("active", [3, 7, 15, 31]), ("paused", [2, 6, 14, 30])):
+        read = rule[:, cols]
+        benefit = local[:, cols]/B
+        mistaken = read & (benefit < -1.e-12)
+        missed = (~read) & (benefit > 1.e-12)
+        out[kind] = dict(total=int(read.size), reads=int(read.sum()),
+                         wrong_read=int(mistaken.sum()), wrong_skip=int(missed.sum()),
+                         read_cost=float(np.where(mistaken, -benefit, 0.).mean()),
+                         skip_cost=float(np.where(missed, benefit, 0.).mean()),
+                         always_regret=float(np.maximum(-benefit, 0.).mean()))
+        if visits is not None:
+            out[kind]["assignment"] = assignment(benefit, read, visits)
+    return out
+
+
+def fallback_case(dev, test, visits=None):
+    menu, actual = schedules(test.gain), local_values(test)
+    original = decide(learn(dev, test.info), np.arange(N))
+    new = replan(dev, test.info)
+    gains, audit = {}, {}
+    for name, rule in zip(("net", "sticky", "step", "default"),
+                          (original[:, :, 0], original[:, :, 1], new[:, :, 0], new[:, :, 1])):
+        plan, fees = follow(rule)
+        gains[name] = menu[np.arange(len(plan)), plan]-fees
+        info = common_errors(actual, rule, visits)
+        groups = np.array([payoff(p) for p in plan])
+        info.update(reads=int(groups[:, 0].sum()), restarts=int(groups[:, 1].sum()),
+                    full=int((plan == N-1).sum()), tasks=len(plan))
+        audit[name] = info
+    gains["always"] = menu[:, -1]
+    return {k: test.public-v for k, v in gains.items()}, audit
+
+
+def fallback_report(models, visits):
+    name = "linked" if "linked" in models else "condition"
+    base, info = models[name]
+    pairs = {}
+    for plan in ("step", "default"):
+        for k in ("always", "net", "sticky"):
+            pairs[plan+"_"+k] = base[k]-base[plan]
+        for k, (scores, _) in models.items():
+            if k != name:
+                pairs[plan+"_"+k] = scores[plan]-base[plan]
+    return dict(focus=info,
+                comparisons={k: g.contrast(x, visits, family=THIRD) for k, x in pairs.items()},
+                losses={k: {j: float(p.mean()) for j, p in v.items()} for k, (v, _) in models.items()},
+                default_cost5=float(base["default"].mean()+4*(B-1)*CHECK/B))
+
+
+def fallback(archive, mat):
+    common, old = g.a.development(archive)
+    ext = domain(old, {"external": (g.a.external(g.a.table(mat)), 4)}, {"condition": common},
+                 score=fallback_case, summary=fallback_report)
+    train, actions, prior = g.action_samples(archive)
+    slow = list(zip(*g.v.b.slow(archive)))
+    ext.update(domain(train, {"actions": (actions, 2), "paced": (slow, 1)},
+                      {k: prior[k] for k in ("linked", "Q", "window", "state_window")},
+                      score=fallback_case, summary=fallback_report))
+    if sum(len(case["comparisons"]) for case in ext.values()) != THIRD:
+        raise ArithmeticError("incomplete fallback comparisons")
+    return ext
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("table", type=Path)
-    parser.add_argument('--one-gap', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--one-gap", action="store_true")
+    mode.add_argument("--fallback", action="store_true")
     args = parser.parse_args()
-    run = extra if args.one_gap else study
+    run = extra if args.one_gap else (fallback if args.fallback else study)
     print(json.dumps(run(args.archive.read_bytes(), args.table.read_bytes()),
                      sort_keys=True, allow_nan=False))

@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from itertools import product
+from itertools import permutations, product
 
 try:
     import numpy as np
@@ -207,3 +207,83 @@ class Renewal(unittest.TestCase):
             expected = -(5*(r.READ+r.CHECK)+r.RESUME)/6
             self.assertAlmostEqual(m[0, plan], expected)
         self.assertAlmostEqual(m[0, 10], -(3*(r.READ+r.CHECK)+2*r.RESUME)/6)
+
+    def test_one_step_vs_always_rejoins_at_next_block(self):
+        tree = r.Tree(None, self.rng.normal(size=(8, 32)), None)
+        menu = r.schedules(tree.gain)
+        delta = r.local_values(tree)
+        for node in range(1, 32):
+            extra = 5-node.bit_length()
+            skip = ((node*2+1) << extra)-33
+            buy = ((node*2+2) << extra)-33
+            np.testing.assert_allclose(delta[:, node]/6, menu[:, buy]-menu[:, skip],
+                                       rtol=0., atol=1.e-14)
+
+    def test_common_history_denominators_and_both_errors(self):
+        local = np.zeros((3, 32))
+        local[0, :] = -.6
+        local[1, :] = .6
+        read = np.zeros((3, 32), bool)
+        read[0, :] = True
+        stats = r.common_errors(local, read)
+        for v in stats.values():
+            self.assertEqual((v["total"], v["reads"], v["wrong_read"], v["wrong_skip"]),
+                             (12, 4, 4, 4))
+            self.assertAlmostEqual(v["read_cost"], .1/3)
+            self.assertAlmostEqual(v["skip_cost"], .1/3)
+
+    def test_disagreement_means_read_and_does_not_use_test_labels(self):
+        x = self.rng.normal(size=(8, 32, 2))
+        dev = r.Tree(x, np.zeros((8, 32)), None)
+        def mockfit(train, y, z):
+            out = np.zeros(z.shape[:-1]+(1, 2))
+            out[..., int(len(train) == 8*z.shape[1])] = 1.
+            return out
+        with patch.object(r, "value_net", side_effect=mockfit):
+            rules = r.replan(dev, x)
+        self.assertFalse(rules[:, 1:, 0].any())
+        self.assertTrue(rules[:, 1:, 1].all())
+
+    def test_freezing_preserves_paid_archive_odds_for_arbitrary_gap(self):
+        alt = tuple(x.copy() for x in self.target)
+        alt[0][:, 25:125, 1:] = .98
+        with patch.object(r.g, "STEPS", 1):
+            before, after = [r.build(self.grid, z) for z in (self.target, alt)]
+        np.testing.assert_allclose(before.info[:, 16], after.info[:, 16])
+        np.testing.assert_allclose(before.gain[:, 16], after.gain[:, 16])
+
+    def test_assignment_preserves_all_visits_and_matches_exhaustive_swaps(self):
+        b = self.rng.normal(size=(8, 4))
+        r0 = self.rng.integers(2, size=b.shape).astype(bool)
+        a = r.assignment(b, r0, 2)
+        seq = r0.reshape(4, 2, 4)
+        v = [np.mean(b*seq[list(p)].reshape(8, 4)) for p in permutations(range(4))]
+        self.assertAlmostEqual(a["random_value"], np.mean(v))
+        self.assertAlmostEqual(a["random_sd"], np.std(v))
+        self.assertAlmostEqual(a["targeting"], v[0]-np.mean(v))
+        self.assertAlmostEqual(a["versus_all"], v[0]-np.mean(b))
+
+    def test_assignment_separates_coverage_from_targeting(self):
+        b = np.array([[1., -1.], [-1., 1.]])
+        hit, miss = [r.assignment(b, x, 1) for x in (b > 0, b < 0)]
+        self.assertEqual([hit["targeting"], miss["targeting"]], [.5, -.5])
+        for choice in (True, False):
+            flat = r.assignment(b, np.full_like(b, choice, dtype=bool), 1)
+            self.assertEqual((flat["random_sd"], flat["targeting"]), (0., 0.))
+
+    def test_assignment_rejects_missing_or_invalid_visits(self):
+        b = np.ones((4, 2))
+        for bad in (0, 3, 4):
+            with self.assertRaises(ValueError):
+                r.assignment(b, b > 0, bad)
+        with self.assertRaises(ValueError):
+            r.assignment(b, b, 2)
+        with self.assertRaises(ValueError):
+            r.assignment(b*np.nan, b > 0, 2)
+
+    def test_common_assignment_sign_and_scale(self):
+        b = self.rng.normal(size=(6, 32))
+        stats = r.common_errors(b, b > 0, visits=2)
+        for v in stats.values():
+            self.assertEqual(v["assignment"]["per_person"], 8)
+            self.assertAlmostEqual(v["assignment"]["versus_all"], v["always_regret"])

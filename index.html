@@ -402,13 +402,13 @@ html { scroll-padding-top:12px }
 #rtHomeSteps h3 span{color:var(--warm);font-size:.88rem;margin-right:10px;font-weight:600}
 .hmRow{display:grid;grid-template-columns:minmax(150px,1fr) 2.45fr minmax(110px,.85fr);gap:20px;align-items:baseline;padding:20px 0;border-top:1px solid var(--line)}
 .hmRow a{justify-self:end}
-#rtGateView{padding:24px 0;border-block-start:1px solid var(--line)}
-#rtGateView h3{margin:0 0 16px}
-#rtGateView select{font:inherit;color:inherit;background:var(--card);padding:.42em .75em;border-radius:6px;border:1px solid var(--cool);max-width:100%}
-#rtGateView label{max-width:100%}
-#rtGateView p{max-width:85ch;margin:14px 0}
+:is(#rtGateView,#rtReturnView){padding:24px 0;border-block-start:1px solid var(--line)}
+:is(#rtGateView,#rtReturnView) h3{margin:0 0 16px}
+:is(#rtGateView,#rtReturnView) select{font:inherit;color:inherit;background:var(--card);padding:.42em .75em;border-radius:6px;border:1px solid var(--cool);max-width:100%}
+:is(#rtGateView,#rtReturnView) label{max-width:100%}
+:is(#rtGateView,#rtReturnView) p{max-width:85ch;margin:14px 0}
 #rtGateBound{font-size:.9em;color:var(--muted)}
-#rtGateNote{font-weight:600}
+#rtGateNote,#rtReturnNote{font-weight:600}
 #rtBudgetView{padding:24px 0;border-block-start:1px solid var(--line)}
 #rtBudgetView h3{margin:0}
 #rtBudgetPick{font:inherit;color:inherit;background:var(--card);padding:.42em .75em;border-radius:6px;border:1px solid var(--cool);max-width:100%}
@@ -1841,6 +1841,26 @@ function repeatSource(n, reverse, recovery) {
     </div>
     <div class="hmEvidence">
       <h2 data-home="findings"></h2>
+      <section id="rtReturnView" aria-labelledby="rtReturnTitle">
+        <h3 id="rtReturnTitle"></h3>
+        <div class="lyHeading">
+          <label><span id="rtReturnTask"></span>
+            <select id="rtReturnPick">
+              <option value="0"></option><option value="1" selected></option><option value="2"></option>
+            </select>
+          </label>
+          <label><span id="rtReturnPolicy"></span>
+            <select id="rtReturnMode">
+              <option value="0"></option><option value="1"></option><option value="2"></option><option value="3" selected></option>
+            </select>
+          </label>
+        </div>
+        <p id="rtReturnInfo"></p>
+        <div class="rtBudgetRow" id="rtReturnRow" aria-live="polite" aria-atomic="true"></div>
+        <p id="rtReturnFee"></p>
+        <p id="rtReturnNote"></p>
+        <a id="rtReturnLink" href="https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/blob/main/RENEWAL.md#results"></a>
+      </section>
       <section id="rtGateView" aria-labelledby="rtGateTitle">
         <h3 id="rtGateTitle"></h3>
         <div class="lyHeading">
@@ -2564,6 +2584,7 @@ function repeatSource(n, reverse, recovery) {
         "暂时想不起来和永久丢失，可能在今天给出相同答案。换个时间再提示，比较两者能否恢复。"
       ]
     ],
+    "renewal": ["暂停之后，何时值得恢复？","任务","外部重复选择 · 20 人","转移变化 · 42 人","慢节奏 · 20 人","读取策略","估计剩余净收益","提高切换门槛","只改变当前一步","意见不一时继续读","错误暂停","错误恢复","错过恢复","相对全读的收益","前 3 项使用相同的历史。每个任务分别在第 3 至 6 段设置测试点。错误暂停的分母是一直读取的机会，后两项的分母是刚暂停过的机会。","最后一项按实际策略整程计分，单位为每次选择的百万分之一自然对数损失，正数有利。费用为假设值。","查看可逆停读的实验和反例","固定读取次数后，三个样本中学到的暂停时机都没有胜过均匀随机选择。比较同一批机会，才能看出少出错是否只是少尝试。"],
     "gate": ["动态记忆能减少个人损失吗？","任务","外部重复选择 · 20 人","转移变化 · 42 人","慢节奏 · 20 人","网络的初始权重","平均收益","改善人数","最差四分之一","最差个人","每人相对固定方案的理论损失上限","两种方法每段都读。基准使用开发集选出的固定强度。另一种方法从给定的比例开始，根据已见结果更新网络的影响。正值表示比固定方案更好，单位为每次选择的百万分之一自然对数损失，已扣假设费用。","这是复用样本上的探索性比较。保护只对指定基准有效，调高网络权重可能扩大受损者的损失。","方法、强基线与反例"],
     "allocation": ["怎么分配有限的记忆读取次数？","公共预测依据","最近 25 次","全部前缀","另一项研究的 20 人，各完成 5 轮任务。首轮建档，后面四轮逐人比较。每段含 25 次选择，读档总量保持相同。","每轮总段数","相对均分的平均收益","受益人数","差值最差五人均值","表中差值为每次选择的百万分之一自然对数损失，正数表示改善。每行的最差五人可能不同。","只用最近 25 次时，恢复档案让 18/20 人比停用获益。但 80 次里有 79 次选择保留旧信息，学到的读法没有超过统一保留。 20 人补算发现，人均 3 段时限制再分配能减轻尾部损失，人均 4 段、只看近期时最差个人损失却扩大了。","查看个人预算、同价时机与恢复实验"],
     "access": ["哪些记忆读取错误代价最高？", "第 2 次任务 · 模拟档案读取", "里斯本 · 40 人", "纽约 · 27 人", "里斯本慢速 · 20 人", "过早暂停", "暂停后继续漏读", "错误恢复", "继续误用", "错误 / 决策", "预计损失", "实际损失", "数值按所有选择平摊，单位为百万分之一自然对数损失。两根横条共用同一刻度。这里的错误是用事后行为评分的预测失误。", "第 3 次任务中，里斯本的动态策略胜过同强度只读前 50 次。交换读取时刻表后仍保留约 74% 的平均优势。个人与时机匹配的额外价值尚未通过检验。 训练网络估计未来最多 75 次的净收益。12 组比较中，11 组的平均收益超过只估计接下来 25 次的网络，3 组超过用训练数据选定的停读点。校正区间均包含零。", "阅读研究和对照实验"],
@@ -2623,6 +2644,7 @@ function repeatSource(n, reverse, recovery) {
         "一時想不起來與永久遺失，今天可能給出相同答案。隔一段時間再提供提示，觀察兩者能否恢復。"
       ]
     ],
+    "renewal": ["暫停之後，何時值得恢復？","任務","外部重複選擇 · 20 人","轉移變化 · 42 人","慢節奏 · 20 人","讀取策略","估計剩餘淨收益","提高切換門檻","只改變目前一步","意見不同時繼續讀","錯誤暫停","錯誤恢復","錯過恢復","相對全讀的收益","前 3 項採用相同的歷史。每個任務分別在第 3 至 6 段設置測試點。錯誤暫停的分母是持續讀取的機會，後兩項的分母是剛暫停過的機會。","最後一項按實際策略全程計分，單位為每次選擇的百萬分之一自然對數損失，正數有利。費用為假設值。","查看可逆停讀的實驗與反例","固定讀取次數後，三個樣本中學到的暫停時機都沒有勝過均勻隨機選擇。比較同一批機會，才能看出少出錯是否只是少嘗試。"],
     "gate": ["動態記憶能減少個人損失嗎？","任務","外部重複選擇 · 20 人","轉移變化 · 42 人","慢節奏 · 20 人","網路的初始權重","平均收益","改善人數","最差四分之一","最差個人","每人相對固定方案的理論損失上限","兩種方法每段都讀。基準採用開發集選出的固定強度。另一種方法從給定的比例開始，根據已見結果更新網路的影響。正值代表優於固定方案，單位為每次選擇的百萬分之一自然對數損失，已扣假設費用。","這是重用樣本的探索性比較。保護只對指定基準有效，提高網路權重可能擴大受損者的損失。","方法、強基準與反例"],
     "allocation": ["怎麼分配有限的記憶讀取次數？","公共預測依據","最近 25 次","全部先前選擇","另一項研究的 20 人各完成 5 輪任務。首輪建檔，後面四輪逐人比較。每段含 25 次選擇，讀檔總量相同。","每輪總段數","相對均分的平均收益","受益人數","差值最差五人平均","表中差值為每次選擇的百萬分之一自然對數損失，正值表示改善。每列最差的五人可能不同。","只用最近 25 次時，恢復檔案讓 18/20 人比停用獲益。但 80 次中有 79 次選擇保留舊資訊，學到的讀法沒有超過統一保留。 20 人補算發現，人均 3 段時限制再分配能減輕尾部損失，人均 4 段且只看近期時最差個人損失卻擴大了。","查看個人預算、同價時機與恢復實驗"],
     "access": ["哪些記憶讀取錯誤代價最高？", "第 2 次任務 · 模擬檔案讀取", "里斯本 · 40 人", "紐約 · 27 人", "里斯本慢速 · 20 人", "過早暫停", "暫停後繼續漏讀", "錯誤恢復", "繼續誤用", "錯誤 / 決策", "預計損失", "實際損失", "數值按所有選擇平均，單位為百萬分之一自然對數損失。兩根橫條共用相同刻度。錯誤以事後行為檢驗。", "第 3 次任務中，里斯本的動態策略勝過同強度只讀前 50 次。交換時刻表後仍保留約 74% 平均優勢。個人與時機匹配的額外價值尚未通過檢驗。 訓練網路估計未來最多 75 次的淨收益。12 組比較中，11 組的平均收益超過只估計接下來 25 次的網路，3 組超過用訓練資料選定的停讀點。校正區間均包含零。", "研究與對照實驗"],
@@ -2682,6 +2704,7 @@ function repeatSource(n, reverse, recovery) {
         "An inaccessible memory and a deleted one may lead to the same answer today. A later reminder can reveal a difference."
       ]
     ],
+    "renewal": ["When should reading resume?","Task","External stay choices · 20","Changing transitions · 42","Paced choices · 20","Reading policy","Remaining value","Higher switching threshold","One-step intervention","Read on disagreement","Harmful pauses","Harmful returns","Missed returns","Gain over always reading","The first three counts use matched histories at blocks 3–6. The first denominator covers all opportunities after continuous reading. The next two cover all opportunities just after a pause.","The last value scores the actual full policy in millionths of a nat per choice, including assumed costs. Positive values favor the policy.","Reversible access and counterexamples","With the same read budget, learned pause timing failed to beat uniform random timing in all three samples. Matched opportunities help distinguish better decisions from fewer attempts."],
     "gate": ["Can changing memory weights reduce individual losses?","Task","External stay choices · 20","Changing transitions · 42","Paced choices · 20","Initial network weight","Mean gain","People improving","Bottom quarter","Worst individual","Theoretical limit on excess loss per person","Both policies read every block. One uses a fixed strength chosen on development data. The other starts at the selected share and updates the network’s influence after each outcome. Positive values favor adaptation, in millionths of a nat per choice after assumed costs.","Exploratory analysis on reused data. Protection applies only against this fixed predictor. Increasing the network’s share can deepen individual losses.","Methods, comparators and counterexamples"],
     "allocation": ["How should a fixed memory budget be shared?","Public predictor","Last 25 choices","All earlier choices","Twenty people in a separate study completed five visits each. We used the first for history and scored the next four. One block covers 25 choices. Each comparison holds total reads constant.","Blocks per visit","Mean gain over equal shares","People better off","Mean for bottom five","Gains are in millionths of a nat per choice. Positive values favor personal allocation. The bottom five can differ across rows.","With a 25-choice window, 18 of 20 people benefited from reopening a profile compared with keeping it off. The rule retained old information 79 times out of 80 and did not beat uniform retention. In 20 people, capping transfers reduced lower-tail losses at three blocks per person. At four blocks with a short window, the worst loss grew.","Budget, timing and recovery study"],
     "access": ["What do memory access errors cost?", "Visit 2 · simulated access", "Lisbon · 40 people", "New York · 27 people", "Lisbon, slower pace · 20", "Stopping too early", "Staying off too long", "Harmful restart", "Harmful continued use", "Errors / decisions", "Predicted loss", "Observed loss", "Costs are averaged over all choices in millionths of a nat. Both bars share one scale. Errors are scored against subsequent behavior.", "At visit 3 in Lisbon, adaptive access beat stopping after 50 choices at the same initial strength. Exchanging schedules preserved about 74% of that mean advantage. The extra benefit of personal timing remains uncertain. Training on up to 75 choices improved mean returns over a 25-choice target in 11 of 12 comparisons. It beat a fixed cutoff chosen on training data in 3. All adjusted intervals included zero.", "Read the evidence and controls"],
@@ -2741,6 +2764,7 @@ function repeatSource(n, reverse, recovery) {
         "今は思い出せない記憶も、消えた記憶も、同じ答えを生むことがあります。後で再び手がかりを示して違いを調べます。"
       ]
     ],
+    "renewal": ["いつ記憶の読み出しを再開するか","課題","外部の反復選択 · 20人","遷移の変化 · 42人","低速課題 · 20人","読み出し方","残りの純利得","切替条件を厳しくする","今回の一手だけを変える","判断が割れたら読む","有害な休止","有害な再開","再開の見逃し","常時読み出しとの差","最初の3項目は第3～6区間で同じ履歴を使います。分母は最初が継続して読んだ後の全機会、次の2つが休止直後の全機会です。","最後の項目は実際の方策の全期間を仮定した費用込みで評価します。単位は1選択あたりの百万分の1ナットで、正値は改善です。","再開の実験と反例","読み出し回数を揃えると、どの標本でも学習した休止の時期は一様ランダムな時期を上回りませんでした。機会を揃えて判断の改善と試行の減少を区別します。"],
     "gate": ["記憶の重みを変えると個人の損失は減るか","課題","外部の反復選択 · 20人","遷移の変化 · 42人","低速課題 · 20人","ネットワークの初期比率","平均利得","改善した人数","下位4分の1","個人の最小利得","固定方式に対する個人の超過損失の理論上限","両方式とも全区間で読み出します。開発データで強度を選んだ固定方式と、観測後にネットワークの比率を更新する方式を比較します。正値は更新方式の改善です。単位は仮定した費用を引いた1選択あたりの百万分の1ナットです。","既存データの探索的解析です。保証の対象はこの固定方式に限られます。比率を上げると損失が増える人もいます。","手法、比較モデルと反例"],
     "allocation": ["限られた記憶の読み出しをどう配分するか","共通の予測に使う履歴","直近25回","過去の全選択","別の研究で20人が各5回参加しました。初回の記録から始め、その後の4回で個人ごとに比較しました。1区間は選択25回で、読む総量は同じです。","各回の総区間数","均等配分に対する平均利得","改善した人数","差が下位5人の平均","選択1回あたりの差を百万分の1ナットで示します。正の値は改善を意味します。下位5人は行ごとに変わります。","直近25回の予測では、読み出しを停止したままにするより再開した方が20人中18人で改善しました。ただし80回中79回で古い情報を保持し、一律に保持する方法を上回りませんでした。 20人の再計算では、1人3区間で再配分の上限が下位の損失を抑えました。4区間で直近のみを使うと最大損失が増えました。","個人配分、同一費用での時期、再開の実験"],
     "access": ["記憶の利用を誤ると、どれだけ損をするか", "第2回 · 記録の利用を再現", "リスボン · 40人", "ニューヨーク · 27人", "リスボン低速 · 20人", "早すぎる停止", "停止後の読み逃し", "有害な再開", "有害な継続", "誤り / 判断", "予測損失", "実測損失", "全選択で平均した値で、単位は自然対数損失の100万分の1です。棒は共通の目盛で、誤りはその後の行動から評価しました。", "第3回のリスボンでは、初期強度が同じで50回後に停止する方法を上回りました。計画を交換しても平均差の約74%が残り、個人に時期を合わせる追加効果は未確認です。 最大75回分の純利益を学習すると、25回分だけを学ぶ場合より12条件中11条件で平均利益が増えました。訓練データで決めた固定停止点を上回ったのは3条件で、補正後の区間はすべてゼロを含みました。", "研究と比較実験を読む"],
@@ -2800,6 +2824,7 @@ function repeatSource(n, reverse, recovery) {
         "Un recuerdo inaccesible y uno borrado pueden producir la misma respuesta hoy. Una pista posterior permite comprobar si hay una diferencia."
       ]
     ],
+    "renewal": ["¿Cuándo conviene volver a leer?","Tarea","Repetición externa · 20","Transiciones variables · 42","Ritmo lento · 20","Política","Valor futuro neto","Mayor umbral de cambio","Cambiar solo el paso actual","Leer si hay desacuerdo","Pausas perjudiciales","Retornos perjudiciales","Retornos omitidos","Ganancia frente a leer siempre","Los tres recuentos usan los mismos historiales en los bloques 3 a 6. El primer denominador cubre todas las oportunidades tras leer sin pausa. Los otros dos cubren todas las oportunidades después de una pausa.","El último valor evalúa la política completa con costes supuestos, en millonésimas de nat por elección. Un valor positivo indica mejora.","Acceso reversible y contraejemplos","Con igual número de lecturas, el momento aprendido para pausar no superó al azar uniforme en ninguna muestra. Igualar oportunidades ayuda a distinguir mejores decisiones de menos intentos."],
     "gate": ["¿Cambiar los pesos reduce las pérdidas individuales?","Tarea","Repetición externa · 20","Transiciones variables · 42","Ritmo lento · 20","Peso inicial de la red","Ganancia media","Personas que mejoran","Cuarto inferior","Peor caso","Límite teórico de pérdida adicional por persona","Ambos métodos leen todos los bloques. La referencia usa una intensidad fija elegida en desarrollo. La mezcla parte del peso elegido y lo actualiza tras cada resultado. Valores positivos favorecen la mezcla, en millonésimas de nat por elección tras descontar costes supuestos.","Análisis exploratorio con datos reutilizados. La protección solo se aplica frente a esta referencia. Dar más peso a la red puede aumentar algunas pérdidas.","Métodos, referencias y contraejemplos"],
     "allocation": ["¿Cómo repartir un presupuesto fijo de memoria?","Historial del predictor común","Últimas 25 elecciones","Todas las anteriores","En otro estudio, 20 personas participaron en cinco sesiones. La primera aportó el historial y las cuatro siguientes sirvieron para evaluar. Cada bloque abarca 25 elecciones. El total de lecturas es el mismo en cada comparación.","Bloques por sesión","Ganancia media frente al reparto igual","Personas que mejoran","Media de las cinco peores diferencias","Las ganancias se expresan en millonésimas de nat por elección. Un valor positivo indica mejora. Las cinco personas con peores resultados pueden variar según la fila.","Con las últimas 25 elecciones, reactivar el perfil mejoró la predicción en 18 de 20 personas frente a mantenerlo inactivo. La regla conservó la información en 79 de 80 casos y no superó la retención uniforme. En 20 personas, limitar las transferencias redujo las pérdidas del cuarto inferior con tres bloques por persona. Con cuatro y una ventana corta, el peor caso empeoró.","Estudio de asignación, momento y recuperación"],
     "access": ["¿Cuánto cuesta usar mal la memoria?", "Sesión 2 · acceso simulado", "Lisboa · 40 personas", "Nueva York · 27 personas", "Lisboa, ritmo lento · 20", "Detenerse demasiado pronto", "Prolongar la pausa", "Reanudar con pérdidas", "Seguir con pérdidas", "Errores / decisiones", "Pérdida prevista", "Pérdida observada", "Las barras comparten escala. Las pérdidas se promedian sobre todas las decisiones en millonésimas de nat. Los errores se evalúan con la conducta posterior.", "En la tercera sesión de Lisboa, el acceso adaptativo superó al corte tras 50 decisiones con igual intensidad inicial. Intercambiar los horarios conservó cerca del 74% de la ventaja media. El beneficio adicional de personalizar los tiempos sigue sin confirmarse. Al entrenar con hasta 75 decisiones, la ganancia media superó a la del objetivo de 25 en 11 de 12 comparaciones. Superó el punto de corte fijo elegido en el entrenamiento en 3. Todos los intervalos ajustados incluyeron el cero.", "Consultar estudio y controles"],
@@ -3241,6 +3266,29 @@ function repeatSource(n, reverse, recovery) {
   by("KeepForm").addEventListener("submit",e=>e.preventDefault())
   // The selected 36 profiles are fixed. Only the fourth-session use fee changes.
   // Source: dmpm.twostep --screen, linked. Net rates at c = .001 include screening.
+  const returnData=[[[26,105,30,-2653.1],[16,98,59,-1803.9],[27,107,33,-2635.3],[5,122,7,-680.3]],[[115,66,115,-3578.9],[81,43,155,-2488.1],[120,62,118,-3548],[36,103,32,-830.3]],[[27,18,25,-4193.4],[18,11,32,-1652.5],[27,17,28,-2770.1],[9,25,10,88.8]]]
+  function renderReturn(){
+    const pick=by("ReturnPick"), mode=by("ReturnMode"), w=overview[current].renewal
+    const task=Number(pick.value), num=Number(mode.value), row=returnData[task][num]
+    by("ReturnTitle").textContent=w[0]
+    by("ReturnTask").textContent=w[1]
+    by("ReturnPolicy").textContent=w[5]
+    Array.from(pick.options).forEach((op,j)=>{op.textContent=w[2+j]})
+    Array.from(mode.options).forEach((op,j)=>{op.textContent=w[6+j]})
+    by("ReturnRow").replaceChildren(...row.map((x,j)=>{
+      const cell=document.createElement("div"), caption=document.createElement("small"), value=document.createElement("strong")
+      caption.textContent=w[10+j]
+      value.textContent=j<3?x+" / "+[320,336,80][task]:x.toLocaleString(current,{minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:"exceptZero"})
+      cell.append(caption,value)
+      return cell
+    }))
+    by("ReturnInfo").textContent=w[14]
+    by("ReturnFee").textContent=w[15]
+    by("ReturnNote").textContent=w[17]
+    by("ReturnLink").textContent=w[16]+" →"
+  }
+  by("ReturnPick").addEventListener("change",renderReturn)
+  by("ReturnMode").addEventListener("change",renderReturn)
   const gateResults=[[[398.6,17,-14.1,-70.8],[804.5,17,60.8,-44.5],[1451.6,19,182.7,-0.5],[2376.7,20,334.1,52.1]],[[604.1,27,-250.8,-412.2],[1066.4,29,-409,-739.7],[1693.9,29,-749.6,-1447.4],[2395.1,29,-1549.3,-3138.3]],[[385.3,11,-391.8,-419.3],[698.7,11,-697.2,-754.6],[1110.3,11,-1354,-1480.5],[1511,11,-2906.2,-3223.6]]]
   function renderGate(){
     const w=overview[current].gate, pick=by("GatePick"), mass=by("GateMass")
@@ -3382,6 +3430,7 @@ function repeatSource(n, reverse, recovery) {
   }
   by("UseFee").addEventListener("input",renderHistoryFee)
   function showOverview(){
+    renderReturn()
     renderGate()
     renderBudget()
     renderAccess()
