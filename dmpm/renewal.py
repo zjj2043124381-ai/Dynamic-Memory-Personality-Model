@@ -1,0 +1,343 @@
+"""Reversible archive use. Offline branches share outcomes, never unpaid evidence."""
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+import json
+from pathlib import Path
+
+import numpy as np
+from scipy.special import expit
+
+from . import gating as g
+from .access import CHECK, READ, RESUME
+
+W, T = g.W, g.T
+B = T//W
+N = 2**(B-1)  # plans 32..63 include the paid probe, decisions at nodes 1..31
+FAMILY = 50
+POLICIES = ("net", "sticky", "myopic")
+TARGETS = POLICIES[:2]
+
+
+@dataclass
+class Tree:
+    info: np.ndarray
+    gain: np.ndarray
+    public: np.ndarray
+
+
+def observed(grid, node):
+    """Inputs if buying at node. Unread past rows have zero archive score."""
+    if not 0 <= node < N:
+        raise ValueError("bad decision node")
+    p, y, context = grid
+    paid = np.repeat([b == "1" for b in bin(2*node+1)[2:]], W)
+    n = len(paid)
+    data = p.copy()
+    visible = np.zeros(T, bool)
+    visible[:n] = paid
+    data[:, ~visible] = data[:, ~visible, :1]
+    x, _ = g.expanded_inputs(data, y, context)
+    return x[:, n-W:n]
+
+
+def build(dev, grid):
+    """Cache all possible assignments offline. Each node is a distinct prefix."""
+    train, targets = g.expanded_inputs(*dev)
+    p, y, cells = grid
+    if p.shape[1:] != (T, 7) or not len(p) or train.shape[1] != T:
+        raise ValueError("need complete tasks")
+    _, pay = g.expanded_inputs(p, y, cells)
+    cost = READ*(np.arange(7) != 0)
+    anchor = int((-np.log(targets).mean((0, 1))+cost).argmin())
+    query = np.concatenate([observed(grid, j) for j in range(N)], axis=1)
+    weights = g.mixer(train, targets, query).reshape(len(p), N, W, 7)
+    public = pay[:, :, 0]
+    public_loss = -np.log(public)
+    gain, odds, features = [], [], []
+    income, disagreement = [], []
+    prior = np.log(g.ALPHA/(1.-g.ALPHA))
+    for node in range(N):
+        block = node.bit_length()
+        start = W*block
+        rows = slice(start, start+W)
+        if not node:
+            before = np.full(len(p), prior)
+        elif node % 2:
+            before = odds[node//2][1]
+        else:
+            before = odds[node//2][0]
+        base = pay[:, rows, anchor]
+        mix = (pay[:, rows]*weights[:, node]).sum(2)
+        step = np.log(mix/base)
+        track = before[:, None]+np.cumsum(step, axis=1)
+        logit = np.column_stack((before, track[:, :-1]))
+        prob = base+expit(logit)*(mix-base)
+        odds.append((before, track[:, -1]))
+        charged = READ+CHECK+(RESUME if node and node % 2 == 0 else 0.)
+        logdiff = np.log(prob/public[:, rows])
+        gain.append(logdiff.mean(1)-charged)
+        income.append(logdiff)
+        disagreement.append(np.abs(prob-public[:, rows]))
+        if node == 0:
+            continue
+        # Trace only paid predecessors. Public context and outcomes remain visible.
+        bits = bin(node)[2:]
+        past = [node >> (block-j) for j, bit in enumerate(bits) if bit == "1"]
+        total = np.concatenate([income[j] for j in past], axis=1)
+        last = income[past[-1]]
+        window = slice(start-W, start)
+        current = public_loss[:, window]
+        frequency = np.eye(5)[cells[:, :start]].mean(1)
+        change = np.eye(5)[cells[:, window]].mean(1)-frequency
+        features.append(np.column_stack((
+            np.full(len(p), node % 2), np.full(len(p), len(past)/block),
+            np.full(len(p), len(bits)-len(bits.rstrip("0"))),
+            expit(before), total.mean(1), total.std(1), (total > 0).mean(1),
+            last.mean(1), disagreement[past[-1]].mean(1),
+            current.mean(1), current.std(1), public_loss[:, :start].mean(1),
+            np.abs(public[:, window]-.5).mean(1), np.abs(change).sum(1),
+            frequency[:, :4], change[:, :4])))
+    info = np.stack([np.zeros_like(features[0])]+features, axis=1)
+    return Tree(info, np.stack(gain, axis=1), public_loss.mean(1))
+
+
+def heldout(dev):
+    """Re-select the anchor and learn the mixer without each development fold."""
+    n = len(dev[0])
+    if n < 2*g.FOLDS:
+        raise ValueError("too few development people")
+    folds = np.arange(n) % g.FOLDS
+    result = None
+    for fold in range(g.FOLDS):
+        at = folds == fold
+        f = build(tuple(v[~at] for v in dev), tuple(v[at] for v in dev))
+        if result is None:
+            result = Tree(np.empty((n,)+f.info.shape[1:]), np.empty((n, N)), np.empty(n))
+        result.info[at], result.gain[at], result.public[at] = f.info, f.gain, f.public
+    return result
+
+
+def value_net(x, y, z):
+    """Three pairs of nonnegative conditional regret estimates, sharing eight units."""
+    if (x.ndim != 2 or y.shape != (len(x), 3) or z.shape[-1] != x.shape[-1]
+            or not all(np.isfinite(t).all() for t in (x, y, z))):
+        raise ValueError("bad training features or values")
+    center, sd = x.mean(0), x.std(0).clip(1.e-7)
+    x, z = [np.clip((t-center)/sd, -3., 3.) for t in (x, z)]
+    target = np.stack((y.clip(min=0), (-y).clip(min=0)), axis=2).reshape(len(x), 6)
+    scale = np.sqrt((target**2).mean(0).reshape(3, 2).mean(1)).clip(1.e-7).repeat(2)
+    target /= scale
+    output = []
+    for seed in (3301, 3302):
+        rng = np.random.default_rng(seed)
+        params = [rng.normal(0., 1./np.sqrt(x.shape[1]), (x.shape[1], 8)), np.zeros(8),
+                  rng.normal(0., .05, (8, 6)), np.log(np.expm1(target.mean(0)+1.e-5))]
+        m, s = [[np.zeros_like(w) for w in params] for _ in range(2)]
+        for step in range(1, 49):
+            w, b, r, d = params
+            h = np.tanh(x@w+b)
+            a = h@r+d
+            error = (np.logaddexp(0., a)-target)*expit(a)/len(x)
+            dx = (error@r.T)*(1.-h*h)
+            grads = (x.T@dx+.02*w, dx.sum(0), h.T@error+.02*r, error.sum(0))
+            for j, grad in enumerate(grads):
+                m[j] = .9*m[j]+.1*grad
+                s[j] = .999*s[j]+.001*grad**2
+                params[j] -= .015*(m[j]/(1.-.9**step))/(np.sqrt(s[j]/(1.-.999**step))+1.e-8)
+        output.append(scale*np.logaddexp(0., np.tanh(z@w+b)@r+d))
+    return np.mean(output, axis=0).reshape(*z.shape[:-1], 3, 2)
+
+
+def decide(estimates, nodes):
+    positive, negative = estimates[..., 0], estimates[..., 1]
+    on = positive > negative
+    p, n = positive[..., 1], negative[..., 1]
+    on[..., 1] = np.where(nodes % 2, 2*p >= n, p > 2*n)
+    return on
+
+
+def learn(dev, info):
+    """Back up future decisions on development paths. Test rewards are not inputs."""
+    if (dev.info.shape[1] != N or dev.info.shape[:2] != dev.gain.shape
+            or info.shape[1:] != dev.info.shape[1:] or len(dev.info) < 2*g.FOLDS):
+        raise ValueError("invalid decision trees")
+    result = np.zeros((len(info), N, 3, 2))
+    future = np.zeros((len(dev.info), 2*N, 3))
+    folds = np.arange(len(dev.info)) % g.FOLDS
+    for level in range(B-1, 0, -1):
+        nodes = np.arange(2**(level-1), 2**level)
+        x = dev.info[:, nodes]
+        off = future[:, nodes*2]
+        on = future[:, nodes*2+1]+dev.gain[:, nodes, None]
+        delta = on-off
+        delta[:, :, 2] = dev.gain[:, nodes]  # myopic head
+        def predict(take, z):
+            return value_net(x[take].reshape(-1, x.shape[-1]), delta[take].reshape(-1, 3), z)
+        result[:, nodes] = predict(slice(None), info[:, nodes])
+        if level > 1:
+            # Split by people, never treat each counterfactual prefix as a new person.
+            chosen = np.empty(delta.shape, bool)
+            for fold in range(g.FOLDS):
+                hold = folds == fold
+                chosen[hold] = decide(predict(~hold, x[hold]), nodes)
+            future[:, nodes] = np.where(chosen, on, off)-CHECK
+    return result
+
+
+def schedules(gain):
+    """Gain of each of 32 fixed complete plans including reading and restart fees."""
+    if gain.ndim != 2 or gain.shape[1] != N or not np.isfinite(gain).all():
+        raise ValueError("invalid offline payoffs")
+    ret = np.zeros((len(gain), 2*N))
+    ret[:, 1] = gain[:, 0]
+    for node in range(1, N):
+        ret[:, 2*node] = ret[:, node]
+        ret[:, 2*node+1] = ret[:, node]+gain[:, node]
+    return ret[:, N:]/B
+
+
+def payoff(plan):
+    text = format(plan+N, "b")
+    return text.count("1"), text.count("01")
+
+
+def follow(rule, *, permanent=False):
+    """Map legal choices to a plan without using its later payoff."""
+    people = np.arange(len(rule))
+    nodes = np.ones(len(people), int)
+    active = np.ones(len(people), bool)
+    fees = np.zeros(len(people))
+    for _ in range(B-1):
+        fees += active*CHECK/B
+        take = active & rule[people, nodes]
+        nodes = nodes*2+take
+        if permanent:
+            active &= take
+    return nodes-N, fees
+
+
+def diagnostic(tree, rule, heads, plan, fees, menu):
+    """Score both branches after decisions. Never used to learn a test policy."""
+    n = len(rule)
+    value = np.zeros((n, 2*N))
+    advantage = np.zeros((n, N))
+    for j in reversed(range(1, N)):
+        no = value[:, 2*j]
+        yes = tree.gain[:, j]+value[:, 2*j+1]
+        value[:, j] = np.where(rule[:, j], yes, no)-CHECK
+        advantage[:, j] = yes-no
+    i = np.arange(n)
+    result = menu[i, plan]-fees
+    if not np.allclose((value[:, 1]+tree.gain[:, 0])/B, result, atol=1.e-12, rtol=0.):
+        raise ArithmeticError("forward plan and backward valuation differ")
+    bins = {k: [] for k in ("continue", "pause", "wait", "resume")}
+    calibration = []
+    j = np.ones(n, int)
+    for _ in range(1, B):
+        read = rule[i, j]
+        delta = advantage[i, j]
+        pred = heads[i, j, 0]-heads[i, j, 1]
+        calibration.append(np.column_stack((pred, delta)))
+        for label, past, now in (("continue", 1, 1), ("pause", 1, 0),
+                                 ("wait", 0, 0), ("resume", 0, 1)):
+            chosen = (j % 2 == past) & (read == now)
+            bins[label].extend(((2*now-1)*delta[chosen]/B).tolist())
+        j = 2*j+read
+    errors = {}
+    for k, vals in bins.items():
+        v = np.array(vals)
+        errors[k] = dict(count=len(v), wrong=int((v < -1.e-12).sum()),
+                         rate=float((v < -1.e-12).mean()) if len(v) else None,
+                         missed=float(-np.minimum(v, 0.).sum()/n))
+    pred, true = np.vstack(calibration).T
+    # Probe then force one off block. Compare suffix returns on that SAME history.
+    # Fixed alternatives have no decision charge. The network pays all four checks.
+    forced = (tree.gain[:, 0]+value[:, 2])/B
+    fixed = {k: float((forced-menu[:, h]).mean())
+             for k, h in (("early", 15), ("late", 7), ("never", 0))}
+    fixed.update(now=int(rule[:, 2].sum()), n=n,
+                 helpful_now=int((advantage[:, 2] > 1.e-12).sum()),
+                 harmed_now=int((rule[:, 2] & (advantage[:, 2] < -1.e-12)).sum()),
+                 missed_now=int((~rule[:, 2] & (advantage[:, 2] > 1.e-12)).sum()))
+    # A retrospective timing comparison, not a feasible policy with future budget.
+    groups = np.array([payoff(h) for h in range(N)])
+    eligible = (groups[plan, None] == groups[None, :]).all(2)
+    same = np.where(eligible, menu, 0.).sum(1)/eligible.sum(1)
+    return dict(errors=errors, forced=fixed, reads=int(groups[plan, 0].sum()),
+                restarts=int(groups[plan, 1].sum()), possible=n*B,
+                switchable=int((eligible.sum(1) > 1).sum()),
+                timing=float((result-same).mean()), timing_before_fee=float((result+fees-same).mean()),
+                predicted=float(pred.mean()), realized=float(true.mean()))
+
+
+def evaluate(dev, test):
+    """Public inputs alone suffice to traverse a gap between two reads."""
+    estimated = learn(dev, test.info)
+    rule = decide(estimated, np.arange(N))
+    menu, train = schedules(test.gain), schedules(dev.gain)
+    best = int(train.mean(0).argmax())
+    paths = dict(always=menu[:, -1], stop50=menu[:, N//2], fixed=menu[:, best])
+    i = np.arange(len(test.info))
+    info = {}
+    for j, name in enumerate(POLICIES):
+        plan, fees = follow(rule[:, :, j])
+        paths[name] = menu[i, plan]-fees
+        if name in TARGETS:
+            info[name] = diagnostic(test, rule[:, :, j], estimated[:, :, j],
+                                    plan, fees, menu)
+    plan, fees = follow(rule[:, :, 0], permanent=True)
+    paths["permanent"] = menu[i, plan]-fees
+    return {k: test.public-v for k, v in paths.items()}, info, bin(N+best)[2:]
+
+
+def compare(models, visits):
+    name = "linked" if "linked" in models else "condition"
+    focal, notes, _ = models[name]
+    checks = {}
+    for key in TARGETS:
+        for control in ("always", "stop50", "fixed", "permanent", "myopic"):
+            checks[key+"_"+control] = g.contrast(focal[control]-focal[key], visits, family=FAMILY)
+        for other, (loss, _, _) in models.items():
+            if other != name:
+                checks[key+"_"+other] = g.contrast(loss[key]-focal[key], visits, family=FAMILY)
+    return dict(comparisons=checks, focus=notes, fixed={k: r[2] for k, r in models.items()},
+                losses={k: {name: float(q.mean()) for name, q in r[0].items()}
+                        for k, r in models.items()})
+
+
+def domain(old, tests, priors):
+    """Fit once per base for all target samples, splitting people before evaluation."""
+    out = {k: {} for k in tests}
+    for name, prior in priors.items():
+        train = g.widened(old, prior, name)[0]
+        dev = heldout(train)
+        for key, (pairs, _) in tests.items():
+            test = build(train, g.widened(pairs, prior, name)[0])
+            out[key][name] = evaluate(dev, test)
+    return {k: compare(v, tests[k][1]) for k, v in out.items()}
+
+
+def study(archive, mat):
+    common, old = g.a.development(archive)
+    rows = g.a.table(mat)
+    result = domain(old, {"external": (g.a.external(rows), 4),
+                          "lag": (g.a.external(rows, lag=True), 4)}, {"condition": common})
+    dev, actions, priors = g.action_samples(archive)
+    slow = list(zip(*g.v.b.slow(archive)))
+    if len(slow) != 20:
+        raise ValueError("bad paced group")
+    result.update(domain(dev, {"actions": (actions, 2), "paced": (slow, 1)}, priors))
+    if sum(len(case["comparisons"]) for k, case in result.items() if k != "lag") != FAMILY:
+        raise ArithmeticError("incomplete comparison family")
+    return result
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("table", type=Path)
+    args = parser.parse_args()
+    print(json.dumps(study(args.archive.read_bytes(), args.table.read_bytes()),
+                     sort_keys=True, allow_nan=False))
