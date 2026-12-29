@@ -233,6 +233,46 @@ def votes(scores, groups):
             dict(accepted=accepted, available=available, comparisons=count))
 
 
+def hypothetical_check(scores, benefit, groups, accuracy=.75):
+    """Sensitivity only. An outcome-informed signal is NOT a deployable score.
+
+    Given a pair, replace its choice with the better diagonal with probability
+    accuracy. Pay for one extra check per queried quartet. Random auditing
+    uses the same count including first-score ties, independently per stratum.
+    """
+    if not np.isfinite(accuracy) or not 0 <= accuracy <= 1:
+        raise ValueError("invalid check accuracy")
+    sign = votes(scores, groups)[0]["agree"]
+    early, late = np.triu_indices(benefit.shape[1], 1)
+    gap = benefit[:, early]-benefit[:, late]
+    oracle = np.sign(gap[:, None]-gap[None, :])
+    fallback = (sign == 0).astype(float)
+    uniform = np.zeros_like(sign)
+    for group in np.unique(groups):
+        idx = np.flatnonzero(groups == group)
+        i, j = np.triu_indices(len(idx), 1)
+        rate = fallback[idx[i], idx[j]].mean(axis=0)
+        uniform[np.ix_(idx, idx)] = rate
+    mask = eligible(groups, "within")
+    result = {"accuracy": accuracy}
+    for name, query in (("disagreement", fallback), ("uniform", uniform)):
+        def by_person(value):
+            return people(value.mean(axis=(2, 3)), mask)
+        base = by_person((1-query)*sign*gap[:, None]/4)
+        headroom = by_person(query*oracle*gap[:, None]/4)
+        rate = by_person(query)
+        offset = base-r.CHECK/(2*r.B)-rate*r.CHECK/(4*r.B)
+        net = offset+(2*accuracy-1)*headroom
+        # A root outside [0,1] is a diagnostic, not a feasible accuracy.
+        root = (float((1-offset.mean()/headroom.mean())/2)
+                if headroom.mean() > 1e-15 else None)
+        result[name] = dict(mean=float(net.mean()), rate=float(rate.mean()),
+                            bottom=float(np.sort(net)[:(len(net)+3)//4].mean()),
+                            improved=int((net > 1e-12).sum()),
+                            break_even=root, perfect=float((offset+headroom).mean()))
+    return result
+
+
 def agreement(scores, benefit, groups):
     """Group-matched fallback audit, with deletion on both participant axes."""
     s, b = np.asarray(scores), np.asarray(benefit)
@@ -265,6 +305,7 @@ def agreement(scores, benefit, groups):
     deleted = [evaluate(ids[ids != i])[0] for i in ids]
     result["participants"] = len(g)
     result["fee"] = fee
+    result["hypothetical"] = hypothetical_check(s, b, g)
     for name, data in effects.items():
         per = data[:, 0]
         mean = float(per.mean())

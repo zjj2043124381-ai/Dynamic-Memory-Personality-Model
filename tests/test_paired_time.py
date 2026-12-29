@@ -111,6 +111,42 @@ class PairedTime(unittest.TestCase):
         with self.assertRaises(ValueError):
             p.agreement(x, self.b, self.group)
 
+    def test_counterfactual_check_preserves_query_counts(self):
+        rng = np.random.default_rng(97)
+        x = rng.normal(size=self.b.shape+(3,))
+        result = p.agreement(x, self.b, self.group)
+        audit = result["hypothetical"]
+        q = audit["disagreement"]
+        self.assertAlmostEqual(q["rate"], audit["uniform"]["rate"])
+        coin = p.hypothetical_check(x, self.b, self.group, .5)["disagreement"]
+        self.assertAlmostEqual(coin["mean"], result["agree"]["mean"] -
+                               q["rate"]*p.r.CHECK/24)
+        self.assertAlmostEqual(q["mean"], (coin["mean"] + q["perfect"])/2)
+        root = p.hypothetical_check(x, self.b, self.group, q["break_even"])
+        self.assertAlmostEqual(root["disagreement"]["mean"], 0.)
+
+    def test_signal_bound_and_ties(self):
+        disagree = np.zeros(self.b.shape+(3,))
+        got = p.hypothetical_check(disagree, self.b, self.group, 1.)
+        self.assertEqual(got["disagreement"], got["uniform"])
+        hindsight = p.paired(self.b, self.b, hindsight=True)
+        mask = p.eligible(self.group, "within")
+        target = p.people(hindsight["gross"], mask).mean()-p.r.CHECK/8
+        self.assertAlmostEqual(got["uniform"]["mean"], target)
+        tie = p.hypothetical_check(disagree, self.b*0, self.group)
+        self.assertIsNone(tie["uniform"]["break_even"])
+        for a in (1.01, -.01, np.nan):
+            with self.assertRaises(ValueError):
+                p.hypothetical_check(disagree, self.b, self.group, a)
+
+    def test_unanimity_leaves_no_queries(self):
+        x = np.broadcast_to(np.arange(7.)[:, None, None, None], self.b.shape+(3,))
+        got = p.agreement(x, self.b, self.group)
+        arm = got["hypothetical"]["disagreement"]
+        self.assertEqual(arm["rate"], 0)
+        self.assertIsNone(arm["break_even"])
+        self.assertAlmostEqual(arm["mean"], got["agree"]["mean"])
+
     def test_enumerate_diagonals(self):
         for offline in (False, True):
             block = p.paired(self.x, self.b, hindsight=offline)
