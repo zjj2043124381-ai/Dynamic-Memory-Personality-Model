@@ -18,6 +18,8 @@
 
 **[停读后，值得再等吗？](RENEWAL.md#stopping-results)**　42 人中，连续等待比立即恢复多损失 134.57。最多只等一段少损失 23.75，但只有 16 人改善。
 
+**[错停更少，净收益更大吗？](RENEWAL.md#pause-results)**　42 人中，错失代价下降 25.1%，避免损害也下降了 20.2%。比立即恢复平均少损失 23.61，只有 8 人改善。
+
 **[记忆权重该跟着情境变吗？](GATING.md#stress-results)**　在复用的 42 人样本中，边预测边调整权重并保护强固定方案，让 29 人改善。受损最重的 11 人平均仍有损失。两种方法都持续读取，慢节奏任务没有复现明确优势。 [20 人限幅验证](ACCESS.md#bounded-external)
 
 **[怎么分配有限的记忆读取次数？](ACCESS.md#external-results)**　另一项独立研究有 20 人、每人 5 轮。只用最近 25 次时，恢复档案让 18/20 人比停用获益。但 80 次里有 79 次选择保留旧信息，学到的读法没有超过统一保留。
@@ -334,6 +336,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **[Should recall wait another block?](RENEWAL.md#stopping-results)**　For 42 people, repeated deferral cost 134.57 more than immediate recall. Waiting at most one block saved 23.75 on average, but only 16 people benefited.
 
+**[Do fewer harmful pauses improve net value?](RENEWAL.md#pause-results)**　Across 42 people, missed value fell 25.1% and harm avoided fell 20.2% versus the earlier one-step rule. The new rule saved 23.61 on average over immediate recall, yet only 8 people benefited.
+
 **[When should memory weights change?](GATING.md#stress-results)**　On 42 previously studied participants, sequential mixing with a strong fixed predictor helped 29. The bottom 11 still lost on average. Both policies kept reading. The advantage was inconclusive in the paced task. [Allocation caps in 20 people](ACCESS.md#bounded-external)
 
 **[How should a fixed memory budget be shared?](ACCESS.md#external-results)**　In an independent dataset of 20 participants with five visits each, with a 25-choice window, 18 of 20 people benefited from reopening a profile compared with keeping it off. The rule retained old information 79 times out of 80 and did not beat uniform retention.
@@ -407,6 +411,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 **[模型有分歧時，抽籤更好嗎？](RENEWAL.md#agreement-results)**　42 人配對中，三機制模型只在三項判斷同意時決定先後，比始終用總分少損失 12.36，但比隨機保留同樣多次判斷多損失 11.79。
 
 **[停讀後，值得再等嗎？](RENEWAL.md#stopping-results)**　42 人中，連續等待比立即恢復多損失 134.57。最多只等一段少損失 23.75，但只有 16 人改善。
+
+**[減少錯誤暫停能提高淨收益嗎？](RENEWAL.md#pause-results)**　42 人中，錯失代價下降 25.1%，避免的損害也下降 20.2%。比立即恢復平均少損失 23.61，只有 8 人改善。
 
 **[記憶權重該跟著情境變嗎？](GATING.md#stress-results)**　在重用的 42 人樣本中，逐步調權並保護強固定方案，讓 29 人改善。受損最重的 11 人平均仍有損失。兩種方法都持續讀取，慢節奏任務沒有重現明確優勢。 [20 人限幅驗證](ACCESS.md#bounded-external)
 
@@ -482,6 +488,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 **[記憶の再利用をもう一区間待つべきか](RENEWAL.md#stopping-results)**　42人では、判断を繰り返して待つと即時再開より損失が134.57増えた。待つのを一区間に限ると平均23.75減ったが、改善したのは16人だった。
 
+**[誤った保留を減らすと純利益は増えるか](RENEWAL.md#pause-results)**　42人では機会損失が25.1%減り、回避できた損害も20.2%減った。即時再開に比べて平均損失は23.61減ったが、改善したのは8人だった。
+
 **[記憶の重みはいつ変えるべきか](GATING.md#stress-results)**　既存の42人のうち、強い固定方式と逐次的に混合すると29人が改善しました。下位11人は平均で損失が残りました。どちらも毎回読み出し、低速課題では優位性が明確ではありませんでした。 [20人の配分上限の検証](ACCESS.md#bounded-external)
 
 **[限られた記憶の読み出しをどう配分するか](ACCESS.md#external-results)**　別の研究で20人が5回ずつ参加しました。直近25回の予測では、読み出しを停止したままにするより再開した方が20人中18人で改善しました。ただし80回中79回で古い情報を保持し、一律に保持する方法を上回りませんでした。
@@ -555,6 +563,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 **[¿Conviene sortear cuando hay desacuerdo?](RENEWAL.md#agreement-results)**　En 42 personas, usar el modelo solo cuando coincidían los tres criterios redujo la pérdida en 12,36 frente a usar siempre la puntuación total. Conservar al azar el mismo número de decisiones la redujo otros 11,79.
 
 **[¿Conviene esperar otro bloque para recuperar la memoria?](RENEWAL.md#stopping-results)**　En 42 personas, aplazar la recuperación varias veces aumentó la pérdida en 134,57. Esperar como máximo un bloque la redujo en 23,75 de media, pero solo 16 personas mejoraron.
+
+**[¿Basta con evitar las pausas perjudiciales?](RENEWAL.md#pause-results)**　En 42 personas, el valor perdido bajó un 25,1 % y el daño evitado un 20,2 %. La pérdida media bajó 23,61 frente a la recuperación inmediata. Solo 8 personas mejoraron.
 
 **[¿Cuándo conviene ajustar el peso de la memoria?](GATING.md#stress-results)**　Al combinar la red con un predictor fijo sólido, mejoraron 29 de 42 participantes ya estudiados. Los 11 con peor resultado aún perdieron en promedio. Ambos métodos siguieron leyendo. La ventaja fue incierta en la tarea lenta. [Límites de asignación en 20 personas](ACCESS.md#bounded-external)
 

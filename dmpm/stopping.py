@@ -166,7 +166,8 @@ def report(models):
                                 stop_over_cap=contrast(home["cap"]-main, index)))
 
 
-def study(archive, table):
+def cohorts(archive, table):
+    """Yield a common development and test replay for each model and sample."""
     g = r.g
     dev, actions, priors = g.action_samples(archive)
     slow = list(zip(*g.v.b.slow(archive)))
@@ -174,7 +175,6 @@ def study(archive, table):
     external = g.a.external(g.a.table(table))
     if (len(dev), len(actions), len(slow), len(external)) != (40, 84, 20, 80):
         raise ValueError("wrong cohort size")
-    result = dict(actions={}, paced={}, external={})
     for base in (*BASES, "condition"):
         if base == "condition":
             prior, sample, domains = common, old, [("external", external, 4)]
@@ -185,7 +185,13 @@ def study(archive, table):
         train = r.heldout(grid)
         for name, pairs, visits in domains:
             test = r.build(grid, g.widened(pairs, prior, base)[0])
-            result[name][base] = replay(train, test, visits)
+            yield name, base, train, test, visits
+
+
+def study(archive, table):
+    result = dict(actions={}, paced={}, external={})
+    for name, base, train, test, visits in cohorts(archive, table):
+        result[name][base] = replay(train, test, visits)
     return {key: report(value) for key, value in result.items()}
 
 
