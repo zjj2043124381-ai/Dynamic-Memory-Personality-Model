@@ -122,3 +122,49 @@ class Gating(unittest.TestCase):
             g.contrast(np.ones(7), 2)
         with self.assertRaises(ValueError):
             g.fitted(g.panel([self.rows()]*3), g.panel([self.rows()]))
+
+    def test_wider_grid_matches_three_previous_strengths(self):
+        grid, old = g.widened([(self.old, self.now)], self.common, "condition")
+        np.testing.assert_allclose(grid[0][:, :, :4], old[0][:, :, [0, 4, 2, 3]])
+        x, _ = g.expanded_inputs(*grid)
+        coarse, _ = g.expanded_inputs(*grid, contextual=False)
+        np.testing.assert_array_equal(x[:, :, :coarse.shape[2]], coarse)
+        other = self.now.copy()
+        other[41:, 2] = 1-other[41:, 2]
+        changed, _ = g.widened([(self.old, other)], self.common, "condition")
+        np.testing.assert_array_equal(x[:, :42], g.expanded_inputs(*changed)[0][:, :42])
+
+    def test_all_arms_charge_even_when_no_read_fixed_is_best(self):
+        frames = [(np.full((150, 5), .75), np.ones(150), np.zeros(150, int))]*4
+        original = g.panel(frames)
+        wide = (np.full((4, 150, 7), .75), *original[1:])
+        with patch.object(g, "STEPS", 1):
+            loss, info = g.expanded((wide, original), (wide, original), include_ablations=True)
+        self.assertEqual(info["strength"], 0.)
+        self.assertAlmostEqual(info["bound"], -np.log(.8)/150+g.a.READ+g.a.CHECK)
+        for key in ("network", "guard", "coarse", "static", "sequence"):
+            np.testing.assert_allclose(loss[key]-loss["anchor"], g.a.READ+g.a.CHECK)
+
+    def test_dynamic_rivals_use_the_same_predictors(self):
+        data = g.widened([(self.old, self.now)]*4, self.common, "condition")
+        with patch.object(g, "STEPS", 1):
+            x, _ = g.expanded(data, data, include_ablations=True)
+            y, _ = g.expanded(data, data, include_ablations=False)
+        self.assertEqual(set(y), {"anchor", "network", "guard"})
+        for k in y:
+            np.testing.assert_allclose(y[k], x[k])
+        for percent in (5, 10, 40):
+            allowance = -np.log1p(-percent/100)/150+g.a.CHECK+g.a.READ
+            self.assertTrue(np.all(x["mass"+str(percent)]-x["anchor"] <= allowance))
+
+    def test_switching_labels_after_the_probe_keeps_the_same_gate(self):
+        train = g.panel([self.rows()]*8)
+        other = self.now.copy()
+        other[25:, 2] = 1-other[25:, 2]
+        test = g.panel([self.rows(), self.rows(other)])
+        with patch.object(g, "STEPS", 2):
+            pay, weights, _, (pred, conf) = g.fitted(train, test)
+        self.assertEqual(pred[0], pred[1])
+        self.assertEqual(conf[0], conf[1])
+        np.testing.assert_allclose(weights[0, 0], weights[1, 0])
+        self.assertFalse(np.array_equal(pay[0], pay[1]))

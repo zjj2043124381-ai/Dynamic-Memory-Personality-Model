@@ -110,13 +110,14 @@ def evidence(data):
 
 
 def mixer(x, prob, z, *, constant=False):
-    """Supervised mixture of five forecasts with gradients of the realized log score."""
-    if (x.shape[:2] != prob.shape[:2] or prob.shape[-1] != 5
+    """Supervised forecast mixture with gradients of the realized log score."""
+    if (x.shape[:2] != prob.shape[:2] or prob.shape[-1] not in (5, 7)
             or x.shape[2] != z.shape[2] or not np.isfinite(x).all()
             or not np.isfinite(z).all() or not ((prob > 0) & (prob < 1)).all()):
         raise ValueError("misaligned mixer sample")
     x = x.reshape(-1, x.shape[-1])
-    y = prob.reshape(-1, 5)
+    channels = prob.shape[-1]
+    y = prob.reshape(-1, channels)
     center, scale = x.mean(0), np.maximum(x.std(0), 1.e-7)
     def norm(q):
         if constant:
@@ -127,7 +128,7 @@ def mixer(x, prob, z, *, constant=False):
     for seed in SEEDS:
         rng = np.random.default_rng(seed)
         params = [rng.normal(0., 1./np.sqrt(x.shape[-1]), (x.shape[-1], 8)),
-                  np.zeros(8), rng.normal(0., .05, (8, 5)), np.zeros(5)]
+                  np.zeros(8), rng.normal(0., .05, (8, channels)), np.zeros(channels)]
         m, u = [[np.zeros_like(w) for w in params] for _ in range(2)]
         for t in range(1, STEPS+1):
             w, b, r, d = params
@@ -239,11 +240,11 @@ def evaluate(train, test):
     return losses, info
 
 
-def contrast(delta, visits):
+def contrast(delta, visits, *, family=FAMILY):
     if visits <= 0 or delta.ndim != 1 or len(delta) % visits:
         raise ValueError("unpaired visits")
     people = delta.reshape(-1, visits).mean(1)
-    return dict(interval=v.b.contrast(people, FAMILY), people=len(people),
+    return dict(interval=v.b.contrast(people, family), people=len(people),
                 wins=int((people > 1.e-12).sum()), losses=int((people < -1.e-12).sum()),
                 tail=v.tail(people), worst=float(people.min()),
                 visits=delta.reshape(-1, visits).mean(0).tolist())
@@ -272,7 +273,7 @@ def report(models, visits):
                            for s in (1., -1.)] for plan in PRIMARY})
 
 
-def actions(archive):
+def action_samples(archive):
     _, early = v.cohorts(archive)
     shared = np.stack([h for h, _ in early["ny"]])
     dev = [(h, x[:T]) for h, x in early["lisbon"]]
@@ -281,6 +282,11 @@ def actions(archive):
     if (len(shared), len(dev), len(test)) != (27, 40, 84):
         raise ValueError("unexpected groups")
     priors = v.l.common_coefficients(shared)
+    return dev, test, priors
+
+
+def actions(archive):
+    dev, test, priors = action_samples(archive)
     def build(pairs):
         rows = {k: [] for k in v.MODELS}
         for old, now in pairs:
@@ -307,10 +313,156 @@ def study(archive, mat):
     return out
 
 
+
+# Separate exploratory family. In this experiment strength, not access, varies.
+STRENGTHS = (0., .5, 1., 2., 3., 4., 6.)
+STRESS_FAMILY = 50
+
+
+def expanded_inputs(p, y, c, *, contextual=True):
+    if (p.shape != (len(y), T, len(STRENGTHS)) or c.shape != y.shape
+            or not ((p > 0) & (p < 1)).all() or not np.isin(c, np.arange(5)).all()
+            or not np.isin(y, [0, 1]).all()):
+        raise ValueError("bad expanded panel")
+    prob = np.where(y[..., None], p, 1.-p)
+    score = np.log(prob[:, :, 1:]/prob[:, :, :1])
+    total = prefix(score)
+    recent = total.copy()
+    recent[:, W:] -= total[:, :-W]
+    age = np.broadcast_to(np.arange(T)[None, :, None]/T, p[:, :, :1].shape)
+    features = [age, np.abs(p-.5), np.abs(p[:, :, 1:]-p[:, :, :1]), total, recent]
+    if contextual:
+        one = np.eye(5)[c]
+        local = (prefix(score[:, :, None, :]*one[..., None])*one[..., None]).sum(2)
+        support = (prefix(one)*one).sum(2, keepdims=True)
+        features.extend([one, local, np.log1p(support)])
+    return np.concatenate(features, axis=2), prob
+
+
+def widened(pairs, prior, name):
+    """Calculate the original and expanded predictors on precisely the same rows."""
+    wide, original = [], []
+    grid = np.asarray(STRENGTHS)[:, None]
+    for old, now in pairs:
+        if name == "condition":
+            base, y, cell = condition_frame(old, now, prior)
+            n, wins = a.counts(old)
+            personal = (wins+8*prior)/(n+8)
+            seen = np.zeros(4)
+            success = np.zeros(4)
+            out = []
+            for j, k in enumerate(cell):
+                alpha = 12*grid[1:, 0]
+                out.append(np.r_[base[j, 0], (success[k]+alpha*personal[k])/(seen[k]+alpha)])
+                seen[k] += 1
+                success[k] += y[j]
+            p = np.stack(out)
+        else:
+            h = v.l.designs(old, (name,))[name]
+            x = v.l.designs(now, (name,))[name]
+            delta = v.b.profiles(prior, h, old[:, 0])[3]-prior
+            p = v.ts.forecast(x, now[:, 0], prior+grid*delta).T
+            y = (now[:, 0]+1.)/2
+            base = protect(p[:, [0, 2, 3, 1]], y)
+            cell = np.r_[4, 2*(now[:-1, 2] > 0).astype(int)+(now[:-1, 0]*now[:-1, 1] > 0)]
+        original.append((base, y, np.where(cell == 4, 0, cell)))
+        wide.append((p, y, cell))
+    return tuple(np.stack(q) for q in zip(*wide)), tuple(np.stack(q) for q in zip(*original))
+
+
+def expanded(dev, test, *, include_ablations):
+    train, original_dev = dev
+    target, original = test
+    x, train_pay = expanded_inputs(*train)
+    z, pay = expanded_inputs(*target)
+    cost = a.READ*(np.arange(len(STRENGTHS)) > 0)
+    choices = -np.log(train_pay).mean((0, 1))+cost
+    j = int(np.argmin(choices))
+    anchor = pay[:, :, j]
+    scores = dict(anchor=-np.log(anchor).mean(1)+cost[j])
+    detail = dict(strength=STRENGTHS[j], development=choices.tolist())
+    mixed = mixer(x, train_pay, z)
+    active = np.sum(mixed*pay, axis=2)
+    pair = np.stack([anchor, active], axis=2)
+    limit = -np.log1p(-ALPHA)/T+a.CHECK+a.READ-cost[j]
+    guard, _ = mixture(pair, [1.-ALPHA, ALPHA])
+    for k, p in (("network", active), ("guard", guard)):
+        scores[k] = -np.log(p).mean(1)+a.READ+a.CHECK
+    if np.any(scores["guard"]-scores["anchor"] > limit+1.e-12):
+        raise ArithmeticError("expanded bound failed")
+    if not include_ablations:
+        return scores, detail
+    for percent in (5, 10, 40):
+        mass = percent/100
+        alt, _ = mixture(pair, [1.-mass, mass])
+        scores["mass"+str(percent)] = -np.log(alt).mean(1)+a.READ+a.CHECK
+    old = fixed_menu(original_dev)
+    opt = min(old, key=lambda k: old[k].mean())
+    scores["fixed"] = fixed_menu(original)[opt]
+    base, y, _ = original
+    # Only the probe changes. Keep all original continuation predictions.
+    old_x, old_pay, _ = evidence(original_dev)
+    test_x, test_pay, _ = evidence(original)
+    after = np.sum(mixer(old_x, old_pay, test_x)*test_pay, axis=2)
+    start = np.where(y[:, :W], base[:, :W, opt[0]], 1.-base[:, :W, opt[0]])
+    scores["replace_probe"] = (-(np.log(start).sum(1)+np.log(after).sum(1))/T+
+                               ((opt[0] > 0)*a.READ*W+(a.READ+a.CHECK)*(T-W))/T)
+    constant = np.sum(mixer(x, train_pay, z, constant=True)*pay, axis=2)
+    coarse = mixer(expanded_inputs(*train, contextual=False)[0], train_pay,
+                   expanded_inputs(*target, contextual=False)[0])
+    seq, _ = mixture(pay, np.full(len(STRENGTHS), 1./len(STRENGTHS)))
+    for k, p in (("static", constant), ("sequence", seq),
+                 ("coarse", np.sum(coarse*pay, axis=2))):
+        scores[k] = -np.log(p).mean(1)+a.READ+a.CHECK
+    detail.update(bound=float(limit), weight=mixed.mean((0, 1)).tolist(),
+                  old_fixed=[NAMES[opt[0]], opt[1]])
+    return scores, detail
+
+
+def stress_case(train, test, priors, visits):
+    name = "linked" if "linked" in priors else "condition"
+    rivals, settings, full = {}, {}, {}
+    for k, prior in priors.items():
+        loss, settings[k] = expanded(widened(train, prior, k), widened(test, prior, k),
+                                     include_ablations=k == name)
+        if k == name:
+            own = loss
+        else:
+            rivals[k] = loss["anchor"]
+            full[k] = loss
+    baselines = {k: own[k] for k in ("fixed", "anchor", "static", "coarse", "sequence")}
+    baselines.update(rivals)
+    comparisons = {key+"_"+k: contrast(p-own[key], visits, family=STRESS_FAMILY)
+                   for key in ("network", "guard") for k, p in baselines.items()}
+    # Follow-up checks, outside the predeclared family of 50 tests.
+    matched = {key+"_"+k: contrast(other[key]-own[key], visits, family=20)
+               for key in ("network", "guard") for k, other in full.items()}
+    sensitivity = {key: contrast(own["anchor"]-own[key], visits, family=12)
+                   for key in ("mass5", "mass10", "guard", "mass40")}
+    return dict(comparisons=comparisons, settings=settings, matched=matched, risk=sensitivity,
+                losses={k: float(p.mean()) for k, p in {**own, **rivals}.items()})
+
+
+def stress(archive, mat):
+    common, old = a.development(archive)
+    ext = stress_case(old, a.external(a.table(mat)), {"condition": common}, 4)
+    train, test, prior = action_samples(archive)
+    slow = list(zip(*v.b.slow(archive)))
+    if len(slow) != 20:
+        raise ValueError("unexpected slow task size")
+    out = dict(external=ext, actions=stress_case(train, test, prior, 2),
+               paced=stress_case(train, slow, prior, 1))
+    if sum(len(d["comparisons"]) for d in out.values()) != STRESS_FAMILY:
+        raise ArithmeticError("incomplete stress comparisons")
+    return out
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("table", type=Path)
+    parser.add_argument("--stress", action="store_true")
     args = parser.parse_args()
-    print(json.dumps(study(args.archive.read_bytes(), args.table.read_bytes()),
+    run = stress if args.stress else study
+    print(json.dumps(run(args.archive.read_bytes(), args.table.read_bytes()),
                      sort_keys=True, allow_nan=False))

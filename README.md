@@ -8,6 +8,8 @@
 
 <a id="quick-zh-hans"></a>
 
+**[记忆权重该跟着情境变吗？](GATING.md#stress-results)**　在复用的 42 人样本中，边预测边调整权重并保护强固定方案，让 29 人改善。受损最重的 11 人平均仍有损失。两种方法都持续读取，慢节奏任务没有复现明确优势。 [20 人限幅验证](ACCESS.md#bounded-external)
+
 **[怎么分配有限的记忆读取次数？](ACCESS.md#external-results)**　另一项独立研究有 20 人、每人 5 轮。只用最近 25 次时，恢复档案让 18/20 人比停用获益。但 80 次里有 79 次选择保留旧信息，学到的读法没有超过统一保留。
 
 **[个人记忆何时值得恢复](INCREMENTAL.md#dose)**　在同一研究的 87 人中分开预测误停、漏读和误恢复的损失。第三次任务中，里斯本主组动态策略胜过只读前 50 次，但交换读取时刻表后仍保留 74% 的平均优势。尚不能确认成功匹配个人时机。 [等费用交换检验](INCREMENTAL.md#exchange)
@@ -312,6 +314,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 ## English
 
+**[When should memory weights change?](GATING.md#stress-results)**　On 42 previously studied participants, sequential mixing with a strong fixed predictor helped 29. The bottom 11 still lost on average. Both policies kept reading. The advantage was inconclusive in the paced task. [Allocation caps in 20 people](ACCESS.md#bounded-external)
+
 **[How should a fixed memory budget be shared?](ACCESS.md#external-results)**　In an independent dataset of 20 participants with five visits each, with a 25-choice window, 18 of 20 people benefited from reopening a profile compared with keeping it off. The rule retained old information 79 times out of 80 and did not beat uniform retention.
 
 **[When should a memory be read again?](INCREMENTAL.md#dose)**　We separated the costs of stopping early, staying off and restarting in 87 people from the same study. At visit three in Lisbon, adaptive access beat stopping at 50 choices. Swapping schedules preserved 74% of that advantage. A benefit from matching the timing to the person remains uncertain. [Equal-cost schedule test](INCREMENTAL.md#exchange)
@@ -373,6 +377,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-zh-hant"></a>
 
 ## 繁體中文
+
+**[記憶權重該跟著情境變嗎？](GATING.md#stress-results)**　在重用的 42 人樣本中，逐步調權並保護強固定方案，讓 29 人改善。受損最重的 11 人平均仍有損失。兩種方法都持續讀取，慢節奏任務沒有重現明確優勢。 [20 人限幅驗證](ACCESS.md#bounded-external)
 
 **[怎麼分配有限的記憶讀取次數？](ACCESS.md#external-results)**　另一項獨立研究有 20 人，每人 5 輪。只用最近 25 次時，恢復檔案讓 18/20 人比停用獲益。但 80 次中有 79 次選擇保留舊資訊，學到的讀法沒有超過統一保留。
 
@@ -436,6 +442,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 ## 日本語
 
+**[記憶の重みはいつ変えるべきか](GATING.md#stress-results)**　既存の42人のうち、強い固定方式と逐次的に混合すると29人が改善しました。下位11人は平均で損失が残りました。どちらも毎回読み出し、低速課題では優位性が明確ではありませんでした。 [20人の配分上限の検証](ACCESS.md#bounded-external)
+
 **[限られた記憶の読み出しをどう配分するか](ACCESS.md#external-results)**　別の研究で20人が5回ずつ参加しました。直近25回の予測では、読み出しを停止したままにするより再開した方が20人中18人で改善しました。ただし80回中79回で古い情報を保持し、一律に保持する方法を上回りませんでした。
 
 **[記憶の利用をいつ再開するか](INCREMENTAL.md#dose)**　同じ研究の87人について停止、読み逃し、再開に伴う損失を分けました。第3回のリスボンでは50回後に停止する方法を上回りましたが、計画を交換しても差の74%が残りました。個人に時期を合わせる効果は未確認です。 [同じ費用での計画交換](INCREMENTAL.md#exchange)
@@ -497,6 +505,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 <a id="quick-es"></a>
 
 ## Español
+
+**[¿Cuándo conviene ajustar el peso de la memoria?](GATING.md#stress-results)**　Al combinar la red con un predictor fijo sólido, mejoraron 29 de 42 participantes ya estudiados. Los 11 con peor resultado aún perdieron en promedio. Ambos métodos siguieron leyendo. La ventaja fue incierta en la tarea lenta. [Límites de asignación en 20 personas](ACCESS.md#bounded-external)
 
 **[¿Cómo repartir un presupuesto fijo de memoria?](ACCESS.md#external-results)**　Otro estudio siguió a 20 personas durante cinco sesiones. Con las últimas 25 elecciones, reactivar el perfil mejoró la predicción en 18 de 20 personas frente a mantenerlo inactivo. La regla conservó la información en 79 de 80 casos y no superó la retención uniforme.
 
