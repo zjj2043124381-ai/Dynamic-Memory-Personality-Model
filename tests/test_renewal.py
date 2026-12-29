@@ -287,3 +287,61 @@ class Renewal(unittest.TestCase):
         for v in stats.values():
             self.assertEqual(v["assignment"]["per_person"], 8)
             self.assertAlmostEqual(v["assignment"]["versus_all"], v["always_regret"])
+
+    def test_shrinkage_is_bounded(self):
+        x = np.array([2., -1.])
+        for size in (-2., 0., .75, 1., 2.):
+            self.assertAlmostEqual(r.reliability(x, size*x), np.clip(size, 0., 1.))
+        self.assertEqual(r.reliability(x*0., x), 0.)
+        with self.assertRaises(ValueError):
+            r.reliability(x, x[:1])
+
+    def test_equal_capacity_under_ties_and_reordering(self):
+        x = np.array([[4., 1.], [3., 1.], [3., 1.], [2., 1.]])
+        expected = np.array([[1., .5], [.5, .5], [.5, .5], [0., .5]])
+        np.testing.assert_allclose(r.half_weights(x), expected)
+        np.testing.assert_allclose(r.half_weights(x[::-1]), expected[::-1])
+        np.testing.assert_allclose(r.half_weights(x[:3]).sum(0), 1.5)
+        with self.assertRaises(ValueError):
+            r.half_weights(x[:1])
+
+    def test_rank_segmented_by_visit_and_time(self):
+        local = np.repeat(np.array([[1.], [-1.], [-1.], [1.]]), 32, axis=1)
+        score = local+np.array([[1.], [9.], [1.], [9.]])
+        for rule, result in ((score, .5/6), (-score, -.5/6), (score*0., 0.)):
+            for v in r.ranked_half(local, rule, 2).values():
+                self.assertAlmostEqual(v["targeting"], result)
+                self.assertEqual(v["count"], 16)
+        with self.assertRaises(ValueError):
+            r.ranked_half(local, score, 3)
+
+    def test_shrinkage_center_is_fit_without_held_out_people(self):
+        dev = r.Tree(self.rng.normal(size=(8, 32, 1)), self.rng.normal(size=(8, 32)), None)
+        def estimate(x, y, z):
+            np.testing.assert_allclose(y.mean(), 0., atol=1.e-13)
+            return np.zeros(z.shape[:-1]+(1, 2))
+        with patch.object(r, "value_net", side_effect=estimate) as fit:
+            val, slopes = r.residual_scores(dev, dev.info[:2])
+        self.assertEqual(fit.call_count, 25)
+        self.assertEqual(slopes, [0.]*5)
+        np.testing.assert_allclose(val[:, :, 0], val[:, :, 2])
+        np.testing.assert_allclose(val[0, 1:, 0], r.local_values(dev)[:, 1:].mean(0))
+
+    def test_no_signal_has_no_rank_gain_and_group_pays_no_checks(self):
+        dev = r.Tree(self.rng.normal(size=(8, 32, 1)), np.ones((8, 32)), None)
+        test = r.Tree(self.rng.normal(size=(4, 32, 1)), np.ones((4, 32)), np.ones(4))
+        def estimate(x, y, z):
+            return np.zeros(z.shape[:-1]+(1, 2))
+        with patch.object(r, "value_net", side_effect=estimate):
+            losses, info = r.residual_case(dev, test, 2)
+        np.testing.assert_allclose(losses["group"], losses["always"])
+        np.testing.assert_allclose(losses["shrink"]-losses["group"], 5*r.CHECK/6)
+        self.assertEqual(info["shrink"]["half"]["paused"]["targeting"], 0.)
+        self.assertEqual(info["shrink"]["changed"], 0)
+        self.assertEqual(info["shrink"]["only_final_skipped"], 0)
+        self.assertEqual(info["shrink"]["common"]["paused"]["reads"], 16)
+
+    def test_last_block_pause_is_not_a_recovery_opportunity(self):
+        for i in range(32):
+            text = format(32+i, "b")
+            self.assertEqual(i == r.N-2, text.endswith("0") and text.count("0") == 1)

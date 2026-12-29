@@ -534,10 +534,120 @@ def assignment(benefits, read, visits):
                 versus_all=observed-float(values.mean()))
 
 
+FOURTH = 18
+HISTORIES = {"active": [3, 7, 15, 31], "paused": [2, 6, 14, 30]}
+
+
+def reliability(prediction, observed):
+    """Nonnegative development-only slope. No variation means no individual tilt."""
+    if (prediction.shape != observed.shape or not np.isfinite(prediction).all()
+            or not np.isfinite(observed).all()):
+        raise ValueError("need matching finite residuals")
+    total = np.sum(prediction**2)
+    return float(np.clip(np.sum(prediction*observed)/total, 0., 1.)) if total else 0.
+
+
+def residual_scores(dev, info):
+    """Group means by exact prefix, with individual deviations shrunk by level."""
+    local = local_values(dev)
+    ids = np.arange(len(local)) % g.FOLDS
+    if len(local) < 2*g.FOLDS:
+        raise ValueError("need people in each development fold")
+    scores = np.zeros((len(info), N, 3))
+    slopes = []
+    for level in range(1, B):
+        at = np.arange(2**(level-1), 2**level)
+        x, y = dev.info[:, at], local[:, at]
+
+        def fit(inside, z):
+            center = y[inside].mean(0)
+            targets = (y[inside]-center).reshape(-1, 1)
+            pair = value_net(x[inside].reshape(-1, x.shape[-1]), targets, z)[:, :, 0]
+            return center, pair[:, :, 0]-pair[:, :, 1]
+
+        pred, actual = np.empty_like(y), np.empty_like(y)
+        for k in range(g.FOLDS):
+            held = ids == k
+            mu, pred[held] = fit(~held, x[held])
+            actual[held] = y[held]-mu
+        beta = reliability(pred, actual)
+        center, shift = fit(slice(None), info[:, at])
+        scores[:, at, 0] = center
+        scores[:, at, 1] = center+shift
+        scores[:, at, 2] = center+beta*shift
+        slopes.append(beta)
+    return scores, slopes
+
+
+def half_weights(scores):
+    """Exact half capacity in each column. A tie at the boundary splits mass."""
+    if scores.ndim != 2 or len(scores) < 2 or not np.isfinite(scores).all():
+        raise ValueError("need finite scores and two or more people")
+    n = len(scores)
+    threshold = np.sort(scores, axis=0)[n//2]
+    ahead = scores > threshold
+    equal = scores == threshold
+    return ahead+equal*((n/2-ahead.sum(0))/equal.sum(0))
+
+
+def ranked_half(local, score, visits):
+    """A simultaneous batch diagnostic only. It never feeds sequential actions."""
+    if (local.shape != score.shape or local.ndim != 2 or local.shape[1] != N
+            or visits <= 0 or len(local) % visits or not np.isfinite(local).all()):
+        raise ValueError("incomplete opportunities")
+    n = len(local)//visits
+    outcome = {}
+    for key, cols in HISTORIES.items():
+        p = half_weights(score[:, cols].reshape(n, -1))
+        b = local[:, cols].reshape(n, -1)/B
+        outcome[key] = dict(targeting=float(((p-.5)*b).mean()),
+                            versus_all=float(((p-1.)*b).mean()),
+                            tied=int(np.sum((p > 0) & (p < 1))), count=int(p.size))
+    return outcome
+
+
+def residual_case(dev, test, visits):
+    values = schedules(test.gain)
+    scores, slopes = residual_scores(dev, test.info)
+    local = local_values(test)
+    default = replan(dev, test.info)[:, :, 1]
+    losses = {"always": test.public-values[:, -1]}
+    detail = dict(slopes=slopes)
+    for j, name in enumerate(("group", "raw", "shrink", "default")):
+        rule = default if name == "default" else scores[:, :, j] >= 0.
+        plan, fees = follow(rule)
+        if name == "group":
+            fees = 0.  # a single deterministic schedule fixed before the test
+        losses[name] = test.public-values[np.arange(len(values)), plan]+fees
+        usage = np.array([payoff(i) for i in plan])
+        detail[name] = dict(reads=int(usage[:, 0].sum()), restarts=int(usage[:, 1].sum()),
+                            changed=int((plan != N-1).sum()), tasks=len(plan))
+        if name in ("raw", "shrink"):
+            detail[name]["half"] = ranked_half(local, scores[:, :, j], visits)
+            detail[name]["common"] = common_errors(local, rule)
+            # A first pause on the last block cannot generate a later recovery.
+            detail[name]["only_final_skipped"] = int((plan == N-2).sum())
+    return losses, detail
+
+
+def residual_report(models, visits):
+    focus = "linked" if "linked" in models else "condition"
+    base = models[focus][0]
+    contrasts = {k: base[k]-base["shrink"] for k in ("always", "group", "raw", "default")}
+    for k, (loss, _) in models.items():
+        if k != focus:
+            contrasts[k] = loss["shrink"]-base["shrink"]
+    return dict(by_model={k: x[1] for k, x in models.items()},
+                comparisons={"shrink_"+k: g.contrast(x, visits, family=FOURTH)
+                             for k, x in contrasts.items()},
+                losses={k: {j: float(v.mean()) for j, v in x[0].items()}
+                        for k, x in models.items()})
+
+
 def common_errors(local, rule, visits=None):
     """Challenge a decision after an artificial gap, even if it never pauses."""
     out = {}
-    for kind, cols in (("active", [3, 7, 15, 31]), ("paused", [2, 6, 14, 30])):
+    for kind, cols in HISTORIES.items():
         read = rule[:, cols]
         benefit = local[:, cols]/B
         mistaken = read & (benefit < -1.e-12)
@@ -586,18 +696,26 @@ def fallback_report(models, visits):
                 default_cost5=float(base["default"].mean()+4*(B-1)*CHECK/B))
 
 
-def fallback(archive, mat):
+def gated_comparison(archive, mat, score, summary, family):
     common, old = g.a.development(archive)
     ext = domain(old, {"external": (g.a.external(g.a.table(mat)), 4)}, {"condition": common},
-                 score=fallback_case, summary=fallback_report)
+                 score=score, summary=summary)
     train, actions, prior = g.action_samples(archive)
     slow = list(zip(*g.v.b.slow(archive)))
     ext.update(domain(train, {"actions": (actions, 2), "paced": (slow, 1)},
                       {k: prior[k] for k in ("linked", "Q", "window", "state_window")},
-                      score=fallback_case, summary=fallback_report))
-    if sum(len(case["comparisons"]) for case in ext.values()) != THIRD:
-        raise ArithmeticError("incomplete fallback comparisons")
+                      score=score, summary=summary))
+    if sum(len(case["comparisons"]) for case in ext.values()) != family:
+        raise ArithmeticError("incomplete comparisons")
     return ext
+
+
+def fallback(archive, mat):
+    return gated_comparison(archive, mat, fallback_case, fallback_report, THIRD)
+
+
+def residual(archive, mat):
+    return gated_comparison(archive, mat, residual_case, residual_report, FOURTH)
 
 
 if __name__ == "__main__":
@@ -607,7 +725,15 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--one-gap", action="store_true")
     mode.add_argument("--fallback", action="store_true")
+    mode.add_argument("--residual", action="store_true")
     args = parser.parse_args()
-    run = extra if args.one_gap else (fallback if args.fallback else study)
+    if args.one_gap:
+        run = extra
+    elif args.fallback:
+        run = fallback
+    elif args.residual:
+        run = residual
+    else:
+        run = study
     print(json.dumps(run(args.archive.read_bytes(), args.table.read_bytes()),
                      sort_keys=True, allow_nan=False))
