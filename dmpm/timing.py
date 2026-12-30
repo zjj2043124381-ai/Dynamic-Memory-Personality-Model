@@ -229,11 +229,16 @@ def pause_account(values, plan, visited, heads):
                 total=item(skip), gate_fee=(B-1)*EVAL)
 
 
-def evaluate(train, test):
-    # Information is the only test argument to prediction and routing.
-    x, z = inputs(train), inputs(test)
+def estimate(train, info):
+    """Fit on development labels. Evaluation supplies only visible inputs."""
+    x = inputs(train)
     target = contrasts(returns(train.log_ratio))
-    heads = r.value_net(x.reshape(-1, x.shape[-1]), target.reshape(-1, 1), z)[:, :, 0]
+    return r.value_net(x.reshape(-1, x.shape[-1]), target.reshape(-1, 1), info)[:, :, 0]
+
+
+def evaluate(train, test):
+    z = inputs(test)
+    heads = estimate(train, z)
     paths = {k: follow(decisions(z, heads, k)) for k in ("net", "guard", "stop", "gap")}
     plan, visited = paths["net"]
     values = returns(test.log_ratio)
