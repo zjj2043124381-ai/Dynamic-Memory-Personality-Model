@@ -97,7 +97,7 @@ def blocks(public, private, y):
                   by_block(np.abs(public-.5)).mean(2))
 
 
-def features(data, node):
+def features(data, node, counts=None):
     """One node is the binary representation of a completed access prefix."""
     if not 1 <= node < N:
         raise ValueError("expected a nonterminal prefix starting with a read")
@@ -110,15 +110,19 @@ def features(data, node):
     def fixed(number):
         return np.full(len(total), number)
 
+    # Weight observed choices, never the number of *future* answers.
+    past = data.public_loss[:, :n]
+    average = (past.mean(1) if counts is None else
+               (past*counts[:, :n]).sum(1)/counts[:, :n].sum(1))
     return np.column_stack((fixed(n), fixed(len(paid)), fixed(node % 2),
                             fixed(n-1-last), total, data.log_ratio[:, last],
                             expit(total), data.distance[:, last],
-                            data.public_loss[:, n-1], data.public_loss[:, :n].mean(1),
+                            data.public_loss[:, n-1], average,
                             data.confidence[:, n-1]))
 
 
-def inputs(data):
-    return np.stack([features(data, j) for j in range(1, N)], axis=1)
+def inputs(data, counts=None):
+    return np.stack([features(data, j, counts) for j in range(1, N)], axis=1)
 
 
 def returns(log_ratio):
