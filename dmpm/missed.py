@@ -152,7 +152,7 @@ def matched(first, chosen, table, draws):
     return result/len(first)
 
 
-def interval(n, statistic, repeats):
+def quantiles(n, statistic, repeats):
     if n < 1 or repeats < 1:
         raise ValueError("empty resampling population")
     rng = np.random.default_rng(SEED)
@@ -161,7 +161,12 @@ def interval(n, statistic, repeats):
         out = samples[start:start+500]
         out[:] = statistic(rng.integers(n, size=(len(out), n)))
     lower, upper = np.quantile(samples, [.025, .975])
-    return dict(low=float(lower), high=float(upper), passed=bool(lower > 0))
+    return [float(lower), float(upper)]
+
+
+def interval(n, statistic, repeats):
+    lower, upper = quantiles(n, statistic, repeats)
+    return dict(low=lower, high=upper, passed=lower > 0)
 
 
 def upper_bounds(test, take, scores, calendar):
@@ -186,7 +191,69 @@ def upper_bounds(test, take, scores, calendar):
                 any_later=t.summary(later-scores["all"]), **parts)
 
 
-def evaluate(train, test, counts, repeats=REPEATS):
+def bill(test, counts, take, scores):
+    """Recover the two actual calendars and check them against realized scores."""
+    first = reentry.stop_index(take)
+    off = t.N-(1 << (t.B-first))
+    option = off.copy()
+    for i in np.flatnonzero(first < t.B-1):
+        k = int(first[i])
+        _, day = dates(k, test.public_loss[i], counts[i], test.log_ratio[i, :k].sum())
+        if day < t.B:
+            option[i] += 1 << (t.B-1-day)
+    values = t.returns(test.log_ratio)-SCREEN
+    for name, plan in (("off", off), ("optional", option)):
+        if not np.allclose(values[np.arange(len(first)), plan], scores[name],
+                           rtol=0, atol=1.e-14):
+            raise ArithmeticError("calendar did not replay")
+    return values, off, option
+
+
+def exposure(values, plan):
+    ix = np.arange(len(plan))
+    net = values[ix, plan]
+    gross = net+t.COST[plan]+SCREEN
+    return (dict(reads=int(t.READS[plan].sum()), restarts=int(t.RESTARTS[plan].sum()),
+                 gross=float(gross.mean()), net=float(net.mean())), gross, net)
+
+
+def decomposition(ledgers, repeats=REPEATS):
+    """Exploratory price audit, not a comparison of retrained policies.
+
+    The off-diagonal entries reuse schedules selected under a different
+    expert's observations. They diagnose the gap; these are not online agents.
+    """
+    linked, _, option = ledgers["linked"]
+    ref, raw, net = exposure(linked, option)
+    n = len(net)
+    result = dict(candidate=ref, alternatives={})
+    for name, (alt, off, _) in ledgers.items():
+        cost, gross, score = exposure(alt, off)
+        a = exposure(alt, option)[2]
+        b = exposure(linked, off)[2]
+        structure = .5*((a-net)+(score-b))
+        calendar = .5*((b-net)+(score-a))
+        if not np.allclose(structure+calendar, score-net, rtol=0, atol=1.e-14):
+            raise ArithmeticError("crossed attribution did not close")
+
+        def paired(x):
+            return dict(**t.summary(x), quantiles=quantiles(
+                n, lambda draw: x[draw].mean(1), repeats))
+
+        result["alternatives"][name] = dict(
+            costs=cost, over_candidate=paired(score-net), gross_gap=paired(gross-raw),
+            fewer_or_equal=bool(cost["reads"] <= ref["reads"] and
+                                cost["restarts"] <= ref["restarts"]),
+            lower_loss_at_all_prices=bool(cost["reads"] <= ref["reads"] and
+                                          cost["restarts"] <= ref["restarts"] and
+                                          cost["gross"] > ref["gross"]),
+            alternative_on_reference_calendar=float(a.mean()),
+            reference_on_alternative_calendar=float(b.mean()),
+            structure=t.summary(structure), calendar=t.summary(calendar))
+    return result
+
+
+def evaluate(train, test, counts, repeats=REPEATS, *, with_bill=False):
     z = t.inputs(test, counts)
     heads = t.estimate(train, z)
     take = t.decisions(z, heads, "net")
@@ -217,6 +284,8 @@ def evaluate(train, test, counts, repeats=REPEATS):
                   optional_over={name: t.summary(scores["optional"]-s)
                                  for name, s in scores.items() if name != "optional"})
     report["diagnostic"] = upper_bounds(test, take, scores, calendar)
+    if with_bill:
+        return scores, report, bill(test, counts, take, scores)
     return scores, report
 
 
@@ -227,15 +296,16 @@ def study(archive, raw):
     train = [((old,), now) for old, now in training]
     common = t.own.common(train, priors["state_window"])
     data = observed(cohort(raw), priors)
-    models, results = {}, {}
+    models, results, ledgers = {}, {}, {}
     for name in t.SCALE:
         dev = t.evidence(train, common, priors, name)
         test, counts = evidence(data, priors, name)
-        models[name], results[name] = evaluate(dev, test, counts)
+        models[name], results[name], ledgers[name] = evaluate(dev, test, counts, with_bill=True)
     main = models["linked"]["optional"]
     return dict(n=len(data), observations=int(counts.sum()),
                 observed_range=[int(counts.min()), int(counts.max())],
-                models=results, paired={name: t.summary(main-m["optional"])
+                fixed_calendars=decomposition(ledgers), models=results,
+                paired={name: t.summary(main-m["optional"])
                                         for name, m in models.items() if name != "linked"})
 
 

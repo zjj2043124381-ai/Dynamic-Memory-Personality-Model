@@ -151,3 +151,35 @@ class MissedTest(unittest.TestCase):
                 best.append(max(vals)-m.SCREEN-scores["all"][i])
             self.assertAlmostEqual(data[name]["mean"], np.mean(best))
         self.assertGreaterEqual(data["any_later"]["mean"], data["single"]["mean"])
+
+    def test_bill_and_reconstructed_portfolio(self):
+        rng = np.random.default_rng(388)
+        take = rng.random((20, 31)) > .3
+        loss = rng.uniform(.1, .9, size=(20, 6))
+        test = t.Scores(rng.normal(size=(20, 6)), loss, loss, loss)
+        counts = rng.integers(9, 26, size=loss.shape)
+        scores, _, n = m.paths(test, counts, take)
+        values, off, option = m.bill(test, counts, take, scores)
+        self.assertEqual(t.RESTARTS[off].sum(), 0)
+        self.assertEqual(t.RESTARTS[option].sum(), n)
+        self.assertEqual(t.READS[option].sum()-t.READS[off].sum(), n)
+        records = {"linked": (values, off, option), "window": (values+.25, off, option)}
+        data = m.decomposition(records, 12)["alternatives"]["window"]
+        self.assertTrue(data["lower_loss_at_all_prices"])
+        self.assertAlmostEqual(data["structure"]["mean"], .25)
+        self.assertAlmostEqual(data["calendar"]["mean"],
+                               (scores["off"]-scores["optional"]).mean())
+        scores["off"][0] += 1.e-5
+        with self.assertRaises(ArithmeticError):
+            m.bill(test, counts, take, scores)
+
+    def test_crossing_with_more_reads_or_lower_gross(self):
+        all_paid = np.array([31, 31])
+        read_one = np.array([0, 0])
+        v = np.tile(-t.COST-m.SCREEN, (2, 1))
+        records = {"linked": (v, read_one, read_one),
+                   "more": (v+1., all_paid, all_paid),
+                   "worse": (v-1., read_one, read_one)}
+        a = m.decomposition(records, 2)["alternatives"]
+        self.assertFalse(a["more"]["lower_loss_at_all_prices"])
+        self.assertFalse(a["worse"]["lower_loss_at_all_prices"])
