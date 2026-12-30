@@ -111,14 +111,18 @@ def forecast(x, y, priors):
         if t:
             past = x[:t]
             target = (y[:t]+1.)/2
+            # One person or profile must not decide when another stops fitting.
+            active = np.ones(len(priors), dtype=bool)
             for _ in range(60):
                 prob = expit(beta @ past.T)
                 grad = (prob-target) @ past + 5.*(beta-priors)
                 hess = (past.T * (prob*(1.-prob))[:, None, :]) @ past + 5.*identity
                 step = np.linalg.solve(hess, grad[..., None])[..., 0]
-                if np.max(np.abs(step)) < 1e-10:
+                active &= np.max(np.abs(step), axis=1) >= 1e-10
+                if not active.any():
                     break
-                beta -= step / np.maximum(1., np.max(np.abs(step @ past.T), axis=1)[:, None]/2.)
+                scale = np.maximum(1., np.max(np.abs(step @ past.T), axis=1)/2.)
+                beta[active] -= step[active] / scale[active, None]
             else:
                 raise ArithmeticError("prefix calibration failed")
         result[:, t] = np.clip(expit(beta @ row), 1e-6, 1.-1e-6)

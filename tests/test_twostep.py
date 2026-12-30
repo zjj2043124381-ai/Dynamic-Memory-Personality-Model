@@ -14,6 +14,19 @@ if np is not None:
 
 @unittest.skipIf(np is None, "requires NumPy and SciPy")
 class TestTwoStep(unittest.TestCase):
+    def test_profile_convergence_is_independent_of_other_priors(self):
+        rng = np.random.default_rng(620)
+        design = rng.normal(size=(105, 7))
+        y = rng.choice([-1., 1.], len(design))
+        priors = rng.normal(size=(5, 7))*np.arange(5)[:, None]
+        together = t.forecast(design, y, priors)
+        separate = np.vstack([t.forecast(design, y, p[None, :]) for p in priors])
+        np.testing.assert_allclose(together, separate, rtol=0, atol=1.e-13)
+        changed = priors.copy()
+        changed[1:] *= -2.
+        alternate = t.forecast(design, y, changed)
+        np.testing.assert_array_equal(together[0], alternate[0])
+
     def test_decode_strict_action_state_outcome_clock(self):
         data = (b"0 :trial-1\n1 :triggered Up\n2 :triggered Right\n3 :ons_msNoRwrd\n"
                 b"4 :trial-2\n5 :triggered Down\n6 :triggered Left\n7 :ons_msReward\n")

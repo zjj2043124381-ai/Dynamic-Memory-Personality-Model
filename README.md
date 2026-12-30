@@ -22,6 +22,8 @@
 
 **[值得再问一次吗？](RENEWAL.md#review-results)**　42 人中，付费复核 117 次，只改变了 4 个决定。两次有益，两次有害。计费后比只问第一票多损失 7.06。
 
+**[独立研究样本 · 183 人](RENEWAL.md#nspn-results)**　在连续记录完整的 183 人中，付费复核只让 4 人比单用首票好。与情境滑窗的差距主要在复核前就已存在。
+
 **[记忆权重该跟着情境变吗？](GATING.md#stress-results)**　在复用的 42 人样本中，边预测边调整权重并保护强固定方案，让 29 人改善。受损最重的 11 人平均仍有损失。两种方法都持续读取，慢节奏任务没有复现明确优势。 [20 人限幅验证](ACCESS.md#bounded-external)
 
 **[怎么分配有限的记忆读取次数？](ACCESS.md#external-results)**　另一项独立研究有 20 人、每人 5 轮。只用最近 25 次时，恢复档案让 18/20 人比停用获益。但 80 次里有 79 次选择保留旧信息，学到的读法没有超过统一保留。
@@ -342,6 +344,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **[Is a second opinion worth its price?](RENEWAL.md#review-results)**　Across 42 people, 117 paid reviews changed four decisions. Two helped and two hurt. Including fees, loss rose by 7.06 compared with the first opinion alone.
 
+**[Separate study · 183 participants](RENEWAL.md#nspn-results)**　Only 4 of 183 participants with complete trial sequences benefited from paid review over the first opinion alone. Most of the gap to the state window was already present before review.
+
 **[When should memory weights change?](GATING.md#stress-results)**　On 42 previously studied participants, sequential mixing with a strong fixed predictor helped 29. The bottom 11 still lost on average. Both policies kept reading. The advantage was inconclusive in the paced task. [Allocation caps in 20 people](ACCESS.md#bounded-external)
 
 **[How should a fixed memory budget be shared?](ACCESS.md#external-results)**　In an independent dataset of 20 participants with five visits each, with a 25-choice window, 18 of 20 people benefited from reopening a profile compared with keeping it off. The rule retained old information 79 times out of 80 and did not beat uniform retention.
@@ -419,6 +423,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 **[減少錯誤暫停能提高淨收益嗎？](RENEWAL.md#pause-results)**　42 人中，錯失代價下降 25.1%，避免的損害也下降 20.2%。比立即恢復平均少損失 23.61，只有 8 人改善。
 
 **[值得再問一次嗎？](RENEWAL.md#review-results)**　42 人中，付費複核 117 次，只改變了 4 個決定。兩次有益，兩次有害。計費後比只問第一票多損失 7.06。
+
+**[獨立研究樣本 · 183 人](RENEWAL.md#nspn-results)**　在連續記錄完整的 183 人中，付費複核只讓 4 人比單用首票好。與情境滑窗的差距主要在複核前就已存在。
 
 **[記憶權重該跟著情境變嗎？](GATING.md#stress-results)**　在重用的 42 人樣本中，逐步調權並保護強固定方案，讓 29 人改善。受損最重的 11 人平均仍有損失。兩種方法都持續讀取，慢節奏任務沒有重現明確優勢。 [20 人限幅驗證](ACCESS.md#bounded-external)
 
@@ -498,6 +504,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 **[追加の審査に費用を払う価値はあるか](RENEWAL.md#review-results)**　42人で117回の有料再審査を行い、判断が変わったのは4回だった。改善と悪化が各2回で、費用込みの損失は一次判定だけの場合より7.06増えた。
 
+**[別の研究での検証 · 183人](RENEWAL.md#nspn-results)**　連続記録がそろった183人のうち、一次判定だけの場合より有料再審査で改善したのは4人だった。状態別の移動窓との差の大半は再審査の前からあった。
+
 **[記憶の重みはいつ変えるべきか](GATING.md#stress-results)**　既存の42人のうち、強い固定方式と逐次的に混合すると29人が改善しました。下位11人は平均で損失が残りました。どちらも毎回読み出し、低速課題では優位性が明確ではありませんでした。 [20人の配分上限の検証](ACCESS.md#bounded-external)
 
 **[限られた記憶の読み出しをどう配分するか](ACCESS.md#external-results)**　別の研究で20人が5回ずつ参加しました。直近25回の予測では、読み出しを停止したままにするより再開した方が20人中18人で改善しました。ただし80回中79回で古い情報を保持し、一律に保持する方法を上回りませんでした。
@@ -575,6 +583,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 **[¿Basta con evitar las pausas perjudiciales?](RENEWAL.md#pause-results)**　En 42 personas, el valor perdido bajó un 25,1 % y el daño evitado un 20,2 %. La pérdida media bajó 23,61 frente a la recuperación inmediata. Solo 8 personas mejoraron.
 
 **[¿Compensa pedir una segunda opinión?](RENEWAL.md#review-results)**　Entre 42 personas, 117 revisiones pagadas cambiaron cuatro decisiones. Dos ayudaron y dos perjudicaron. Con los costes, la pérdida superó en 7,06 la de la primera opinión sola.
+
+**[Estudio independiente · 183 participantes](RENEWAL.md#nspn-results)**　De las 183 personas con secuencias completas, solo 4 mejoraron con la revisión de pago frente a la primera opinión sola. Casi toda la diferencia con la ventana por estado ya existía antes de la revisión.
 
 **[¿Cuándo conviene ajustar el peso de la memoria?](GATING.md#stress-results)**　Al combinar la red con un predictor fijo sólido, mejoraron 29 de 42 participantes ya estudiados. Los 11 con peor resultado aún perdieron en promedio. Ambos métodos siguieron leyendo. La ventaja fue incierta en la tarea lenta. [Límites de asignación en 20 personas](ACCESS.md#bounded-external)
 
