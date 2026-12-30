@@ -10,6 +10,8 @@
 
 **[暂停之后，何时值得恢复？](RENEWAL.md#results)**　固定读取次数后，三个样本中学到的暂停时机都没有胜过均匀随机选择。比较同一批机会，才能看出少出错是否只是少尝试。
 
+**[旧记忆还能帮忙识别复述吗？](RENEWAL.md#copy-value)**　合成实验中，旧答案已经没有预测力，仍可用来判断新消息是否独立。估值网络在来源稳定时超过全读，未胜过十二条滑窗。来源突然变化时，收益转负。
+
 **[按时点对齐恢复名额](RENEWAL.md#matched)**　在转移变化组，收缩模型增加了 108 次恢复。保留原来的选择，再按相同时点随机补足，平均损失更低。慢节奏组只要去掉特定一人，结论就可能翻转。
 
 **[每人只能恢复一次，谁该先读？](RENEWAL.md#paired-time)**　42 人中，两人各有一次机会。学习等待代价后，23 人比按当次收益排序有所改善，平均损失却更高，两种策略都落后于同额抽签。
@@ -341,6 +343,8 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **[When should reading resume?](RENEWAL.md#results)**　With the same read budget, learned pause timing failed to beat uniform random timing in all three samples. Matched opportunities help distinguish better decisions from fewer attempts.
 
+**[Can an obsolete memory help detect a repeated report?](RENEWAL.md#copy-value)** In a synthetic task, an old answer with no predictive power still helped assess a new report. With stable sources the value network beat reading everything but trailed a 12-observation window. An unannounced shift made its net gain negative.
+
 **[Matching the number of restarts at each decision](RENEWAL.md#matched)**　In the changing group, shrinkage added 108 restarts. Keeping the original choices and filling those slots at random at the same times reduced loss further. In the slower group, omitting one person could reverse the result.
 
 **[One restart per person. Who goes first?](RENEWAL.md#paired-time)**　With one restart each, learning the cost of waiting helped 23 of 42 people compared with ranking immediate gains. Mean loss rose. Both rules lost to an equal-budget lottery.
@@ -422,6 +426,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 ## 繁體中文
 
 **[暫停之後，何時值得恢復？](RENEWAL.md#results)**　固定讀取次數後，三個樣本中學到的暫停時機都沒有勝過均勻隨機選擇。比較同一批機會，才能看出少出錯是否只是少嘗試。
+
+**[舊記憶還能幫忙辨認轉述嗎？](RENEWAL.md#copy-value)**　合成實驗中，舊答案已沒有預測力，仍可用來判斷新訊息是否獨立。估值網路在來源穩定時優於全讀，未勝過十二筆滑動視窗。來源突然變化時，收益轉負。
 
 **[按時點對齊恢復名額](RENEWAL.md#matched)**　在轉移變化組，收縮模型增加了 108 次恢復。保留原來的選擇，再按相同時點隨機補足，平均損失更低。慢節奏組只要去掉特定一人，結論就可能翻轉。
 
@@ -505,6 +511,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 **[いつ記憶の読み出しを再開するか](RENEWAL.md#results)**　読み出し回数を揃えると、どの標本でも学習した休止の時期は一様ランダムな時期を上回りませんでした。機会を揃えて判断の改善と試行の減少を区別します。
 
+**[古い記憶は同じ情報の繰り返しを見抜くのに役立つか](RENEWAL.md#copy-value)**　合成実験では、予測力を失った答えも新しい報告の独立性を判断する手掛かりになりました。情報源が安定しているとき、価値ネットワークは全件読み出しを上回り、直近12件を使う方法を下回りました。予告のない変化で純利益は負になりました。
+
 **[各時点の再開数を揃える](RENEWAL.md#matched)**　遷移変化群で縮小推定により再開が108回増えました。元の選択を保ち、同じ時点で残りの枠を無作為に埋めた方が平均損失は小さくなりました。低速群では、特定の1人を除くと結果が逆転しました。
 
 **[一人一回なら、誰が先に再開すべきか](RENEWAL.md#paired-time)**　待つことで失う利益を学習すると、当日の利益で順位を決める場合に比べ、42人中23人で改善しました。平均損失は増え、どちらも同じ回数の抽選に及びませんでした。
@@ -586,6 +594,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 ## Español
 
 **[¿Cuándo conviene volver a leer?](RENEWAL.md#results)**　Con igual número de lecturas, el momento aprendido para pausar no superó al azar uniforme en ninguna muestra. Igualar oportunidades ayuda a distinguir mejores decisiones de menos intentos.
+
+**[¿Ayuda un recuerdo obsoleto a detectar una repetición?](RENEWAL.md#copy-value)** En una simulación, una respuesta antigua sin valor predictivo ayudó a evaluar la independencia de un informe nuevo. Con fuentes estables, la red de valor superó a la lectura completa, pero quedó por debajo de la ventana de 12 observaciones. Un cambio imprevisto produjo una pérdida neta.
 
 **[Igualar las reanudaciones en cada momento](RENEWAL.md#matched)**　En el grupo con transiciones cambiantes, la contracción añadió 108 reanudaciones. Conservar la selección inicial y cubrir esas plazas al azar en los mismos momentos redujo aún más la pérdida. En el grupo lento, excluir a una sola persona podía invertir el resultado.
 
