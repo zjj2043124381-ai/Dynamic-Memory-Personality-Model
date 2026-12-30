@@ -24,7 +24,7 @@
 
 **[独立研究样本 · 183 人](RENEWAL.md#nspn-results)**　在连续记录完整的 183 人中，付费复核只让 4 人比单用首票好。与情境滑窗的差距主要在复核前就已存在。
 
-**[停读以后，记忆还能回来吗？](RENEWAL.md#timing-results)**　另外 115 人中，估值网络让 64 人暂停读取个人档案，只有 7 人后来恢复。它改善了受损最重一组的平均表现，整体却比动态全读损失更高。
+**[个人档案有用，为什么还会停读太久？](RENEWAL.md#synthesis)**　183 人中，123 人用本人历史比随机换用他人历史好。另 115 人中，59 人暂停后还有再读机会，只有 7 人恢复。平均损失仍高于动态全读。 [查看每次暂停的得失](RENEWAL.md#timing-results)
 
 **[记忆权重该跟着情境变吗？](GATING.md#stress-results)**　在复用的 42 人样本中，边预测边调整权重并保护强固定方案，让 29 人改善。受损最重的 11 人平均仍有损失。两种方法都持续读取，慢节奏任务没有复现明确优势。 [20 人限幅验证](ACCESS.md#bounded-external)
 
@@ -248,12 +248,15 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 ## 研究进度与接续
 
-**目前先验证两件事。** 第一，严格隔离开发集参与者后，价值网络是否还会在自己选中的调用上高估收益。标签拟合、阈值选择、最终评分须使用对应的数据分层。本轮合成写回网络已用逐单元算法复核前向输出。真人读取估值器的独立复算仍缺，旧结论暂不更新。第二，相同的单人成绩和接收率能否预测团队纠错。先用[六人同步反例](PROTOCOL.md#arrival)检查消息到达的相关性，再做带成本的独立核查。没有足够的未入选样本时只报告界。
+**[阶段汇总与证据核查](RENEWAL.md#synthesis)**　给同一人换入不同档案后，个人历史的匹配优势仍在。当前估值网络减少读取后，节省的费用不足以补偿漏读损失。下一项预先写明的比较是[有缺行的 256 人](RENEWAL.md#missed-visits)，尚未计分。此前的 183 人和 115 人只作设计线索，不能重新当作未使用的验证样本。
+
+还要分别核验估值器在选中样本上的偏差和团队判断的共同来源。合成写回网络已有逐单元前向核对，真人轨迹的复核购买与停读路径也做了数值复算。共享一部分基础预测代码，仍缺完全独立实现。多智能体部分先检查[六人同步反例](PROTOCOL.md#arrival)，把平票和严格多数分开计数。
 
 下表区分真人观察与合成反例。预测增益按对照损失减去候选损失计算，正值表示预测改善。每项比较使用该行链接中注明的对照与分母。
 
 | 检验 | 已复现的结果 | 下一步怎样推翻当前解释 |
 | --- | --- | --- |
+| [档案匹配与再读时机](RENEWAL.md#synthesis) | 183 人中 123 人用本人档案优于平均错配。另 115 人中，三机制估值策略比动态全读平均多损失 231.19 微纳特 | 同日历配额交换与动态全读分别计分，分开检验选时与回本 |
 | [误停、漏读与误恢复](INCREMENTAL.md) | 在第 3 次任务的里斯本 40 人中，动态读法优于同起始强度的前 50 次停读。时刻表与本人匹配的增量未通过等费用检验 | 优先检验个人时机的净增量、持续漏读和新样本中的最差群体损害 |
 | [三层记忆和错配对照](LAYERS.md) | 87 人的早期任务显示本人档案包含可迁移信号。调整读法后，在三个组里都未证明动态策略优于固定调用。两段确认能在模拟反转中暂停旧习惯 | 在全新样本预先固定截止点和恢复标准，对比强基线、误触发与真实读取成本 |
 | [调用前估值](REVERSAL.md#block-valuation) | 在留出的慢速组，完整三机制对 Q 学习的预测优势在估值前已存在。网络始终调用至少一部分参数。个人习惯反转时，合成检验发现估值器给错了降权对象 | 用新样本检验多次确认后分项暂停和恢复，加入模型化强化学习，测量分开读取的真实成本 |
@@ -348,7 +351,7 @@ print(f"{before.probability:.2%} -> {after.probability:.2%}")  # 24.74% -> 44.60
 
 **[Separate study · 183 participants](RENEWAL.md#nspn-results)**　Only 4 of 183 participants with complete trial sequences benefited from paid review over the first opinion alone. Most of the gap to the state window was already present before review.
 
-**[When does a pause become permanent?](RENEWAL.md#timing-results)**　Among 115 other participants, the network paused personal history for 64 and resumed it for only 7. Average loss in the worst quarter fell, but overall loss rose compared with continuous access and adaptive weights.
+**[When does a useful memory stay offline too long?](RENEWAL.md#synthesis)**　For 123 of 183 participants, their own history beat the average mismatched history. In another 115, only 7 of 59 with a chance to resume did so. Average loss exceeded that of continuous access with adaptive weights. [Inspect the costs of pausing](RENEWAL.md#timing-results)
 
 **[When should memory weights change?](GATING.md#stress-results)**　On 42 previously studied participants, sequential mixing with a strong fixed predictor helped 29. The bottom 11 still lost on average. Both policies kept reading. The advantage was inconclusive in the paced task. [Allocation caps in 20 people](ACCESS.md#bounded-external)
 
@@ -430,7 +433,7 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 **[獨立研究樣本 · 183 人](RENEWAL.md#nspn-results)**　在連續記錄完整的 183 人中，付費複核只讓 4 人比單用首票好。與情境滑窗的差距主要在複核前就已存在。
 
-**[停讀之後，記憶還能回來嗎？](RENEWAL.md#timing-results)**　另外 115 人中，估值網路讓 64 人暫停讀取個人檔案，只有 7 人後來恢復。它改善了受損最重一組的平均表現，整體卻比動態全讀損失更高。
+**[個人檔案有用，為什麼還會停讀太久？](RENEWAL.md#synthesis)**　183 人中，123 人用本人歷史比隨機換用他人歷史好。另 115 人中，59 人暫停後還有再讀機會，只有 7 人恢復。平均損失仍高於動態全讀。 [查看每次暫停的得失](RENEWAL.md#timing-results)
 
 **[記憶權重該跟著情境變嗎？](GATING.md#stress-results)**　在重用的 42 人樣本中，逐步調權並保護強固定方案，讓 29 人改善。受損最重的 11 人平均仍有損失。兩種方法都持續讀取，慢節奏任務沒有重現明確優勢。 [20 人限幅驗證](ACCESS.md#bounded-external)
 
@@ -512,7 +515,7 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 **[別の研究での検証 · 183人](RENEWAL.md#nspn-results)**　連続記録がそろった183人のうち、一次判定だけの場合より有料再審査で改善したのは4人だった。状態別の移動窓との差の大半は再審査の前からあった。
 
-**[記憶の読み出しは再開できたか](RENEWAL.md#timing-results)**　別の115人のうち、評価ネットワークは64人で履歴の読み出しを停止し、再開したのは7人だけだった。損失の大きい下位4分の1の平均は改善したが、重みを調整しながら毎回読む方法より全体の損失は増えた。
+**[役立つ記憶の読み出しをいつ再開するか](RENEWAL.md#synthesis)**　183人中123人で、本人の履歴を使うと他人の履歴を使った場合の平均より予測が改善した。別の115人では、停止後に再開の機会があった59人のうち再開は7人だけだった。重みを調整しながら常に読む方式より平均損失は大きかった。 [停止と再開の内訳を見る](RENEWAL.md#timing-results)
 
 **[記憶の重みはいつ変えるべきか](GATING.md#stress-results)**　既存の42人のうち、強い固定方式と逐次的に混合すると29人が改善しました。下位11人は平均で損失が残りました。どちらも毎回読み出し、低速課題では優位性が明確ではありませんでした。 [20人の配分上限の検証](ACCESS.md#bounded-external)
 
@@ -594,7 +597,7 @@ python -B -m unittest tests.test_routing tests.test_coordination
 
 **[Estudio independiente · 183 participantes](RENEWAL.md#nspn-results)**　De las 183 personas con secuencias completas, solo 4 mejoraron con la revisión de pago frente a la primera opinión sola. Casi toda la diferencia con la ventana por estado ya existía antes de la revisión.
 
-**[¿Cuándo se vuelve permanente una pausa?](RENEWAL.md#timing-results)**　En otras 115 personas, la red suspendió la lectura del historial en 64 casos y solo la reanudó en 7. La pérdida media del cuartil más perjudicado bajó, pero la pérdida global subió frente a la lectura continua con pesos adaptativos.
+**[¿Cuándo conviene volver a consultar el historial?](RENEWAL.md#synthesis)**　En 123 de 183 participantes, el historial propio superó la media de los historiales ajenos. En otro grupo de 115, se reanudó la lectura en solo 7 de los 59 casos en que aún era posible. La pérdida media superó la de la lectura continua con pesos adaptativos. [Ver los costes de las pausas](RENEWAL.md#timing-results)
 
 **[¿Cuándo conviene ajustar el peso de la memoria?](GATING.md#stress-results)**　Al combinar la red con un predictor fijo sólido, mejoraron 29 de 42 participantes ya estudiados. Los 11 con peor resultado aún perdieron en promedio. Ambos métodos siguieron leyendo. La ventaja fue incierta en la tarea lenta. [Límites de asignación en 20 personas](ACCESS.md#bounded-external)
 
