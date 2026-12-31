@@ -1,0 +1,47 @@
+{
+  "schema": "dmpm.compat.v1",
+  "python": "3.14.9",
+  "fixture": {
+    "log_hash": "143efa5962e76517e893514c8c453c6ca9c1ef6d4477394c30ff6a4e5b344def",
+    "state_hash_pure": "7eac10b121b3bb33f17854b59ca0772ab078b2ecd92c65d901601ef0b4069453",
+    "state_hash_mutable": "7eac10b121b3bb33f17854b59ca0772ab078b2ecd92c65d901601ef0b4069453",
+    "state_hash_json": "7eac10b121b3bb33f17854b59ca0772ab078b2ecd92c65d901601ef0b4069453",
+    "max_json_strength_error": 4.820033261410117e-13
+  },
+  "rust_like": {
+    "snapshot_bytes": 730,
+    "byte_exact_match": true,
+    "sha256": "7eac10b121b3bb33f17854b59ca0772ab078b2ecd92c65d901601ef0b4069453",
+    "rustc_available": false
+  },
+  "quantization": {
+    "scale": 1000000000000,
+    "rounding": "ROUND_HALF_EVEN",
+    "0.3": 300000000000,
+    "0.30000000000000004": 300000000000,
+    "plus_half": 0,
+    "plus_one_and_half": 2,
+    "minus_half": 0,
+    "minus_one_and_half": -2
+  },
+  "collision": {
+    "available_a": 0.0,
+    "available_b_raw": 4e-13,
+    "available_b_q": 0,
+    "log_hash_equal": true,
+    "canonical_log_equal": true,
+    "raw_state_hash_simultaneous": "43a44871fd8250335f64ad7e75c5f62ee246dea409fdb7817e7bb6222368a34f",
+    "raw_state_hash_sequential": "4c3f28e472f267b1a966e1d1ada7f04d70387465d38fbedf45636a8c413c5de3",
+    "raw_state_hash_equal": false,
+    "anchor_strength_simultaneous": 0.9,
+    "anchor_strength_sequential": 0.94675,
+    "wire_policy": "reject_near_collision",
+    "wire_rejection": true,
+    "canonical_replay": "quantize_before_replay"
+  },
+  "float_json_examples": {
+    "1e-6": "{\"x\":1e-06}",
+    "1e20": "{\"x\":1e+20}",
+    "negative_zero": "{\"x\":-0.0}"
+  }
+}
