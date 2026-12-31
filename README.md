@@ -698,3 +698,10 @@ python -B -m unittest tests.test_routing tests.test_coordination
 ## 下一轮实验合同
 
 - [严格消融、估值网络、强基线和多智能体验收合同](EXPERIMENT_CONTRACT.md)
+
+
+协议回归测试可运行：
+
+```sh
+python -B -m unittest tests.test_lineage_contract tests.test_experiment_contract
+```
