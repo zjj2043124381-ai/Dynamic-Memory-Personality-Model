@@ -24,4 +24,8 @@ class FactorialProtocolTests(unittest.TestCase):
         rows=self.rows(); rows[0]=dict(rows[0], state_after_hash="changed")
         with self.assertRaises(ValueError): validate_trials(rows)
 
+    def test_query_identity_mismatch(self):
+        rows=self.rows(); rows[0]=dict(rows[0], person_id="other")
+        with self.assertRaises(ValueError): validate_trials(rows)
+
 if __name__=="__main__": unittest.main()
