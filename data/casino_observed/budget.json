@@ -1,0 +1,19 @@
+{
+  "actual": {
+    "parse_bytes": 4300019,
+    "rows": 14297,
+    "wall_ms": 507.158
+  },
+  "allocation": {
+    "parse_bytes": 4300019,
+    "rows": 14297
+  },
+  "input_bytes": 4300019,
+  "person_dialogue_rows": 2060,
+  "reason": "parse accounting exists, but no locked token/memory/monetary price table",
+  "status": "PARTIAL",
+  "unit_price_hash": null,
+  "utterance_rows": 14297,
+  "wall_ms": 507.158
+}
+
