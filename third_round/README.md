@@ -35,3 +35,17 @@ Run from a checkout of the main project with Python 3.11+ and the standard libra
 ## Review note
 
 This branch is intentionally separate from `main`. The source files are copied into `third_round/` so prior modules remain untouched and the review can compare the new protocol fixtures before merging.
+
+## Self-contained test commands
+
+From the repository root:
+
+```text
+cd third_round
+PYTHONPATH=. python -B -m unittest discover -s exp06 -p "test_*.py" -q
+PYTHONPATH=exp07 python -B -m unittest discover -s exp07 -p "test_*.py" -q
+python -B -m unittest test_exp08_titans_ablation.py -q
+PYTHONPATH=.. python -B -m unittest discover -s tests -p "test_*.py" -q
+```
+
+The first three commands use the package-layout mirrors in this directory. The final command runs the DMPM protocol tests with the parent project on `PYTHONPATH`.
