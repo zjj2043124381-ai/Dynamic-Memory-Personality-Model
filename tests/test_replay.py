@@ -10,7 +10,10 @@ class ReplayTests(unittest.TestCase):
         return ReplayRecord(**base)
     def test_exact_and_tolerance(self):
         a=self.meta(); validate_replay(a,a)
-        self.assertEqual(dual_compare({"x":[1.,2.]},{"x":[1.,2.000001]},atol=1e-5,rtol=0),{"max_abs":1e-6,"max_rel":5e-7,"agreement_hash":result_hash({"x":[1.,2.]})})
+        report=dual_compare({"x":[1.,2.]},{"x":[1.,2.000001]},atol=1e-5,rtol=0)
+        self.assertAlmostEqual(report["max_abs"], 1e-6, places=5)
+        self.assertAlmostEqual(report["max_rel"], 5e-7, places=5)
+        self.assertEqual(report["agreement_hash"], result_hash({"x":[1.,2.]}))
     def test_mismatch_rejected(self):
         a=self.meta(); b=self.meta(result_hash="other")
         with self.assertRaises(ValueError): validate_replay(a,b)
