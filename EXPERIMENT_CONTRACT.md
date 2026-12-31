@@ -45,3 +45,10 @@
 - [Cavagnaro, Pitt and Myung](https://papers.neurips.cc/paper_files/paper/2009/file/6cd67d9b6f0150c77bda2eda01ae484c-Paper.pdf) 支持用候选模型集驱动的自适应设计选择辨识力更强的时间间隔。
 
 当前仓库尚未实现统一七模块状态机、2^7组合矩阵或三头估值接口。本合同先冻结字段、预算、标签和验收门，避免把文献动机误写成已有实现。
+
+
+## 8. 统一事件记录字段
+
+每条事件记录至少包含 `person_id`、`event_id`、`event_root`、`source_id`、`version`、`parent_id`、`derivation_hash`、`valid_from`、`valid_to`、`feedback_delay`、`contacted`、`read`、`trust_weight`、`write_action`、`forget_action`、`restore_action`、`read_cost`、`verification_cost` 和 `withdrawn`。接触、读取、信任和写回必须能分别关闭，遗忘必须区分停读、降权、冻结和删除。
+
+同一事件的改写、摘要、派生项和缓存引用必须共享 `event_root` 或显式父链。缺来源、版本、时间或父链的记录进入 hold 区，不得作为模型特征或测试集样本。
