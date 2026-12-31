@@ -1,0 +1,34 @@
+{
+  "budget": [
+    4,
+    8,
+    12
+  ],
+  "command": "python run_exp01.py && python -m unittest -v test_exp01.py",
+  "files": {
+    "README.md": "8eb72ebf0025866ca0b252b6991061fd17dec0ca4012c297e2e67359b5b96b6b",
+    "results.json": "645d3eaa12395b3b1a0266969850163516a690dbd22e94ab352f76a9f17095ff",
+    "run_exp01.py": "26b11a8ba7b4a0234fcc87fefc0004f8672dcaefb694737d0c0282e88d9a3d2e",
+    "sha256.txt": "50a71afafba57ff6e5b94dcbc1e33cfb3891a6d079c6426be989ff86659796bc",
+    "test_exp01.py": "c4059a8236474e623c06bc640fe6d652765120031ef65de9193d51a21add849c"
+  },
+  "limitations": [
+    "no_real_person_holdout",
+    "no_longitudinal_consent",
+    "no_external_generator",
+    "no_causal_intervention"
+  ],
+  "replay": "python run_exp01.py",
+  "run_id": "r6-exp01-final",
+  "runtime": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.9"
+  },
+  "seed": [
+    20270107,
+    20270108,
+    20270109
+  ],
+  "status": "PARTIAL",
+  "synthetic_only": true
+}
