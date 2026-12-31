@@ -1,0 +1,259 @@
+{
+  "status": "PARTIAL",
+  "release_gate": "BLOCKED",
+  "rounds": 14,
+  "files": [
+    {
+      "round": 16,
+      "file": "r16/experiments/exp05/exp05_value_calibration_r16.py",
+      "sha256": "e3f0a9bab80d09c1ddd0ee08899ef2c053fa6e2140427733f9c62ccc3e6c443d",
+      "bytes": 6967
+    },
+    {
+      "round": 16,
+      "file": "r16/experiments/exp05/exp05_value_calibration_r16_results.json",
+      "sha256": "20402a35baa3f8f76969bb52ef156cc10de9a9acc17d814c7a62d31995593987",
+      "bytes": 2087
+    },
+    {
+      "round": 16,
+      "file": "r16/experiments/exp05/test_exp05_value_calibration_r16.py",
+      "sha256": "1cae921f19be05dfe18b906e8ce9be3a2ada3749eec613ac18be9188bc4c2a8b",
+      "bytes": 1262
+    },
+    {
+      "round": 17,
+      "file": "r17/experiments/exp05/exp05_value_calibration_r17.py",
+      "sha256": "6ec4e3a20dc5e7f8b9c584f74d8d0023e3692c8402e1487e4a05efc59cb8b22e",
+      "bytes": 7873
+    },
+    {
+      "round": 17,
+      "file": "r17/experiments/exp05/exp05_value_calibration_r17_results.json",
+      "sha256": "d3270050ae0bae4e70700d508b139bd864d2ac65005830e2c9b78a6884e6ad53",
+      "bytes": 2328
+    },
+    {
+      "round": 17,
+      "file": "r17/experiments/exp05/test_exp05_value_calibration_r17.py",
+      "sha256": "c23fbd951f35c0f7b5be3b4984c135f2ba3c229a2eda5b3e88062fb958d395cb",
+      "bytes": 1553
+    },
+    {
+      "round": 18,
+      "file": "r18/experiments/exp05/exp05_value_calibration_r18.py",
+      "sha256": "785377f14ca346e393d2166ff7e82a803c313f9566d3843c64c0aee2444ec00c",
+      "bytes": 7872
+    },
+    {
+      "round": 18,
+      "file": "r18/experiments/exp05/exp05_value_calibration_r18_results.json",
+      "sha256": "f8ecdc6b1008a577baa149795dac8b7f6a2112e0751a61147c31a2f57954ac06",
+      "bytes": 2325
+    },
+    {
+      "round": 18,
+      "file": "r18/experiments/exp05/test_exp05_value_calibration_r18.py",
+      "sha256": "8e346e394994863162938df05efc3e59ed6d2569847c751f2c634d8e02cddaa2",
+      "bytes": 1553
+    },
+    {
+      "round": 19,
+      "file": "r19/experiments/exp05/exp05_value_calibration_r19.py",
+      "sha256": "4350a15af5c545948589eed38343bf357b40773b4257cd7c876d3ce45f6a79a6",
+      "bytes": 7872
+    },
+    {
+      "round": 19,
+      "file": "r19/experiments/exp05/exp05_value_calibration_r19_results.json",
+      "sha256": "edbf77228ffae20d7d6ab4711eb38980bf12474dacf9f09fee5d9b101f78a00f",
+      "bytes": 2323
+    },
+    {
+      "round": 19,
+      "file": "r19/experiments/exp05/test_exp05_value_calibration_r19.py",
+      "sha256": "993e5538b921fd863a86cc3b2e8662ef0522ac615468e0cc47efb46709317bd4",
+      "bytes": 1553
+    },
+    {
+      "round": 20,
+      "file": "r20/experiments/exp05/exp05_value_calibration_r20.py",
+      "sha256": "dcfeb179d7c0b55ef33f3654094acb4fdd53ce43dcf52e8db51ddf9017c257f4",
+      "bytes": 7872
+    },
+    {
+      "round": 20,
+      "file": "r20/experiments/exp05/exp05_value_calibration_r20_results.json",
+      "sha256": "598d06e3cf9521d04885090ce4da755afc7997a4e776fbc8923932bdab2805a7",
+      "bytes": 2328
+    },
+    {
+      "round": 20,
+      "file": "r20/experiments/exp05/test_exp05_value_calibration_r20.py",
+      "sha256": "bd60ee123e0e1c911cb6958a291628c25777d83b916f001e7d7bf245869a2ef1",
+      "bytes": 1553
+    },
+    {
+      "round": 21,
+      "file": "r21/experiments/exp05/exp05_value_calibration_r21.py",
+      "sha256": "e56259c759ebcefd001b7e33f425ac5422cd995b3da9c9c2b10a9708596c1646",
+      "bytes": 7873
+    },
+    {
+      "round": 21,
+      "file": "r21/experiments/exp05/exp05_value_calibration_r21_results.json",
+      "sha256": "8d1cf59e178927f7458ecee93a76474fdd3255c3fc04a999b3206fe5a9d89bcd",
+      "bytes": 2328
+    },
+    {
+      "round": 21,
+      "file": "r21/experiments/exp05/test_exp05_value_calibration_r21.py",
+      "sha256": "1c77f0c7da2287d413b7c6c1d1c3aefa18d24c3aaf2598bd9a084aee06d558e9",
+      "bytes": 1553
+    },
+    {
+      "round": 22,
+      "file": "r22/experiments/exp05/exp05_value_calibration_r22.py",
+      "sha256": "7a636ae0827b6ba8edda7f00292e8f246c17819fe7ad26f3f871bbdc0f0d2de9",
+      "bytes": 7873
+    },
+    {
+      "round": 22,
+      "file": "r22/experiments/exp05/exp05_value_calibration_r22_results.json",
+      "sha256": "41baa262cf31bec72dc8faf7b141e89c101f803979b579c532e76a7e55b9f055",
+      "bytes": 2324
+    },
+    {
+      "round": 22,
+      "file": "r22/experiments/exp05/test_exp05_value_calibration_r22.py",
+      "sha256": "62eb674b491ffd21c8a6350c6e451d856e51e0cbd8c97986761cc0f2a713a47f",
+      "bytes": 1553
+    },
+    {
+      "round": 23,
+      "file": "r23/experiments/exp05/exp05_value_calibration_r23.py",
+      "sha256": "de6014be2eba566c6171aa7c34b65e015563f691332914f9a7cd1acea3b86339",
+      "bytes": 7872
+    },
+    {
+      "round": 23,
+      "file": "r23/experiments/exp05/exp05_value_calibration_r23_results.json",
+      "sha256": "478696edcaa9cdc42c90502e34c320fb51f20684291d95cda00d36ffe494b3fd",
+      "bytes": 2323
+    },
+    {
+      "round": 23,
+      "file": "r23/experiments/exp05/test_exp05_value_calibration_r23.py",
+      "sha256": "02ce308cdd10e6a583de192cf22f7d3ad95aac934c30d86b3133ff407c7da03c",
+      "bytes": 1553
+    },
+    {
+      "round": 24,
+      "file": "r24/experiments/exp05/exp05_value_calibration_r24.py",
+      "sha256": "0bce4de4fd524d07488d4c6521da8071458c41437922f4b35e009c231a212739",
+      "bytes": 7872
+    },
+    {
+      "round": 24,
+      "file": "r24/experiments/exp05/exp05_value_calibration_r24_results.json",
+      "sha256": "c8e3ac7b02bebfbed3d47791ce478e80e78c32a25adf538742f600927f50eb15",
+      "bytes": 2329
+    },
+    {
+      "round": 24,
+      "file": "r24/experiments/exp05/test_exp05_value_calibration_r24.py",
+      "sha256": "6601763ab048625a57ea723a46518023c7a35fefa9c832a6b1d5d880e6adf292",
+      "bytes": 1553
+    },
+    {
+      "round": 25,
+      "file": "r25/experiments/exp05/exp05_value_calibration_r25.py",
+      "sha256": "64a3c0db472e6184123433e7fcc84689921868343cd4db87e3d237f6f702916f",
+      "bytes": 7872
+    },
+    {
+      "round": 25,
+      "file": "r25/experiments/exp05/exp05_value_calibration_r25_results.json",
+      "sha256": "cfcd760bb1925266c9dc5abdd5eea03b32910e0729e579d909f2f3f8957b3a45",
+      "bytes": 2325
+    },
+    {
+      "round": 25,
+      "file": "r25/experiments/exp05/test_exp05_value_calibration_r25.py",
+      "sha256": "99be18435e16060634add300ea0e8786368b87837414a9ad700f9aed96ca1f71",
+      "bytes": 1553
+    },
+    {
+      "round": 26,
+      "file": "r26/experiments/exp05/exp05_value_calibration_r26.py",
+      "sha256": "b67d44fc16864855370343974c475077a519b35d891a9949f7c3ac1241614121",
+      "bytes": 7873
+    },
+    {
+      "round": 26,
+      "file": "r26/experiments/exp05/exp05_value_calibration_r26_results.json",
+      "sha256": "3f49515b44d277f572339726d927ef22f9abcdf1cdea2151abe00f58cb58eeb1",
+      "bytes": 2328
+    },
+    {
+      "round": 26,
+      "file": "r26/experiments/exp05/test_exp05_value_calibration_r26.py",
+      "sha256": "46b4179489ee6d2472fc84cb485edf84f697648267dd3b743d5dcd67bdfe9555",
+      "bytes": 1553
+    },
+    {
+      "round": 27,
+      "file": "r27/experiments/exp05/exp05_value_calibration_r27.py",
+      "sha256": "53b3182b7eb7d632d2f12edc3cafdce4a7396820d5d9d117360e7db773c2f66a",
+      "bytes": 7873
+    },
+    {
+      "round": 27,
+      "file": "r27/experiments/exp05/exp05_value_calibration_r27_results.json",
+      "sha256": "b79fd50b52506427cd1af80417826da97fb908aeb7e4d4e875314b4e3dbe278a",
+      "bytes": 2325
+    },
+    {
+      "round": 27,
+      "file": "r27/experiments/exp05/test_exp05_value_calibration_r27.py",
+      "sha256": "9caf5473a8973f91d99ca26195065bdda235e860ceeee066afe12fa7c5eb9634",
+      "bytes": 1553
+    },
+    {
+      "round": 28,
+      "file": "r28/experiments/exp05/exp05_value_calibration_r28.py",
+      "sha256": "16a2262d483787643cc14fb47847660c96b041da8ddf4d39be64f81200c63bd0",
+      "bytes": 7872
+    },
+    {
+      "round": 28,
+      "file": "r28/experiments/exp05/exp05_value_calibration_r28_results.json",
+      "sha256": "947b3ef47f33119f80b3e0d63eba90f840c69a3165f1378dd7fe4b9038732b9c",
+      "bytes": 2323
+    },
+    {
+      "round": 28,
+      "file": "r28/experiments/exp05/test_exp05_value_calibration_r28.py",
+      "sha256": "9d3fbea71be7cb32f6f462168774b55edb4566e5fc25f4570b9bf877483652e8",
+      "bytes": 1553
+    },
+    {
+      "round": 29,
+      "file": "r29/experiments/exp05/exp05_value_calibration_r29.py",
+      "sha256": "ede77161ddd493ddf19d4bec190367b8ee0ab570e4771a6fad3c628d13904e76",
+      "bytes": 7872
+    },
+    {
+      "round": 29,
+      "file": "r29/experiments/exp05/exp05_value_calibration_r29_results.json",
+      "sha256": "782aa49b8224f039f31900a08150af4d2f57c7edbc099f60bb45750dcb38f668",
+      "bytes": 2328
+    },
+    {
+      "round": 29,
+      "file": "r29/experiments/exp05/test_exp05_value_calibration_r29.py",
+      "sha256": "55ea89c336c23292b3690ad89e4ef871460e88896a62bb5d239ec7ee5795af7d",
+      "bytes": 1553
+    }
+  ]
+}

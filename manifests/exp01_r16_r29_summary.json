@@ -1,0 +1,367 @@
+{
+  "status": "PARTIAL",
+  "release_gate": "BLOCKED",
+  "rounds": [
+    {
+      "round": 16,
+      "protocol": {
+        "persons": 128,
+        "horizon": 96,
+        "reversal": 48,
+        "read_budget": 12,
+        "payload_cost_per_read": 1.0,
+        "future_features_used_by_policy": false,
+        "seed": 20271216
+      },
+      "paired_dynamic_minus": {
+        "no_read": -0.004875344,
+        "full_read": -0.0087203006,
+        "random_same_budget": -0.0109618786,
+        "reward_q": -0.004875344,
+        "change_point_q": -0.005994984
+      },
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "result_sha256": "76fc23cad1339dfd47e65866a751f6251b2e76e9c6ed75f6d082315a1e18d0f0"
+    },
+    {
+      "round": 17,
+      "protocol": {
+        "round": 17,
+        "persons_total": 128,
+        "test_persons": 102,
+        "holdout_fraction": 0.19999999999999998,
+        "horizon": 96,
+        "reversal": 55,
+        "noise": 0.09,
+        "feedback_delay": 3,
+        "read_budget": 12,
+        "future_features_used_by_policy": false,
+        "seed": 20272933
+      },
+      "paired_dynamic_minus": {
+        "no_read": -0.0064223536,
+        "full_read": -0.0119304312,
+        "random_same_budget": -0.0111885758,
+        "reward_q": -0.0064223536,
+        "change_point_q": -0.011324436
+      },
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "result_sha256": "96e01fc7c877802f2bef67f911cc04e280c8ca9bf7054aeb18b378a984412323"
+    },
+    {
+      "round": 18,
+      "protocol": {
+        "round": 18,
+        "persons_total": 128,
+        "test_persons": 100,
+        "holdout_fraction": 0.22,
+        "horizon": 96,
+        "reversal": 62,
+        "noise": 0.01,
+        "feedback_delay": 4,
+        "read_budget": 12,
+        "future_features_used_by_policy": false,
+        "seed": 20273034
+      },
+      "paired_dynamic_minus": {
+        "no_read": -0.0075333705,
+        "full_read": -0.0137456436,
+        "random_same_budget": -0.0100731241,
+        "reward_q": -0.0075333705,
+        "change_point_q": -0.0128692694
+      },
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "result_sha256": "74d73ac14bd61922b772ba39ad2f1bc0b4b8dde92d0768e2b03510cce44140de"
+    },
+    {
+      "round": 19,
+      "protocol": {
+        "round": 19,
+        "persons_total": 128,
+        "test_persons": 97,
+        "holdout_fraction": 0.24,
+        "horizon": 96,
+        "reversal": 69,
+        "noise": 0.02,
+        "feedback_delay": 5,
+        "read_budget": 12,
+        "future_features_used_by_policy": false,
+        "seed": 20273135
+      },
+      "paired_dynamic_minus": {
+        "no_read": -0.0119669771,
+        "full_read": -0.0136808384,
+        "random_same_budget": -0.0105937828,
+        "reward_q": -0.0119669771,
+        "change_point_q": -0.0159690331
+      },
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "result_sha256": "6ae6860d74754959f66e623ef587e40ed8267b6c22e078a1d7c4234b748617be"
+    },
+    {
+      "round": 20,
+      "protocol": {
+        "round": 20,
+        "persons_total": 128,
+        "test_persons": 95,
+        "holdout_fraction": 0.26,
+        "horizon": 96,
+        "reversal": 76,
+        "noise": 0.03,
+        "feedback_delay": 6,
+        "read_budget": 12,
+        "future_features_used_by_policy": false,
+        "seed": 20273236
+      },
+      "paired_dynamic_minus": {
+        "no_read": -0.0127647127,
+        "full_read": -0.0075492105,
+        "random_same_budget": -0.0097606775,
+        "reward_q": -0.0127647127,
+        "change_point_q": -0.015282791
+      },
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "result_sha256": "bf493c621206da0d55c4ab68128fb8c5aca8842f6a822b93943b8663236ad89a"
+    },
+    {
+      "round": 21,
+      "protocol": {
+        "round": 21,
+        "persons_total": 128,
+        "test_persons": 92,
+        "holdout_fraction": 0.28,
+        "horizon": 96,
+        "reversal": 35,
+        "noise": 0.04,
+        "feedback_delay": 0,
+        "read_budget": 12,
+        "future_features_used_by_policy": false,
+        "seed": 20273337
+      },
+      "paired_dynamic_minus": {
+        "no_read": -0.0050592472,
+        "full_read": -0.0145699692,
+        "random_same_budget": -0.0152147969,
+        "reward_q": -0.0050592472,
+        "change_point_q": -0.0053041849
+      },
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "result_sha256": "003eef873bf5a3c9b851c00c9ea6b82c93edb452607e51e7633852dfa9fcfae6"
+    },
+    {
+      "round": 22,
+      "protocol": {
+        "round": 22,
+        "persons_total": 128,
+        "test_persons": 90,
+        "holdout_fraction": 0.3,
+        "horizon": 96,
+        "reversal": 42,
+        "noise": 0.05,
+        "feedback_delay": 1,
+        "read_budget": 12,
+        "future_features_used_by_policy": false,
+        "seed": 20273438
+      },
+      "paired_dynamic_minus": {
+        "no_read": -0.0048337854,
+        "full_read": -0.01409894,
+        "random_same_budget": -0.0146434957,
+        "reward_q": -0.0048337854,
+        "change_point_q": -0.0070674788
+      },
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "result_sha256": "895440d859bebe65ad8f8017c30dbf2bd2e909e822996d335805d5f94816026d"
+    },
+    {
+      "round": 23,
+      "protocol": {
+        "round": 23,
+        "persons_total": 128,
+        "test_persons": 87,
+        "holdout_fraction": 0.32,
+        "horizon": 96,
+        "reversal": 49,
+        "noise": 0.060000000000000005,
+        "feedback_delay": 2,
+        "read_budget": 12,
+        "future_features_used_by_policy": false,
+        "seed": 20273539
+      },
+      "paired_dynamic_minus": {
+        "no_read": -0.0056627965,
+        "full_read": -0.0092938687,
+        "random_same_budget": -0.0108513523,
+        "reward_q": -0.0056627965,
+        "change_point_q": -0.0069771882
+      },
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "result_sha256": "88a48770fd46394f453c20cf73d7593b171df25e6e63fd12c06a9cf0eca0d1af"
+    },
+    {
+      "round": 24,
+      "protocol": {
+        "round": 24,
+        "persons_total": 128,
+        "test_persons": 105,
+        "holdout_fraction": 0.18,
+        "horizon": 96,
+        "reversal": 56,
+        "noise": 0.06999999999999999,
+        "feedback_delay": 3,
+        "read_budget": 12,
+        "future_features_used_by_policy": false,
+        "seed": 20273640
+      },
+      "paired_dynamic_minus": {
+        "no_read": -0.0080024682,
+        "full_read": -0.0098682544,
+        "random_same_budget": -0.0084366808,
+        "reward_q": -0.0080024682,
+        "change_point_q": -0.0104784423
+      },
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "result_sha256": "262ccacedee6adb48cfcbfeb4b2826a2391184104fd5fc66bec1c6bf45699d02"
+    },
+    {
+      "round": 25,
+      "protocol": {
+        "round": 25,
+        "persons_total": 128,
+        "test_persons": 102,
+        "holdout_fraction": 0.19999999999999998,
+        "horizon": 96,
+        "reversal": 63,
+        "noise": 0.08,
+        "feedback_delay": 4,
+        "read_budget": 12,
+        "future_features_used_by_policy": false,
+        "seed": 20273741
+      },
+      "paired_dynamic_minus": {
+        "no_read": -0.0085747059,
+        "full_read": -0.0060789438,
+        "random_same_budget": -0.0056582175,
+        "reward_q": -0.0085747059,
+        "change_point_q": -0.0101787449
+      },
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "result_sha256": "d3a8ba2a5656bf33299b1b0533749d78ac6eb935bc4a77657d1b2848abb51784"
+    },
+    {
+      "round": 26,
+      "protocol": {
+        "round": 26,
+        "persons_total": 128,
+        "test_persons": 100,
+        "holdout_fraction": 0.22,
+        "horizon": 96,
+        "reversal": 70,
+        "noise": 0.09,
+        "feedback_delay": 5,
+        "read_budget": 12,
+        "future_features_used_by_policy": false,
+        "seed": 20273842
+      },
+      "paired_dynamic_minus": {
+        "no_read": -0.0061191045,
+        "full_read": -0.008387323,
+        "random_same_budget": -0.0076722775,
+        "reward_q": -0.0061191045,
+        "change_point_q": -0.0095895983
+      },
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "result_sha256": "c0b1677e285fa4b00b071cef63a38151c00ca00a1339a88d4b852a95375f5e38"
+    },
+    {
+      "round": 27,
+      "protocol": {
+        "round": 27,
+        "persons_total": 128,
+        "test_persons": 97,
+        "holdout_fraction": 0.24,
+        "horizon": 96,
+        "reversal": 77,
+        "noise": 0.01,
+        "feedback_delay": 6,
+        "read_budget": 12,
+        "future_features_used_by_policy": false,
+        "seed": 20273943
+      },
+      "paired_dynamic_minus": {
+        "no_read": -0.0093714329,
+        "full_read": -0.003788351,
+        "random_same_budget": -0.0013940971,
+        "reward_q": -0.0093714329,
+        "change_point_q": -0.0140609507
+      },
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "result_sha256": "4a577958490a73c538f823e36f8276f51b78739aace1c3137784c441f9dc2fdf"
+    },
+    {
+      "round": 28,
+      "protocol": {
+        "round": 28,
+        "persons_total": 128,
+        "test_persons": 95,
+        "holdout_fraction": 0.26,
+        "horizon": 96,
+        "reversal": 36,
+        "noise": 0.02,
+        "feedback_delay": 0,
+        "read_budget": 12,
+        "future_features_used_by_policy": false,
+        "seed": 20274044
+      },
+      "paired_dynamic_minus": {
+        "no_read": -0.0035953888,
+        "full_read": -0.0121612117,
+        "random_same_budget": -0.0122415197,
+        "reward_q": -0.0035953888,
+        "change_point_q": -0.0046378987
+      },
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "result_sha256": "85cabe6b9df2fd7dfe2e864ac5b7a14212e0f7282dfa3c282f4f0d3d5bac80e8"
+    },
+    {
+      "round": 29,
+      "protocol": {
+        "round": 29,
+        "persons_total": 128,
+        "test_persons": 92,
+        "holdout_fraction": 0.28,
+        "horizon": 96,
+        "reversal": 43,
+        "noise": 0.03,
+        "feedback_delay": 1,
+        "read_budget": 12,
+        "future_features_used_by_policy": false,
+        "seed": 20274145
+      },
+      "paired_dynamic_minus": {
+        "no_read": -0.0049402332,
+        "full_read": -0.011639757,
+        "random_same_budget": -0.0154709793,
+        "reward_q": -0.0049402332,
+        "change_point_q": -0.0072844295
+      },
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "result_sha256": "d4f3646fc1b73bd298f7cbf7b600f7ce15789570f5fe040e5d9db565b7808c04"
+    }
+  ],
+  "note": "Continuous stress variants reuse one common synthetic core; not independent replications. Negative dynamic-minus means lower dynamic loss. No CI or multiple-comparison correction."
+}
