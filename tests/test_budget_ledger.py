@@ -18,4 +18,8 @@ class BudgetLedgerTests(unittest.TestCase):
         rows=self.rows(); rows[0]=BudgetRecord(**{**rows[0].__dict__,"actual":{k:11. for k in COST_KEYS}})
         with self.assertRaises(ValueError): validate_records(rows)
 
+    def test_empty_cost_components_rejected(self):
+        rows=self.rows(); rows[0]=BudgetRecord(**{**rows[0].__dict__,"cost_components":{}})
+        with self.assertRaises(ValueError): validate_records(rows)
+
 if __name__=="__main__": unittest.main()
