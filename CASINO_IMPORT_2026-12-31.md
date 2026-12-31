@@ -21,7 +21,7 @@ The raw file was downloaded into a temporary controlled staging directory, parse
 
 - 14,297 turn rows processed
 - 2,060 person × dialogue ledger rows
-- 2,060 pseudonymous people
+- 2,060 pseudonymous person×dialogue keys (not stable participants across dialogues)
 - 1,030 dialogue roots
 - `label_status=observed_future` for every row
 - `synthetic_fixture=false` for every row
@@ -39,5 +39,8 @@ The synthetic fixture remains separate in tests and is explicitly marked. It is 
 
 - `python -B -m unittest discover -s tests -v` in isolated staging: **4 CaSiNo importer tests passed**, exit code 0.
 - The earlier standard-library P0 subset remains **30 tests passed**. This does not imply that the full repository suite or the participant-level experiment passed.
+
+
+The raw release exposes role-like speaker labels scoped to each dialogue rather than a stable cross-dialogue participant identifier. The importer therefore scopes HMAC person keys to dialogue. It must not be used to claim 846-person longitudinal identity or persistent personality.
 
 
