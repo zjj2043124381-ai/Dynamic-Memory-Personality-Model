@@ -98,3 +98,19 @@ def validate_records(records) -> None:
     for name, value in hashes.items():
         if any((r.as_dict() if isinstance(r, CounterfactualRecord) else r)[name] != value for r in records):
             raise ValueError(f"{name} mismatch")
+
+
+def validate_split_closure(records, split_by_person: dict[str, str]) -> None:
+    """Reject person/event/source/paraphrase identities crossing split labels."""
+    records = tuple(records)
+    seen = {}
+    for record in records:
+        row = record.as_dict() if isinstance(record, CounterfactualRecord) else dict(record)
+        if row["person_id"] not in split_by_person:
+            raise ValueError("missing person split")
+        split = split_by_person[row["person_id"]]
+        for field in ("person_id", "event_root", "source_cluster", "paraphrase_cluster"):
+            key = row[field]
+            previous = seen.setdefault((field, key), split)
+            if previous != split:
+                raise ValueError(f"{field} crosses split")
