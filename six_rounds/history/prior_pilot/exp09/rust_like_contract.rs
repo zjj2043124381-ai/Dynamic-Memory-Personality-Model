@@ -1,0 +1,4 @@
+//! Generated dmpm.compat.v1 Rust-like wire fixture.
+//! The snapshot is canonical UTF-8 JSON with integer *_q fields.
+const SNAPSHOT: &str = r#"{"owner":"compat","schema":"dmpm.compat.v1","traces":[{"event":{"available_q":0,"cues":["A"],"day_q":0,"initial_q":900000000000,"key":"anchor","owner":"compat","value_q":1000000000000},"strength_q":460000000000},{"event":{"available_q":0,"cues":["A","B"],"day_q":0,"initial_q":200000000000,"key":"bridge","owner":"compat","value_q":0},"strength_q":67481523009},{"event":{"available_q":1000000000000,"cues":["B"],"day_q":1000000000000,"initial_q":600000000000,"key":"first","owner":"compat","value_q":-1000000000000},"strength_q":499176163148},{"event":{"available_q":2000000000000,"cues":["B","C"],"day_q":2000000000000,"initial_q":600000000000,"key":"second","owner":"compat","value_q":1000000000000},"strength_q":600000000000}]}"#;
+fn main() { print!("{}", SNAPSHOT); }
