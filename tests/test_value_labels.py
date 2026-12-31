@@ -16,4 +16,9 @@ class ValueLabelTests(unittest.TestCase):
                  label_status="paired_future",delta_v=0,damage_omit=-1,
                  damage_restore=0,service=1)
         with self.assertRaises(ValueError): validate_label_rows((row,))
+
+    def test_calibration_rejects_nan_and_nonbinary_outcome(self):
+        with self.assertRaises(ValueError): brier((float("nan"),), (0,))
+        with self.assertRaises(ValueError): brier((0.5,), (0.5,))
+        with self.assertRaises(ValueError): ece((0.5,), (0,), bins=0)
 if __name__=="__main__": unittest.main()
