@@ -62,3 +62,8 @@
 ## 10. 当前协议实现
 
 `dmpm/experiment_contract.py` 仅负责生成和验证 16 条件×4 时间层的冻结计划，包含 seed、预算、决策时间、标签结束时间和事件根隔离。`tests/test_experiment_plan.py` 覆盖完整网格、预算/seed 唯一性和未来泄漏失败门。它不执行模型，也不替代真人或合成实验。
+
+
+## 11. 分区与事件账本适配层
+
+`dmpm/splits.py` 提供按 person、event_root、source_cluster 和 paraphrase_cluster 隔离的清单校验与稳定哈希。`dmpm/event_ledger.py` 提供来源、版本、父链、时间、接触、读取、信任、写回、遗忘、恢复和撤回字段的独立记录类型。`tests/test_split_and_ledger.py` 覆盖清单哈希、跨分区泄漏、时间外留出和信任权重边界。它们是协议适配层，不会改变现有算法或制造实验结果。
