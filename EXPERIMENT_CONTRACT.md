@@ -67,3 +67,8 @@
 ## 11. 分区与事件账本适配层
 
 `dmpm/splits.py` 提供按 person、event_root、source_cluster 和 paraphrase_cluster 隔离的清单校验与稳定哈希。`dmpm/event_ledger.py` 提供来源、版本、父链、时间、接触、读取、信任、写回、遗忘、恢复和撤回字段的独立记录类型。`tests/test_split_and_ledger.py` 覆盖清单哈希、跨分区泄漏、时间外留出和信任权重边界。它们是协议适配层，不会改变现有算法或制造实验结果。
+
+
+## 12. P0-1 复现指纹
+
+`dmpm/repro_gate.py` 要求代码提交、运行时、依赖、输入哈希、seed ledger、预算、标准命令和结果哈希全部存在，按规范 JSON 生成稳定指纹。`tests/test_repro_gate.py` 覆盖字段缺失阻断和重排不改变指纹。当前环境仍需锁定依赖后运行完整测试。
