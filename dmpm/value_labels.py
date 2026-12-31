@@ -53,14 +53,20 @@ def brier(probabilities, outcomes) -> float:
     p, y = tuple(probabilities), tuple(outcomes)
     if len(p) != len(y) or not p:
         raise ValueError("probability/outcome length mismatch")
-    if any(not 0 <= float(v) <= 1 for v in p):
+    if any(not isfinite(float(v)) or not 0 <= float(v) <= 1 for v in p):
         raise ValueError("probability out of range")
+    if any(not isfinite(float(v)) or float(v) not in (0.0, 1.0) for v in y):
+        raise ValueError("outcome must be binary")
     return sum((float(a)-float(b))**2 for a,b in zip(p,y)) / len(p)
 
 def ece(probabilities, outcomes, bins: int = 10) -> float:
     p, y = tuple(map(float, probabilities)), tuple(map(float, outcomes))
-    if len(p) != len(y) or not p or bins < 1:
+    if type(bins) is not int or len(p) != len(y) or not p or bins < 1:
         raise ValueError("invalid calibration input")
+    if any(not isfinite(v) or v < 0 or v > 1 for v in p):
+        raise ValueError("probability out of range")
+    if any(not isfinite(v) or v not in (0.0, 1.0) for v in y):
+        raise ValueError("outcome must be binary")
     total = len(p)
     error = 0.0
     for i in range(bins):
