@@ -678,3 +678,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 [CIFAR-10H](https://github.com/jcpeterson/cifar-10h) 由 Peterson 等发布，数据遵循 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。本仓库仅提供复算程序和研究汇总，不分发图像或标注记录。
 
 项目原创代码按 [MIT](LICENSE) 开放。各数据集适用原许可。详见[数据出处与使用范围](PROTOCOL.md#sources)。仓库不提供个人记录、私密对话或账号日志。
+
+
+## 最新完工批次深度分析
+
+- [十二组全文分析与实验合同](DEEP_ANALYSIS_2026-12-31.md)
