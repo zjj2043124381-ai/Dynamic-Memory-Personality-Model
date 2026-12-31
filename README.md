@@ -693,3 +693,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 ## 证据边界
 
 本仓库是动态记忆与预设选择行为的研究原型。示例和离线结果主要使用虚构或合成历史，用于检验已知生成机制，不构成人格、身份、意识或真人记忆机制的证据。仓库不包含真人私聊、个人身份信息或凭据。
+
+
+## 下一轮实验合同
+
+- [严格消融、估值网络、强基线和多智能体验收合同](EXPERIMENT_CONTRACT.md)
