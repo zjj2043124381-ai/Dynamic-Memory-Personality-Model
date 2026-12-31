@@ -19,4 +19,8 @@ class CounterfactualTests(unittest.TestCase):
     def test_future_window_rejected(self):
         with self.assertRaises(ValueError): validate_records((self.row(available_at=4),))
 
+    def test_duplicate_arm_rejected(self):
+        row=self.row()
+        with self.assertRaises(ValueError): validate_records((row, row))
+
 if __name__=="__main__": unittest.main()
