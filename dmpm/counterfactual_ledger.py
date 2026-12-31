@@ -86,7 +86,7 @@ def validate_records(records) -> None:
             value = row[name]
             if value is not None and not isfinite(float(value)):
                 raise ValueError(f"non-finite field: {name}")
-        if row["service_ok"] is not None and type(row["service_ok"]) is not bool:
+        if type(row["service_ok"]) is not bool:
             raise ValueError("service_ok must be boolean")
         if row["label_status"] == "paired_future":
             if any(row[name] is None for name in ("utility_execute","utility_skip","utility_keep","utility_omit","utility_restore")):
