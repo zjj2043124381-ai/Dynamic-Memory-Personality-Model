@@ -6,6 +6,8 @@
 
 [真人数据验证](PROTOCOL.md#hybrid) · [遗忘与动态更新的收益](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#gains-zh-Hans) · [两次核查实验](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/#lab-zh-Hans) · [完整实验室](https://zjj2043124381-ai.github.io/Dynamic-Memory-Personality-Model/) · [研究方案](PROTOCOL.md)
 
+[六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
+
 <a id="quick-zh-hans"></a>
 
 **[暂停之后，何时值得恢复？](RENEWAL.md#results)**　固定读取次数后，三个样本中学到的暂停时机都没有胜过均匀随机选择。比较同一批机会，才能看出少出错是否只是少尝试。

@@ -1,7 +1,11 @@
-import importlib.util, json, tempfile, unittest
+import json
 from pathlib import Path
-spec=importlib.util.spec_from_file_location('casino_proxy',r'D:\codex\casino_proxy_experiment.py')
-mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+import tempfile
+import unittest
+
+from dmpm import casino_proxy_experiment as mod
+
+
 class ProxyTests(unittest.TestCase):
     def test_online_methods_have_same_targets(self):
         logs=[{'text':'a'},{'text':'bb'},{'text':'ccc'},{'text':'dddd'}]
