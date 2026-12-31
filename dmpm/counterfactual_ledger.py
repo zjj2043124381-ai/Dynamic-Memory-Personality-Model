@@ -65,6 +65,7 @@ def validate_records(records) -> None:
         if key in identities:
             raise ValueError("duplicate counterfactual record")
         identity = (row["person_id"], row["event_root"], row["source_cluster"], row["paraphrase_cluster"])
+        identities[key] = identity
         prior = identities.setdefault((row["run_id"], row["decision_id"]), identity)
         if prior != identity:
             raise ValueError("decision identity mismatch")
