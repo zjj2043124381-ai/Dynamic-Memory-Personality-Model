@@ -2098,7 +2098,7 @@ python -B -m unittest discover -s tests -p "test_copy_value.py"
 <a id="p0-execution-boundary-2026-12-31"></a>
 ## P0 执行边界复核（2026-12-31）
 
-本地项目目录只保留申请 HTML 和 `AGENTS.md)，没有仓库源码、数据或虚拟环境。因此本轮没有在本地声称运行 P0。公开仓库已有以下可复现入口：
+本地项目目录只保留申请 HTML 和 `AGENTS.md`，没有仓库源码、数据或虚拟环境。因此本轮没有在本地声称运行 P0。公开仓库已有以下可复现入口：
 
 - 标准演示和回归：`python -B -m unittest discover -s tests -v`
 - 纯 Python 模块：`python -B -m dmpm`、`dmpm.plasticity`、`dmpm.lineage`、`dmpm.history`、`dmpm.feedback`
