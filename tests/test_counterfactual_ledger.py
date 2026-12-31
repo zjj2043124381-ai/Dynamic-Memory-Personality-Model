@@ -1,5 +1,5 @@
 import unittest
-from dmpm.counterfactual_ledger import CounterfactualRecord, labels, validate_records
+from dmpm.counterfactual_ledger import CounterfactualRecord, labels, validate_records, validate_split_closure
 
 class CounterfactualTests(unittest.TestCase):
     def row(self, **kw):
@@ -25,5 +25,11 @@ class CounterfactualTests(unittest.TestCase):
 
     def test_missing_service_rejected(self):
         with self.assertRaises(ValueError): validate_records((self.row(service_ok=None),))
+
+    def test_split_closure(self):
+        row=self.row()
+        validate_split_closure((row,), {"p":"holdout"})
+        with self.assertRaises(ValueError):
+            validate_split_closure((row,), {})
 
 if __name__=="__main__": unittest.main()
