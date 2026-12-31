@@ -27,6 +27,7 @@ def validate_trials(rows: Iterable[Mapping[str, object]]) -> None:
         raise ValueError("empty trial ledger")
     seen = set()
     query_sets = set()
+    query_identity = {}
     budgets = set()
     split_hashes = set()
     contract_hashes = set()
@@ -45,7 +46,12 @@ def validate_trials(rows: Iterable[Mapping[str, object]]) -> None:
         if cid in seen:
             raise ValueError("duplicate cell")
         seen.add(cid)
-        query_sets.add(str(row["query_id"]))
+        query_id = str(row["query_id"])
+        query_sets.add(query_id)
+        identity = (str(row["person_id"]), str(row["event_root"]))
+        if query_id in query_identity and query_identity[query_id] != identity:
+            raise ValueError("query mixes person or event root")
+        query_identity[query_id] = identity
         budgets.add(tuple(row["budget"]) if isinstance(row["budget"], (tuple, list)) else row["budget"])
         split_hashes.add(row["split_manifest_hash"])
         contract_hashes.add(row["contract_hash"])
