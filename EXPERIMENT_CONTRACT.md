@@ -34,3 +34,14 @@
 ## 6. 验收门
 
 缺少运行环境、依赖、输入许可、种子、结果哈希、预算、原始逐人向量、事件谱系或时间层覆盖时，状态保持 `BLOCKED` 或 `PARTIAL`。只有在多重校正区间同时胜过强基线，且 Q25、最差个体、服务覆盖和撤回残留不恶化时，才允许升级结论。
+
+
+## 7. 文献锚点与实现边界
+
+- [Titans: Learning to Memorize at Test Time](https://arxiv.org/abs/2501.00663) 支持把测试时神经记忆视为独立于短期注意力的更新机制，但不替代容量、遗忘和安全验收。
+- [MIRAS](https://arxiv.org/abs/2504.13173) 可用于比较测试时记忆更新规则。
+- [Mattar and Daw](https://doi.org/10.1038/s41593-018-0232-z) 支持按未来使用价值安排记忆优先级。
+- [Wilson and Collins](https://doi.org/10.7554/eLife.49547) 提醒模型恢复与给定胜者反推生成模型需要分开。
+- [Cavagnaro, Pitt and Myung](https://papers.neurips.cc/paper_files/paper/2009/file/6cd67d9b6f0150c77bda2eda01ae484c-Paper.pdf) 支持用候选模型集驱动的自适应设计选择辨识力更强的时间间隔。
+
+当前仓库尚未实现统一七模块状态机、2^7组合矩阵或三头估值接口。本合同先冻结字段、预算、标签和验收门，避免把文献动机误写成已有实现。
