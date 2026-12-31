@@ -53,6 +53,8 @@ def validate_records(records) -> None:
                 raise ValueError("budget vectors must be mappings")
             if mapping_name != "cost_components" and set(mapping) != set(COST_KEYS):
                 raise ValueError("budget vector keys mismatch")
+            if mapping_name == "cost_components" and not mapping:
+                raise ValueError("cost components are required")
             for value in mapping.values():
                 if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(float(value)) or float(value) < 0:
                     raise ValueError("invalid budget value")
