@@ -2093,3 +2093,21 @@ python -B -m unittest discover -s tests -p "test_copy_value.py"
 - **P0-3 原始分数与事件谱系**：先补逐人原始向量、`event_id`、`source_id`、父事件、时间戳、反馈延迟和事件到人的重建，再做延迟反馈与写回分析。
 
 每次续派仍需先读已发表回执并以批号去重。没有独立后端字段时，模型档位和 Dot 实际运行状态标记为未核实。仓库不保存账号标识、窗口句柄、聊天原文、额度读数或私人材料。
+
+
+<a id="p0-execution-boundary-2026-12-31"></a>
+## P0 执行边界复核（2026-12-31）
+
+本地项目目录只保留申请 HTML 和 `AGENTS.md)，没有仓库源码、数据或虚拟环境。因此本轮没有在本地声称运行 P0。公开仓库已有以下可复现入口：
+
+- 标准演示和回归：`python -B -m unittest discover -s tests -v`
+- 纯 Python 模块：`python -B -m dmpm`、`dmpm.plasticity`、`dmpm.lineage`、`dmpm.history`、`dmpm.feedback`
+- 因素和外部延迟反馈：`python -B -m dmpm.plasticity --factorial`、`python -B -m dmpm.delayed /path/to/df.cleantransform.csv`
+
+这些入口说明了如何做最小冒烟，但不能替代 P0 原件验收。当前仍缺少锁定运行时和依赖声明、304J/303L 的 24 格逐块原件、seed ledger、双实现哈希、P0-2 的 16 条件联合界与时间层、以及 P0-3 所需的逐人分数和完整事件谱系。仓库已有 lineage/history 的来源与撤回测试，不能据此推断外部原始数据已经复核。外部数据命令需要已获许可且可追踪的数据文件，本轮没有下载或新增数据。
+
+因此下一步只按两条门推进：
+
+1. 网页内容层恢复后，先由已有 Edge/Dot 组补齐冻结材料和原始回执，再派 P0-1、P0-2、P0-3 的唯一批次。
+2. 若要本地运行，先使用隔离的只读仓库副本核对依赖和输入哈希，跑完标准测试后删除临时副本；未取得这些条件前，状态保持 BLOCKED 或 PARTIAL。
+
