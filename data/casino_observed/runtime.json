@@ -1,0 +1,17 @@
+{
+  "code_sha256": "c5018f314f25f6edfad5ae7cb87b28ee2600172bc48fc1ee6104400b9cfc6375",
+  "command": "python generate_casino_outputs.py",
+  "dependency_lock_hash": null,
+  "dirty_workspace": true,
+  "implementation": "CPython",
+  "input_sha256": "4f2c4560a0070906ed018c3f0766e35f8f8f31b36274ebf35b608621915744ab",
+  "locale": "LC_COLLATE=C;LC_CTYPE=Chinese (Simplified)_China.936;LC_MONETARY=C;LC_NUMERIC=C;LC_TIME=C",
+  "machine": "AMD64",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python": "3.14.9",
+  "reason": "isolated import ran without a repository dependency lock",
+  "runtime_lock_status": "UNLOCKED",
+  "status": "PARTIAL",
+  "timezone": "台北标准时间"
+}
+
