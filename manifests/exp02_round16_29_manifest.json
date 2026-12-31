@@ -1,0 +1,250 @@
+{
+  "status": "PARTIAL",
+  "release_gate": "BLOCKED",
+  "rounds": [
+    {
+      "round": 16,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "files": []
+    },
+    {
+      "round": 17,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "files": []
+    },
+    {
+      "round": 18,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "files": []
+    },
+    {
+      "round": 19,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "files": []
+    },
+    {
+      "round": 20,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "files": [
+        {
+          "path": "D:\\codex\\round20\\experiments\\exp02\\exp02_counterfactual_r20.py",
+          "bytes": 12222,
+          "sha256": "29ad7838c1de51a509cf921c79643d754d70be770130ef747228cd3d9a69da3b"
+        },
+        {
+          "path": "D:\\codex\\round20\\experiments\\exp02\\exp02_counterfactual_r20_results.json",
+          "bytes": 9738966,
+          "sha256": "84373f2bf4d886533d126f2da056c72213f3405e58f2dfe4c9bb99c1847c66e1"
+        },
+        {
+          "path": "D:\\codex\\round20\\experiments\\exp02\\test_exp02_counterfactual_r20.py",
+          "bytes": 1295,
+          "sha256": "5261dfcb4cca457ffb031ad9e3ae2da2b0163bed8c23d9e08dd6ea5a4f78f348"
+        }
+      ]
+    },
+    {
+      "round": 21,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "files": [
+        {
+          "path": "D:\\codex\\round21\\experiments\\exp02\\exp02_counterfactual_r21.py",
+          "bytes": 12225,
+          "sha256": "d116d4bb0c0dae1731396bf0cdcdda646d45da9e777cf9c5f944034b32f42bb2"
+        },
+        {
+          "path": "D:\\codex\\round21\\experiments\\exp02\\exp02_counterfactual_r21_results.json",
+          "bytes": 9736600,
+          "sha256": "40124c219f30b43a4d919fdd658faf17fce34e7b7851f450ab11b94e583ff8d5"
+        },
+        {
+          "path": "D:\\codex\\round21\\experiments\\exp02\\test_exp02_counterfactual_r21.py",
+          "bytes": 1295,
+          "sha256": "3426e52177f512d7d8ba0ff7e7cc64e743057593fefcea9013d3facd2a4b2c07"
+        }
+      ]
+    },
+    {
+      "round": 22,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "files": [
+        {
+          "path": "D:\\codex\\round22\\experiments\\exp02\\exp02_counterfactual_r22.py",
+          "bytes": 12232,
+          "sha256": "2c069e69cd7ce02b2e8ca1c97751c4e0ed6464727411f2d63061028515795141"
+        },
+        {
+          "path": "D:\\codex\\round22\\experiments\\exp02\\exp02_counterfactual_r22_results.json",
+          "bytes": 9763883,
+          "sha256": "8b67351ad88c9c7e2fb7c6549596a5db38c83f30cdf6c16de6f16bf45c488563"
+        },
+        {
+          "path": "D:\\codex\\round22\\experiments\\exp02\\test_exp02_counterfactual_r22.py",
+          "bytes": 1295,
+          "sha256": "542c470a69d5fc11f7c5200426bb2c8bd0baa37e3b29f3b3c0e0bf38b64b4435"
+        }
+      ]
+    },
+    {
+      "round": 23,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "files": [
+        {
+          "path": "D:\\codex\\round23\\experiments\\exp02\\exp02_counterfactual_r23.py",
+          "bytes": 12237,
+          "sha256": "ab727a0b86b681391e7d73d583a34d925861a2bee6101856483aee05475cc0ed"
+        },
+        {
+          "path": "D:\\codex\\round23\\experiments\\exp02\\exp02_counterfactual_r23_results.json",
+          "bytes": 9766920,
+          "sha256": "ad798d3552dede006b625545972e878bb59386f54fbd1d9de3b10c07a8250416"
+        },
+        {
+          "path": "D:\\codex\\round23\\experiments\\exp02\\test_exp02_counterfactual_r23.py",
+          "bytes": 1295,
+          "sha256": "f7465146123effd9743d92ae22affa2aa97f114397d7be7763950f81f2286dfa"
+        }
+      ]
+    },
+    {
+      "round": 24,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "files": [
+        {
+          "path": "D:\\codex\\round24\\experiments\\exp02\\exp02_counterfactual_r24.py",
+          "bytes": 12235,
+          "sha256": "e8f9168614114c7aef659b3581d3fd1c0ff65e66a0e06e15ca32f3dda570613b"
+        },
+        {
+          "path": "D:\\codex\\round24\\experiments\\exp02\\exp02_counterfactual_r24_results.json",
+          "bytes": 9760786,
+          "sha256": "6909b979612ac2ad19d2457db064841a4e47780667add36b84f9009992571aaf"
+        },
+        {
+          "path": "D:\\codex\\round24\\experiments\\exp02\\test_exp02_counterfactual_r24.py",
+          "bytes": 1295,
+          "sha256": "e229939be9cb0d144e6e0b3450f2c46ed725447ad87eff2d6613b6d344089f8b"
+        }
+      ]
+    },
+    {
+      "round": 25,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "files": [
+        {
+          "path": "D:\\codex\\round25\\experiments\\exp02\\exp02_counterfactual_r25.py",
+          "bytes": 12231,
+          "sha256": "d461f54785ad09e81d6b499159b6bde0a4d9a36a251b6db24ace67bab5814bd3"
+        },
+        {
+          "path": "D:\\codex\\round25\\experiments\\exp02\\exp02_counterfactual_r25_results.json",
+          "bytes": 9770692,
+          "sha256": "95642d1706cbde49ff81478b53aeafe719cf0a950005c3566570cb44435dae0c"
+        },
+        {
+          "path": "D:\\codex\\round25\\experiments\\exp02\\test_exp02_counterfactual_r25.py",
+          "bytes": 1295,
+          "sha256": "5596b13e6bc074afa6f7e2b9f8abd3fe06e9dd07b44302ed583bd6d983c2c197"
+        }
+      ]
+    },
+    {
+      "round": 26,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "files": [
+        {
+          "path": "D:\\codex\\round26\\experiments\\exp02\\exp02_counterfactual_r26.py",
+          "bytes": 12243,
+          "sha256": "0fc4247de441a714d9afe4a23ecf4d853ce7d49ab598b17d107f95de03a4d060"
+        },
+        {
+          "path": "D:\\codex\\round26\\experiments\\exp02\\exp02_counterfactual_r26_results.json",
+          "bytes": 9753326,
+          "sha256": "e4a8e068c430042c22a8beada9c3c4bf0932c5c3991e79d41665fd707c0fc37b"
+        },
+        {
+          "path": "D:\\codex\\round26\\experiments\\exp02\\test_exp02_counterfactual_r26.py",
+          "bytes": 1295,
+          "sha256": "0ee5758bf718e60720c42da77c91034580a6c3206f8c4e82642d285c6c2598a1"
+        }
+      ]
+    },
+    {
+      "round": 27,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "files": [
+        {
+          "path": "D:\\codex\\round27\\experiments\\exp02\\exp02_counterfactual_r27.py",
+          "bytes": 12216,
+          "sha256": "37e13a24609801e825d05c42106ee7c4d01d37c167e53866ec4a0a9d4fab6c40"
+        },
+        {
+          "path": "D:\\codex\\round27\\experiments\\exp02\\exp02_counterfactual_r27_results.json",
+          "bytes": 9760300,
+          "sha256": "cfa49c0161da01fb0b34a9f8a7846d092e496650da58e206aaaec7eb592c96f5"
+        },
+        {
+          "path": "D:\\codex\\round27\\experiments\\exp02\\test_exp02_counterfactual_r27.py",
+          "bytes": 1295,
+          "sha256": "6455a17382dfdb7b913f9b37fd84cd41ad190be73224aa5115cc6781f5aca216"
+        }
+      ]
+    },
+    {
+      "round": 28,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "files": [
+        {
+          "path": "D:\\codex\\round28\\experiments\\exp02\\exp02_counterfactual_r28.py",
+          "bytes": 12229,
+          "sha256": "25b443b026afc545acb2516e31c588a66dd508cf06884ba434a2c3fe1fbdd1fb"
+        },
+        {
+          "path": "D:\\codex\\round28\\experiments\\exp02\\exp02_counterfactual_r28_results.json",
+          "bytes": 11663048,
+          "sha256": "0ae43dcd60e3ca4a4483eb861bd377e8b5fea46945a756a3ba85ad69f27db776"
+        },
+        {
+          "path": "D:\\codex\\round28\\experiments\\exp02\\test_exp02_counterfactual_r28.py",
+          "bytes": 1295,
+          "sha256": "e0f1d9e6f63b80610b3a54cf82f62debc2924c1d8270b54176b8e24a3c8945d8"
+        }
+      ]
+    },
+    {
+      "round": 29,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "files": [
+        {
+          "path": "D:\\codex\\round29\\experiments\\exp02\\exp02_counterfactual_r29.py",
+          "bytes": 12227,
+          "sha256": "5ab1cb7bb7e17115468223d0861b29dc59fb5688bf89197f20c56830326a65a0"
+        },
+        {
+          "path": "D:\\codex\\round29\\experiments\\exp02\\exp02_counterfactual_r29_results.json",
+          "bytes": 9786987,
+          "sha256": "1fa7851b8332f91935674ae5d6116733f6416f459f5a50d66498d0b5d7b79264"
+        },
+        {
+          "path": "D:\\codex\\round29\\experiments\\exp02\\test_exp02_counterfactual_r29.py",
+          "bytes": 1295,
+          "sha256": "9b154c002225a26cd273a28c8f96bd5818b9208ac37df429abb3be7854435eb4"
+        }
+      ]
+    }
+  ]
+}

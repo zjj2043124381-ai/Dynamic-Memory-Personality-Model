@@ -1,0 +1,237 @@
+{
+  "status": "PARTIAL",
+  "release_gate": "BLOCKED",
+  "rounds": [
+    {
+      "round": 19,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "dynamic_minus_no_read": [
+        0.002774828996000583,
+        0.001970759345421444,
+        0.0035788986465797217
+      ],
+      "coverage": 0.3101851851851852,
+      "worst_person": 0.024422017286929942,
+      "cvar95": 0.016771185361550256,
+      "ledger_sha256": "566dd9a4278cd66b9c87e15529992134b28bc9de68bfaf47f8be47c3b63168bd",
+      "cost_contract": {
+        "bytes_serialized": true,
+        "measured_payload_scan": true,
+        "read_slots_equal_among_reading_arms": true,
+        "cost_comparable": true,
+        "note": "Byte serialization is a software proxy; hardware latency/erasure remain BLOCKED."
+      }
+    },
+    {
+      "round": 20,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "dynamic_minus_no_read": [
+        0.002051721278672935,
+        0.0014572073771247332,
+        0.0026462351802211364
+      ],
+      "coverage": 0.3541666666666667,
+      "worst_person": 0.01972580813979674,
+      "cvar95": 0.01409343010531374,
+      "ledger_sha256": "d9095e17c3e9917a9089eac2f3da55f00cfc1230b51f866b72bda0db9364d31c",
+      "cost_contract": {
+        "bytes_serialized": true,
+        "measured_payload_scan": true,
+        "read_slots_equal_among_reading_arms": true,
+        "cost_comparable": true,
+        "note": "Byte serialization is a software proxy; hardware latency/erasure remain BLOCKED."
+      }
+    },
+    {
+      "round": 21,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "dynamic_minus_no_read": [
+        0.0038346655439060406,
+        0.0026911942065957627,
+        0.004978136881216318
+      ],
+      "coverage": 0.28935185185185186,
+      "worst_person": 0.025987814201702708,
+      "cvar95": 0.021730937868042234,
+      "ledger_sha256": "cec250e65feb75cc5b43394c124bd76f0733748187b0dc2b3ac9a08b151e6338",
+      "cost_contract": {
+        "bytes_serialized": true,
+        "measured_payload_scan": true,
+        "read_slots_equal_among_reading_arms": true,
+        "cost_comparable": true,
+        "note": "Byte serialization is a software proxy; hardware latency/erasure remain BLOCKED."
+      }
+    },
+    {
+      "round": 22,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "dynamic_minus_no_read": [
+        0.00534204389645808,
+        0.004349306740198399,
+        0.006334781052717761
+      ],
+      "coverage": 0.3148148148148148,
+      "worst_person": 0.04200747790527343,
+      "cvar95": 0.027691359998986625,
+      "ledger_sha256": "608a54c3d03b09fb267e5242d9ab11ec53eb908b27c4bb09be6cd4dd7871dc32",
+      "cost_contract": {
+        "bytes_serialized": true,
+        "measured_payload_scan": true,
+        "read_slots_equal_among_reading_arms": true,
+        "cost_comparable": true,
+        "note": "Byte serialization is a software proxy; hardware latency/erasure remain BLOCKED."
+      }
+    },
+    {
+      "round": 23,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "dynamic_minus_no_read": [
+        0.0034893102044201924,
+        0.002782274582430283,
+        0.004196345826410102
+      ],
+      "coverage": 0.2708333333333333,
+      "worst_person": 0.02013446444283612,
+      "cvar95": 0.014589100054291709,
+      "ledger_sha256": "34cebb79322994c1ad8e135145771f92be5e2aafacf1f915c79157c874b3b54d",
+      "cost_contract": {
+        "bytes_serialized": true,
+        "measured_payload_scan": true,
+        "read_slots_equal_among_reading_arms": true,
+        "cost_comparable": true,
+        "note": "Byte serialization is a software proxy; hardware latency/erasure remain BLOCKED."
+      }
+    },
+    {
+      "round": 24,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "dynamic_minus_no_read": [
+        0.003387290797124323,
+        0.0026415606797868876,
+        0.004133020914461758
+      ],
+      "coverage": 0.28935185185185186,
+      "worst_person": 0.021788168657957463,
+      "cvar95": 0.017096147596016374,
+      "ledger_sha256": "f06940a5818954c91bd8e2bf02dd431d929000534cd171c01e9644e233f0293d",
+      "cost_contract": {
+        "bytes_serialized": true,
+        "measured_payload_scan": true,
+        "read_slots_equal_among_reading_arms": true,
+        "cost_comparable": true,
+        "note": "Byte serialization is a software proxy; hardware latency/erasure remain BLOCKED."
+      }
+    },
+    {
+      "round": 25,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "dynamic_minus_no_read": [
+        0.0034457416680801736,
+        0.002261181680025637,
+        0.004630301656134711
+      ],
+      "coverage": 0.3263888888888889,
+      "worst_person": 0.028564507210753154,
+      "cvar95": 0.023043580010795022,
+      "ledger_sha256": "9ad73d8f0be7670fe3c5eb9a926486fd0d3ff86971d0fc59b21eba0ef3dbd006",
+      "cost_contract": {
+        "bytes_serialized": true,
+        "measured_payload_scan": true,
+        "read_slots_equal_among_reading_arms": true,
+        "cost_comparable": true,
+        "note": "Byte serialization is a software proxy; hardware latency/erasure remain BLOCKED."
+      }
+    },
+    {
+      "round": 26,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "dynamic_minus_no_read": [
+        0.0027430858460437686,
+        0.001876852622719909,
+        0.003609319069367628
+      ],
+      "coverage": 0.30787037037037035,
+      "worst_person": 0.02669981185649356,
+      "cvar95": 0.017641354137007865,
+      "ledger_sha256": "87c27edb3ea8f6fe4e247cc1dd51034907a87779a739c4df5531b85d94940586",
+      "cost_contract": {
+        "bytes_serialized": true,
+        "measured_payload_scan": true,
+        "read_slots_equal_among_reading_arms": true,
+        "cost_comparable": true,
+        "note": "Byte serialization is a software proxy; hardware latency/erasure remain BLOCKED."
+      }
+    },
+    {
+      "round": 27,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "dynamic_minus_no_read": [
+        0.00044026569249600044,
+        -0.0003208025268993227,
+        0.0012013339118913235
+      ],
+      "coverage": 0.42592592592592593,
+      "worst_person": 0.016309424111952908,
+      "cvar95": 0.012234596613739202,
+      "ledger_sha256": "9feb9cbb28e441021e08ebc2dc7d4cad0be44fa8439dba22abaf4e96c04f4d5f",
+      "cost_contract": {
+        "bytes_serialized": true,
+        "measured_payload_scan": true,
+        "read_slots_equal_among_reading_arms": true,
+        "cost_comparable": true,
+        "note": "Byte serialization is a software proxy; hardware latency/erasure remain BLOCKED."
+      }
+    },
+    {
+      "round": 28,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "dynamic_minus_no_read": [
+        -0.0009750825061778782,
+        -0.0018012276782543991,
+        -0.00014893733410135718
+      ],
+      "coverage": 0.5092592592592593,
+      "worst_person": 0.02324754627218456,
+      "cvar95": 0.016148826451499138,
+      "ledger_sha256": "72366b8c45c6a63ec772b88303f931986a0b1e8d4e6a61e51f99ba278317a89b",
+      "cost_contract": {
+        "bytes_serialized": true,
+        "measured_payload_scan": true,
+        "read_slots_equal_among_reading_arms": true,
+        "cost_comparable": true,
+        "note": "Byte serialization is a software proxy; hardware latency/erasure remain BLOCKED."
+      }
+    },
+    {
+      "round": 29,
+      "status": "PARTIAL",
+      "release_gate": "BLOCKED",
+      "dynamic_minus_no_read": [
+        0.0034051079174465416,
+        0.002792682027889738,
+        0.0040175338070033454
+      ],
+      "coverage": 0.28888888888888886,
+      "worst_person": 0.026417177594100116,
+      "cvar95": 0.01703660457164596,
+      "ledger_sha256": "af1903610e568f7dfef53097ad91bb3267a8387dd4af744a529a06fef84c6a3e",
+      "cost_contract": {
+        "bytes_serialized": true,
+        "measured_payload_scan": true,
+        "read_slots_equal_among_reading_arms": true,
+        "cost_comparable": true,
+        "note": "Byte serialization is a software proxy; hardware latency/erasure remain BLOCKED."
+      }
+    }
+  ]
+}
