@@ -1,0 +1,11 @@
+{
+  "algorithm": "none",
+  "namespace": "casino-import",
+  "note": "No behavioral intervention or stochastic arm assignment was performed",
+  "ordering": "dialogue input order then chat_logs ordinal index",
+  "result_hash": "ff47be15c7dc8bd1a8e073c129b627a8eca76c1cd8a934adbc5b6848300d2b5d",
+  "rng_used": false,
+  "split_hash": "e7d8420ef32e267993c0dfbe78519c1908741fb08019010c8a14d8def0277ba1",
+  "status": "PASS_FOR_IMPORT_ORDER_ONLY"
+}
+
