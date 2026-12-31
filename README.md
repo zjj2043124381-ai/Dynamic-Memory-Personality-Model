@@ -688,3 +688,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 ## 完工研究索引
 
 - [按组整理的完成内容、证据等级和缺口](COMPLETION_INDEX.md)
+
+
+## 证据边界
+
+本仓库是动态记忆与预设选择行为的研究原型。示例和离线结果主要使用虚构或合成历史，用于检验已知生成机制，不构成人格、身份、意识或真人记忆机制的证据。仓库不包含真人私聊、个人身份信息或凭据。
