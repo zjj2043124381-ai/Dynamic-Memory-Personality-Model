@@ -52,3 +52,8 @@
 每条事件记录至少包含 `person_id`、`event_id`、`event_root`、`source_id`、`version`、`parent_id`、`derivation_hash`、`valid_from`、`valid_to`、`feedback_delay`、`contacted`、`read`、`trust_weight`、`write_action`、`forget_action`、`restore_action`、`read_cost`、`verification_cost` 和 `withdrawn`。接触、读取、信任和写回必须能分别关闭，遗忘必须区分停读、降权、冻结和删除。
 
 同一事件的改写、摘要、派生项和缓存引用必须共享 `event_root` 或显式父链。缺来源、版本、时间或父链的记录进入 hold 区，不得作为模型特征或测试集样本。
+
+
+## 9. 行为预测与持久人格的分离验收
+
+行为预测可以使用短期状态、环境线索和近期反馈。持久人格识别必须使用跨时间、跨情境和跨媒介的独立锚点，例如冻结的量表、行为任务和知情者评分。训练、校准和留出按人、事件根、时间和媒介隔离，并控制短期状态后检验跨时复现。只在同一媒介或同一事件改写中改善，或平均损失下降但最差四分位、个体覆盖和独立锚点不改善时，不得写成人格证据。
