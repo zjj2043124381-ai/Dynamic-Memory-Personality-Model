@@ -10,11 +10,17 @@ class SplitManifestTests(unittest.TestCase):
         return SplitRow("p1", event_root, "s1", "q1", "text", time, split)
 
     def test_manifest_hash_is_stable(self):
-        rows = (self.row("train"), self.row("holdout", "e2", 2.0))
+        rows = (self.row("train"), SplitRow("p2", "e2", "s2", "q2", "text", 2., "holdout"))
         text1, digest1 = canonical_manifest(rows, seed=7)
         text2, digest2 = canonical_manifest(tuple(reversed(rows)), seed=7)
         self.assertEqual(text1, text2)
         self.assertEqual(digest1, digest2)
+
+    def test_clusters_cannot_cross_even_for_different_people_and_roots(self):
+        for source, paraphrase, field in (("s1", "q2", "source"), ("s2", "q1", "paraphrase")):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, field):
+                other = SplitRow("p2", "e2", source, paraphrase, "text", 2., "holdout")
+                canonical_manifest((self.row("train"), other), seed=7)
 
     def test_event_root_cannot_cross_splits(self):
         with self.assertRaises(ValueError):
