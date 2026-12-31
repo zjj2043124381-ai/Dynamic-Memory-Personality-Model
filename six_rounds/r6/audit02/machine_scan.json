@@ -1,0 +1,893 @@
+[
+  {
+    "dir": "D:\\codex\\six_rounds\\r1\\exp01",
+    "files": 6
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r1\\exp02",
+    "files": 9,
+    "summary.json": {
+      "keys": [
+        "calibration",
+        "labels",
+        "limitations",
+        "mean_false_forgetting_cost",
+        "mean_false_restoration_cost",
+        "mean_incremental_value",
+        "n_cases",
+        "seed",
+        "split",
+        "status",
+        "synthetic_only"
+      ],
+      "status": "PARTIAL",
+      "synthetic_only": true
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r1\\exp03",
+    "files": 4,
+    "summary.json": {
+      "keys": [
+        "arms",
+        "full_read_delta_ci",
+        "n_persons",
+        "notes",
+        "read_budget",
+        "seed",
+        "status",
+        "steps",
+        "synthetic_only",
+        "test_steps",
+        "train_steps",
+        "tuned_context_window"
+      ],
+      "status": "PARTIAL",
+      "synthetic_only": true
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r1\\exp04",
+    "files": 11,
+    "summary.json": {
+      "keys": [
+        "blocking_reason",
+        "counterfactual",
+        "events_per_person",
+        "feedback_delay_field",
+        "hashes",
+        "lineage_fields",
+        "n_events",
+        "n_participants",
+        "participant_holdout",
+        "schema_version",
+        "seed",
+        "status",
+        "synthetic_only"
+      ],
+      "status": "PARTIAL",
+      "synthetic_only": true
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r1\\exp05",
+    "files": 10,
+    "observed_person_ledger.jsonl": {
+      "rows": 1016,
+      "fields": [
+        "event_root",
+        "event_type",
+        "label_status",
+        "ledger_id",
+        "paired_future_status",
+        "parent_id",
+        "person_ids",
+        "source",
+        "source_archive_sha256",
+        "split",
+        "version",
+        "withdrawn"
+      ],
+      "sha256": "267ef82c004a3392d200ec9ed6addb0a9b6a43e946907718b8840ff14ddbe82b",
+      "unique_person_id": 0,
+      "duplicate_person_rows": 0,
+      "status_values": {}
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r1\\exp06",
+    "files": 8
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r1\\exp07",
+    "files": 6,
+    "report.json": {
+      "keys": [
+        "blocked",
+        "evidence",
+        "n",
+        "noise_start",
+        "seed",
+        "status",
+        "strategies",
+        "switch_at"
+      ],
+      "status": "PARTIAL",
+      "evidence": "synthetic_only"
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r1\\exp08",
+    "files": 4
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r1\\exp09",
+    "files": 7,
+    "report.json": {
+      "keys": [
+        "canonical_hash",
+        "limitations",
+        "n_events",
+        "quantization_collisions",
+        "roundtrip_equal",
+        "roundtrip_hash",
+        "rust_like_hash",
+        "rust_like_repeat_equal",
+        "rustc_compile",
+        "seed",
+        "state_entries",
+        "status"
+      ],
+      "status": "PARTIAL"
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r1\\exp10",
+    "files": 5,
+    "report.json": {
+      "keys": [
+        "behavior_prediction_delta_personalized_minus_context",
+        "behavior_prediction_logloss",
+        "blockers",
+        "failure_cases",
+        "model_recovery",
+        "n_persons",
+        "persistent_personality_identification",
+        "protocol",
+        "seed",
+        "status",
+        "test_events",
+        "train_events"
+      ],
+      "status": "PARTIAL"
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r2\\exp01",
+    "files": 7
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r2\\exp02",
+    "files": 9,
+    "summary.json": {
+      "keys": [
+        "calibration",
+        "heads",
+        "limitations",
+        "n_cases",
+        "policies",
+        "seed",
+        "split",
+        "status",
+        "synthetic_only"
+      ],
+      "status": "PARTIAL",
+      "synthetic_only": true
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r2\\exp03",
+    "files": 7,
+    "summary.json": {
+      "keys": [
+        "arms",
+        "calibration_steps",
+        "chosen",
+        "hyperparameters_fixed_after_calibration",
+        "n_persons",
+        "notes",
+        "online_q_vs_other_logloss_delta_ci",
+        "per_arm_costs",
+        "protocol",
+        "read_budget",
+        "seed",
+        "status",
+        "steps",
+        "synthetic_only",
+        "test_steps",
+        "train_steps"
+      ],
+      "status": "PARTIAL",
+      "synthetic_only": true
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r2\\exp04",
+    "files": 9
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r2\\exp05",
+    "files": 10,
+    "observed_person_grouped_ledger.jsonl": {
+      "rows": 1016,
+      "fields": [
+        "event_root",
+        "event_type",
+        "group_key",
+        "label_status",
+        "ledger_id",
+        "paired_future_status",
+        "parent_id",
+        "person_ids",
+        "source",
+        "source_archive_sha256",
+        "split",
+        "version",
+        "withdrawn"
+      ],
+      "sha256": "66a47bc460fb6a77b185529793a6e1eaf3fb1ba2a1758c98e143d14bcce234ab",
+      "unique_person_id": 0,
+      "duplicate_person_rows": 0,
+      "status_values": {}
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r2\\exp06",
+    "files": 5
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r2\\exp07",
+    "files": 7,
+    "report.json": {
+      "keys": [
+        "blocked",
+        "delayed_feedback_queue",
+        "evidence",
+        "oracle_free_policy",
+        "runs",
+        "status",
+        "summary"
+      ],
+      "status": "PARTIAL",
+      "evidence": "synthetic_only"
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r2\\exp08",
+    "files": 5
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r2\\exp09",
+    "files": 10,
+    "report.json": {
+      "keys": [
+        "budget",
+        "evidence",
+        "experiment",
+        "input_sha256",
+        "limits",
+        "replay",
+        "runtime",
+        "rust",
+        "seed",
+        "status",
+        "trace_sha256"
+      ],
+      "status": "PARTIAL",
+      "evidence": "synthetic_only"
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r2\\exp10",
+    "files": 10,
+    "report.json": {
+      "keys": [
+        "adapt_events",
+        "behavior_prediction",
+        "blockers",
+        "events_per_task",
+        "heldout_task",
+        "model_recovery",
+        "n_persons",
+        "persistent_personality_identification",
+        "protocol",
+        "seed",
+        "simulation_gap",
+        "status",
+        "tasks",
+        "train_persons",
+        "train_tasks"
+      ],
+      "status": "PARTIAL"
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r3\\exp01",
+    "files": 9
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r3\\exp02",
+    "files": 8
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r3\\exp03",
+    "files": 9,
+    "summary.json": {
+      "keys": [
+        "best_nominal",
+        "best_shifted",
+        "calibration",
+        "cost_grid",
+        "limitations",
+        "n_cases",
+        "seed",
+        "shifted_cost_grid",
+        "split",
+        "status",
+        "synthetic_only"
+      ],
+      "status": "PARTIAL",
+      "synthetic_only": true
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r3\\exp04",
+    "files": 7
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r3\\exp05",
+    "files": 11,
+    "component_grouped_ledger.jsonl": {
+      "rows": 1016,
+      "fields": [
+        "event_root",
+        "event_type",
+        "group_key",
+        "label_status",
+        "ledger_id",
+        "paired_future_status",
+        "parent_id",
+        "person_ids",
+        "source",
+        "source_archive_sha256",
+        "split",
+        "split_group",
+        "split_scheme",
+        "version",
+        "withdrawn"
+      ],
+      "sha256": "83f076b764a30f23b8711427f59496dbffeed366efd2a76dac5b625603f2a397",
+      "unique_person_id": 0,
+      "duplicate_person_rows": 0,
+      "status_values": {}
+    },
+    "source_grouped_ledger.jsonl": {
+      "rows": 1016,
+      "fields": [
+        "event_root",
+        "event_type",
+        "group_key",
+        "label_status",
+        "ledger_id",
+        "paired_future_status",
+        "parent_id",
+        "person_ids",
+        "source",
+        "source_archive_sha256",
+        "split",
+        "split_group",
+        "split_scheme",
+        "version",
+        "withdrawn"
+      ],
+      "sha256": "be128e6bb2b045be8a4f28e3827241ca2ac9eec789e3fe49c2a72b8a8b3b3bbe",
+      "unique_person_id": 0,
+      "duplicate_person_rows": 0,
+      "status_values": {}
+    },
+    "speaker_grouped_ledger.jsonl": {
+      "rows": 1016,
+      "fields": [
+        "event_root",
+        "event_type",
+        "group_key",
+        "label_status",
+        "ledger_id",
+        "paired_future_status",
+        "parent_id",
+        "person_ids",
+        "source",
+        "source_archive_sha256",
+        "split",
+        "split_group",
+        "split_scheme",
+        "version",
+        "withdrawn"
+      ],
+      "sha256": "dc3ce8ca451f3690871f077d8d9f4fdc4ca7079f1522ccf08c186a996566677a",
+      "unique_person_id": 0,
+      "duplicate_person_rows": 0,
+      "status_values": {}
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r3\\exp06",
+    "files": 7,
+    "report.json": {
+      "keys": [
+        "blocked",
+        "delayed_feedback_queue",
+        "evidence",
+        "oracle_free_policy",
+        "runs",
+        "status",
+        "summary"
+      ],
+      "status": "PARTIAL",
+      "evidence": "synthetic_only"
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r3\\exp07",
+    "files": 8
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r3\\exp08",
+    "files": 5
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r3\\exp09",
+    "files": 10,
+    "report.json": {
+      "keys": [
+        "budget",
+        "evidence",
+        "experiment",
+        "files",
+        "inputs",
+        "limits",
+        "manifest_version",
+        "outputs",
+        "replay",
+        "run_id",
+        "runtime",
+        "rust",
+        "seed",
+        "status"
+      ],
+      "status": "PARTIAL",
+      "evidence": "synthetic_only"
+    },
+    "evidence_manifest_v2.json": {
+      "keys": [
+        "budget",
+        "evidence",
+        "experiment",
+        "files",
+        "inputs",
+        "limits",
+        "manifest_version",
+        "outputs",
+        "replay",
+        "run_id",
+        "runtime",
+        "rust",
+        "seed",
+        "status"
+      ],
+      "status": "PARTIAL",
+      "evidence": "synthetic_only"
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r3\\exp10",
+    "files": 9,
+    "report.json": {
+      "keys": [
+        "behavior_prediction",
+        "blockers",
+        "events_per_cell",
+        "holdout",
+        "n_persons",
+        "persistent_personality_identification",
+        "protocol",
+        "seed",
+        "separation_check",
+        "sources",
+        "status",
+        "tasks"
+      ],
+      "status": "PARTIAL"
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r4\\exp01",
+    "files": 8
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r4\\exp02",
+    "files": 8
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r4\\exp03",
+    "files": 9
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r4\\exp04",
+    "files": 8
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r4\\exp05",
+    "files": 6
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r4\\exp06",
+    "files": 8
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r4\\exp07",
+    "files": 9,
+    "report.json": {
+      "keys": [
+        "behavior_prediction",
+        "blockers",
+        "events_per_cell",
+        "generators",
+        "holdout",
+        "n_persons",
+        "persistent_personality_identification",
+        "protocol",
+        "seed",
+        "separation_check",
+        "sources",
+        "status",
+        "tasks"
+      ],
+      "status": "PARTIAL"
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r4\\exp08",
+    "files": 12,
+    "report.json": {
+      "keys": [
+        "budget",
+        "evidence",
+        "experiment",
+        "files",
+        "inputs",
+        "limits",
+        "manifest_version",
+        "negative_budget_test",
+        "outputs",
+        "replay",
+        "run_id",
+        "runtime",
+        "rust",
+        "seed",
+        "status"
+      ],
+      "status": "PARTIAL",
+      "evidence": "synthetic_only"
+    },
+    "evidence_manifest_v2.json": {
+      "keys": [
+        "budget",
+        "evidence",
+        "experiment",
+        "files",
+        "inputs",
+        "limits",
+        "manifest_version",
+        "negative_budget_test",
+        "outputs",
+        "replay",
+        "run_id",
+        "runtime",
+        "rust",
+        "seed",
+        "status"
+      ],
+      "status": "PARTIAL",
+      "evidence": "synthetic_only"
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r4\\exp09",
+    "files": 12,
+    "component_grouped_ledger.jsonl": {
+      "rows": 1016,
+      "fields": [
+        "event_root",
+        "event_type",
+        "group_key",
+        "label_status",
+        "ledger_id",
+        "paired_future_status",
+        "parent_id",
+        "person_ids",
+        "source",
+        "source_archive_sha256",
+        "split",
+        "split_group",
+        "split_scheme",
+        "version",
+        "withdrawn"
+      ],
+      "sha256": "cfcb8e225b414bc471f715762dd28357ffdbaf79c4a318821ee27d59e8e0561c",
+      "unique_person_id": 0,
+      "duplicate_person_rows": 0,
+      "status_values": {}
+    },
+    "source_grouped_ledger.jsonl": {
+      "rows": 1016,
+      "fields": [
+        "event_root",
+        "event_type",
+        "group_key",
+        "label_status",
+        "ledger_id",
+        "paired_future_status",
+        "parent_id",
+        "person_ids",
+        "source",
+        "source_archive_sha256",
+        "split",
+        "split_group",
+        "split_scheme",
+        "version",
+        "withdrawn"
+      ],
+      "sha256": "9366ec838bb4b7253c7f697a77c5f3e1bab2b9e5bc3493f50bbbed60967b26c5",
+      "unique_person_id": 0,
+      "duplicate_person_rows": 0,
+      "status_values": {}
+    },
+    "speaker_grouped_ledger.jsonl": {
+      "rows": 1016,
+      "fields": [
+        "event_root",
+        "event_type",
+        "group_key",
+        "label_status",
+        "ledger_id",
+        "paired_future_status",
+        "parent_id",
+        "person_ids",
+        "source",
+        "source_archive_sha256",
+        "split",
+        "split_group",
+        "split_scheme",
+        "version",
+        "withdrawn"
+      ],
+      "sha256": "a34706fdd6eccec565d9edac582c6ba115e402d1eb172ba100c57ca4f8a7afec",
+      "unique_person_id": 0,
+      "duplicate_person_rows": 0,
+      "status_values": {}
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r4\\exp10",
+    "files": 8
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r5\\exp01",
+    "files": 8
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r5\\exp02",
+    "files": 9
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r5\\exp03",
+    "files": 5
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r5\\exp04",
+    "files": 9
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r5\\exp05",
+    "files": 8
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r5\\exp06",
+    "files": 9
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r5\\exp07",
+    "files": 11,
+    "observed_component_holdout.jsonl": {
+      "rows": 1016,
+      "fields": [
+        "decision_id",
+        "dialogue_id",
+        "event_index",
+        "event_root",
+        "event_ts",
+        "features",
+        "label",
+        "ledger_id",
+        "paired_future_status",
+        "parent_id",
+        "person_ids",
+        "provenance",
+        "source",
+        "source_archive_sha256",
+        "split",
+        "split_group",
+        "split_scheme",
+        "version",
+        "withdrawn"
+      ],
+      "sha256": "51e1e11ac9dccbe5fe34c50f7e08660cce050e4022a8a63e3fe4f26d4af941b1",
+      "unique_person_id": 0,
+      "duplicate_person_rows": 0,
+      "status_values": {}
+    },
+    "observed_source_holdout.jsonl": {
+      "rows": 1016,
+      "fields": [
+        "decision_id",
+        "dialogue_id",
+        "event_index",
+        "event_root",
+        "event_ts",
+        "features",
+        "label",
+        "ledger_id",
+        "paired_future_status",
+        "parent_id",
+        "person_ids",
+        "provenance",
+        "source",
+        "source_archive_sha256",
+        "split",
+        "split_group",
+        "split_scheme",
+        "version",
+        "withdrawn"
+      ],
+      "sha256": "c1bc8cb0c910d8915ca11e830300303de097412af913662054be6536f303df18",
+      "unique_person_id": 0,
+      "duplicate_person_rows": 0,
+      "status_values": {}
+    },
+    "observed_speaker_holdout.jsonl": {
+      "rows": 1016,
+      "fields": [
+        "decision_id",
+        "dialogue_id",
+        "event_index",
+        "event_root",
+        "event_ts",
+        "features",
+        "label",
+        "ledger_id",
+        "paired_future_status",
+        "parent_id",
+        "person_ids",
+        "provenance",
+        "source",
+        "source_archive_sha256",
+        "split",
+        "split_group",
+        "split_scheme",
+        "version",
+        "withdrawn"
+      ],
+      "sha256": "ad82a6cc5145e26565b2dff9676300062e0da81d6d94fac3e5fdef09b7ba2700",
+      "unique_person_id": 0,
+      "duplicate_person_rows": 0,
+      "status_values": {}
+    },
+    "observed_time_holdout.jsonl": {
+      "rows": 1016,
+      "fields": [
+        "decision_id",
+        "dialogue_id",
+        "event_index",
+        "event_root",
+        "event_ts",
+        "features",
+        "label",
+        "ledger_id",
+        "paired_future_status",
+        "parent_id",
+        "person_ids",
+        "provenance",
+        "source",
+        "source_archive_sha256",
+        "split",
+        "split_group",
+        "split_scheme",
+        "version",
+        "withdrawn"
+      ],
+      "sha256": "a9413a66bd5f1c571ccaa6ce830841a00febb79ed684463469d43a706dcece17",
+      "unique_person_id": 0,
+      "duplicate_person_rows": 0,
+      "status_values": {}
+    },
+    "synthetic_longitudinal.jsonl": {
+      "rows": 576,
+      "fields": [
+        "event_index",
+        "event_root",
+        "event_ts",
+        "ledger_id",
+        "parent_id",
+        "person_ids",
+        "source",
+        "source_archive_sha256",
+        "synthetic",
+        "version",
+        "withdrawn"
+      ],
+      "sha256": "ed8e0b1ecbce81a0e0b91c27aa085164bd9ad12440fbd5c2ddf3a1c1ffbfc85c",
+      "unique_person_id": 0,
+      "duplicate_person_rows": 0,
+      "status_values": {}
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r5\\exp08",
+    "files": 7,
+    "evidence_manifest_v2.json": {
+      "keys": [
+        "blockers",
+        "budget",
+        "evidence",
+        "generated_at",
+        "inputs",
+        "outputs",
+        "replay",
+        "run_id",
+        "runtime",
+        "seed",
+        "status",
+        "tests"
+      ],
+      "status": "PARTIAL",
+      "evidence": "synthetic_only"
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r5\\exp09",
+    "files": 6,
+    "report.json": {
+      "keys": [
+        "behavior_prediction",
+        "blockers",
+        "events_per_cell",
+        "generators",
+        "holdout",
+        "n_persons",
+        "persistent_personality_identification",
+        "protocol",
+        "seed",
+        "separation_check",
+        "sources",
+        "status",
+        "tasks"
+      ],
+      "status": "PARTIAL"
+    }
+  },
+  {
+    "dir": "D:\\codex\\six_rounds\\r5\\exp10",
+    "files": 7
+  }
+]
