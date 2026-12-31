@@ -683,3 +683,8 @@ python -B -m unittest tests.test_routing tests.test_coordination
 ## 最新完工批次深度分析
 
 - [十二组全文分析与实验合同](DEEP_ANALYSIS_2026-12-31.md)
+
+
+## 完工研究索引
+
+- [按组整理的完成内容、证据等级和缺口](COMPLETION_INDEX.md)
