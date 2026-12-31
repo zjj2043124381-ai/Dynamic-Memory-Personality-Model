@@ -1,0 +1,29 @@
+{
+  "dataset_id": "casino",
+  "corpus_version": "main-2021",
+  "license_id": "CC-BY-4.0",
+  "source_url": "https://github.com/kushalchawla/CaSiNo",
+  "paper_url": "https://aclanthology.org/2021.naacl-main.254/",
+  "retrieval_utc": "2026-12-31T12:40:49Z",
+  "raw_sha256": "4f2c4560a0070906ed018c3f0766e35f8f8f31b36274ebf35b608621915744ab",
+  "raw_bytes": 4300019,
+  "processed_utterance_rows": 14297,
+  "person_dialogue_rows": 2060,
+  "unique_pseudonymous_people": 2060,
+  "unique_dialogues": 1030,
+  "preprocessing_hash": "90dbf464d9df0c47bffac3d5081a576f28644d987e03a1e1de84da7c24eb1fef",
+  "split_hash": "e7d8420ef32e267993c0dfbe78519c1908741fb08019010c8a14d8def0277ba1",
+  "label_status": "observed_future",
+  "synthetic_fixture": false,
+  "counterfactual_status": "BLOCKED",
+  "raw_text_retained": false,
+  "pseudonymization": "HMAC-SHA256 key supplied out-of-band and never stored",
+  "ledger_parts": [
+    {"path":"data/casino_observed/ledger.part-000.jsonl","bytes":649325,"sha256":"65924126ec2a6e5b4fecef06b531525694b6d39992f5ba3e0bfd232055ef73f8"},
+    {"path":"data/casino_observed/ledger.part-001.jsonl","bytes":649196,"sha256":"69c17ebe78edfebd6f24d26094b75ad1d80ae3e50023541be64b0ea125d231b0"},
+    {"path":"data/casino_observed/ledger.part-002.jsonl","bytes":649359,"sha256":"301a248260b66cfca27df061e5944e2402eefaa9290c29077f67fd9b3b1f14a6"},
+    {"path":"data/casino_observed/ledger.part-003.jsonl","bytes":171878,"sha256":"b5b688c2a869f617007add5e89bf6299a5c7853d89499eccb3fa902a72c4ae7f"}
+  ]
+}
+
+
