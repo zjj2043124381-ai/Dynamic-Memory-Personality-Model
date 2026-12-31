@@ -23,4 +23,7 @@ class CounterfactualTests(unittest.TestCase):
         row=self.row()
         with self.assertRaises(ValueError): validate_records((row, row))
 
+    def test_missing_service_rejected(self):
+        with self.assertRaises(ValueError): validate_records((self.row(service_ok=None),))
+
 if __name__=="__main__": unittest.main()
