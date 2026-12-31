@@ -9,7 +9,7 @@
   "raw_bytes": 4300019,
   "processed_utterance_rows": 14297,
   "person_dialogue_rows": 2060,
-  "unique_pseudonymous_people": 2060,
+  "pseudonymous_person_dialogue_keys": 2060,`n  "stable_participant_ids_available": false,
   "unique_dialogues": 1030,
   "preprocessing_hash": "90dbf464d9df0c47bffac3d5081a576f28644d987e03a1e1de84da7c24eb1fef",
   "split_hash": "e7d8420ef32e267993c0dfbe78519c1908741fb08019010c8a14d8def0277ba1",
@@ -25,5 +25,6 @@
     {"path":"data/casino_observed/ledger.part-003.jsonl","bytes":171878,"sha256":"b5b688c2a869f617007add5e89bf6299a5c7853d89499eccb3fa902a72c4ae7f"}
   ]
 }
+
 
 
