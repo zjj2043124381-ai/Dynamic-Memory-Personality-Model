@@ -31,6 +31,7 @@ def derive_seed(root_seed: int, namespace: str, stream_id: str, split_hash: str,
 
 def ledger_hash(records) -> str:
     rows = [r.as_dict() if isinstance(r, SeedRecord) else dict(r) for r in records]
+    rows.sort(key=lambda row: (row["run_id"], row["namespace"], row["stream_id"]))
     return hashlib.sha256(canonical_json(rows).encode("utf-8")).hexdigest()
 
 def validate_records(records) -> str:
