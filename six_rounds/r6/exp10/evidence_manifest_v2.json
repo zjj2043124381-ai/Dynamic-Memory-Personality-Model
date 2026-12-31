@@ -1,0 +1,37 @@
+{
+  "run_id": "r6-exp10-20270106",
+  "runtime": "3.14.9 | packaged by Anaconda, Inc. | (main, Oct 23 2026, 01:07:17) [MSC v.1942 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "seed": 20270106,
+  "budget": {
+    "items": 600,
+    "agents": 6,
+    "sources": 30,
+    "rho_grid": [
+      0,
+      0.25,
+      0.5,
+      0.75,
+      1
+    ],
+    "interleavings": 5
+  },
+  "transcript_count": 90000,
+  "grid_rows": 150,
+  "tests": "python -m unittest -v test_exp10.py -> 4/4 OK",
+  "status": "PARTIAL",
+  "evidence": "synthetic_only",
+  "blockers": [
+    "live_model_receipts",
+    "real_concurrency_store",
+    "api_billing",
+    "human_holdout",
+    "causal_personality_evidence"
+  ],
+  "sha256": {
+    "run_exp10.py": "087470394673d5d500f5f20840d7189af5732252a20603395f225f66e2ee4b7c",
+    "test_exp10.py": "71679a764879e390dca56ad614df4c246d48010dcdc91eac55deb16a9f391734",
+    "results.json": "2636703b9cb8913a57f8a7492a05c78b9c78291bab70fc966729f994534cf287",
+    "README.md": "9d39994054169c49cb9c7fc7bb6253c1e72d917aaf30cb1e5524008d8d069f19"
+  }
+}
