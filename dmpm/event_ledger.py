@@ -48,3 +48,92 @@ class EventLedgerRecord:
 
     def as_dict(self) -> dict[str, object]:
         return asdict(self)
+
+
+@dataclass(frozen=True)
+class Event:
+    """Immutable lineage event used by the frozen P0 protocol."""
+    event_id: str
+    person_id: str
+    event_root: str
+    source_id: str
+    version: int
+    parent_ids: tuple[str, ...] = ()
+    valid_from: float = 0.0
+    valid_to: float | None = None
+    available_at: float = 0.0
+    feedback_delay: float = 0.0
+    revoked: bool = False
+    superseded: bool = False
+    derivation_hash: str = ""
+
+    def __post_init__(self) -> None:
+        if not all(isinstance(v, str) and v for v in
+                   (self.event_id, self.person_id, self.event_root, self.source_id)):
+            raise ValueError("event identifiers are required")
+        if type(self.version) is not int or self.version < 1:
+            raise ValueError("version must be positive")
+        if self.valid_to is not None and self.valid_to < self.valid_from:
+            raise ValueError("invalid validity interval")
+        if self.available_at < self.valid_from or self.feedback_delay < 0:
+            raise ValueError("invalid availability or delay")
+        if len(set(self.parent_ids)) != len(self.parent_ids):
+            raise ValueError("duplicate parent")
+        if not self.derivation_hash:
+            raise ValueError("derivation hash is required")
+
+def validate_ledger(events) -> tuple[Event, ...]:
+    events = tuple(events)
+    by_id = {e.event_id: e for e in events}
+    if len(by_id) != len(events):
+        raise ValueError("duplicate event_id")
+    for event in events:
+        for parent in event.parent_ids:
+            if parent not in by_id:
+                raise ValueError("missing parent")
+            if by_id[parent].available_at > event.available_at:
+                raise ValueError("parent unavailable before child")
+    remaining = set(by_id)
+    while remaining:
+        ready = {eid for eid in remaining
+                 if set(by_id[eid].parent_ids).isdisjoint(remaining)}
+        if not ready:
+            raise ValueError("cyclic event lineage")
+        remaining -= ready
+    return events
+
+def withdrawal_closure(events, revoked_ids) -> frozenset[str]:
+    events = validate_ledger(events)
+    by_id = {e.event_id: e for e in events}
+    revoked = set(revoked_ids)
+    if not revoked <= by_id.keys():
+        raise ValueError("unknown revoked event")
+    changed = True
+    while changed:
+        changed = False
+        for event in events:
+            if event.event_id not in revoked and set(event.parent_ids) & revoked:
+                revoked.add(event.event_id)
+                changed = True
+    sources = {by_id[eid].source_id for eid in revoked}
+    revoked.update(e.event_id for e in events if e.source_id in sources)
+    changed = True
+    while changed:
+        changed = False
+        for event in events:
+            if event.event_id not in revoked and set(event.parent_ids) & revoked:
+                revoked.add(event.event_id)
+                changed = True
+    return frozenset(revoked)
+
+def active_at(events, cutoff: float, revoked_ids=()) -> tuple[str, ...]:
+    events = validate_ledger(events)
+    revoked_ids = tuple(revoked_ids)
+    withdrawn = withdrawal_closure(events, revoked_ids) if revoked_ids else frozenset()
+    visible = [event for event in events
+               if event.event_id not in withdrawn and not event.revoked
+               and event.available_at <= cutoff
+               and event.valid_from <= cutoff
+               and (event.valid_to is None or cutoff < event.valid_to)
+               and not event.superseded]
+    return tuple(sorted(event.event_id for event in visible))
