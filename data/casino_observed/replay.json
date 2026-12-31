@@ -1,0 +1,18 @@
+{
+  "code_sha256": "c5018f314f25f6edfad5ae7cb87b28ee2600172bc48fc1ee6104400b9cfc6375",
+  "dual_implementation": {
+    "reason": "No independent importer implementation was available",
+    "status": "BLOCKED"
+  },
+  "exact_same_implementation": {
+    "result_hash_a": "ff47be15c7dc8bd1a8e073c129b627a8eca76c1cd8a934adbc5b6848300d2b5d",
+    "result_hash_b": "ff47be15c7dc8bd1a8e073c129b627a8eca76c1cd8a934adbc5b6848300d2b5d",
+    "row_count_a": 2060,
+    "row_count_b": 2060,
+    "status": "PASS"
+  },
+  "input_sha256": "4f2c4560a0070906ed018c3f0766e35f8f8f31b36274ebf35b608621915744ab",
+  "preprocessing_hash": "90dbf464d9df0c47bffac3d5081a576f28644d987e03a1e1de84da7c24eb1fef",
+  "split_hash": "e7d8420ef32e267993c0dfbe78519c1908741fb08019010c8a14d8def0277ba1"
+}
+
