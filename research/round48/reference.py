@@ -33,7 +33,7 @@ def _rebuild(past, targets, fit):
     answers = []
     for k, _ in targets:
         offset = .75*pooled + .25*local.get(k, 0.)
-        if n < 50 and abs(offset) <= .05:
+        if n < 50 and abs(offset) <= .05+1e-14:
             offset = 0.
         prior = min(.99, max(.01, fit[k]))
         anchor = min(.99, max(.01, fit[k]+offset))

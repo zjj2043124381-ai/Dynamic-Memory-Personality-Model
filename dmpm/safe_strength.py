@@ -58,7 +58,7 @@ class State:
         part, count = self.local.get(skill, (0., 0))
         shift = .75*(self.s/(self.n+6))+.25*(part/(count+6))
         i = clip(base)
-        muted = self.n < 50 and abs(shift) <= .05
+        muted = self.n < 50 and abs(shift) <= .05+1e-14
         a = i if muted else clip(base+shift)
         return i, a, self.n >= 50 or i < .6, shift
 
@@ -140,7 +140,7 @@ def thin(history, fit, trace):
             if w is None:
                 raise ValueError("missing warm-up")
             shift = residual/(n+6)
-            if n < 50 and abs(shift) <= .05:
+            if n < 50 and abs(shift) <= .05+1e-14:
                 shift = 0.
             errors = 0.
             if trace is not None:
