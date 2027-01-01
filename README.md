@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R49 · 个人记忆强度与退出 · 個人記憶強度與退出 · Matching and abstention · 個別の記憶強度と介入見送り · Intensidad individual y abstención**](research/round49/README.md) · **PARTIAL / BLOCKED**
+
+在 Duolingo 新留出的 5,746 个账号、126,204 次作答中，原个人系数的平均 Brier 损失比同条件错配高 0.000171。选择性干预比等权组合低 0.001749，仍比开发集优化的全局常数高 0.000010。11 项对照均未同时通过风险和成本要求。按预热是否全对重新校准并限制偏离后，平均损失略降，最差 5% 的平均损失却上升。追加分析复用了已计分样本。[预先登记](research/round49/PROTOCOL.md) · [参数锁定](research/round49/MODEL_LOCK.md) · [主实验](research/round49/results.json) · [成本](research/round49/budget.json) · [追加分析](research/round49/followup.json)。数据来自 [Settles 与 Meeder 的研究](https://aclanthology.org/P16-1174/)和 [aravinii 的公开镜像](https://www.kaggle.com/datasets/aravinii/duolingo-spaced-repetition-data/versions/1)，镜像标注 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，独立于代码许可。
+
 [**R48 · 固定个人边界与动态强度 · 個人界限與動態強度 · Personal bounds and memory strength · 個別の安全域と記憶の強さ · Límites individuales e intensidad de memoria**](research/round48/README.md) · **PARTIAL / BLOCKED**
 
 R48 用均一教育平台新留出的 11,143 个账号、608,280 次作答检验动态记忆。相对按步固定九成，预测损失高于先验的账号从 4,480 个降到 3,655 个。开发集选出的固定组合平均误差仍更低。11 项预设对照中，没有一项同时通过统计、个体风险和严格计费要求。后续无序前缀实验复用同批账号。在保留原端点规则时改用完整日估计个人系数，越线账号净少 18 个，仍待新样本复验。Junyi 数据及适用的改编数据遵循 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)，与代码许可分开。[数据隔离](research/round48/PROTOCOL.md) · [预先锁定的方案](research/round48/MODEL_LOCK.md) · [原始汇总](research/round48/results.json) · [成本](research/round48/budget.json)

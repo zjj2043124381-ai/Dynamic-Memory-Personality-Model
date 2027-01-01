@@ -1,0 +1,401 @@
+{
+  "diagnostics": {
+    "capped-capped_swap": {
+      "bank_means": {
+        "A": -0.0001462276222514771,
+        "B": -0.00011286761193949006
+      },
+      "incidence": {
+        "estimate": 0.08545074834667594,
+        "upper": 0.09550462318605286
+      },
+      "mean": {
+        "estimate": -0.00012982048874265792,
+        "upper": -4.002439346081248e-05
+      },
+      "paired": {
+        "estimate": 0.006099764476031423,
+        "upper": 0.007365713966696167
+      },
+      "tail": {
+        "estimate": 0.0035979799719841887,
+        "upper": 0.004762732450722408
+      }
+    },
+    "capped-global": {
+      "bank_means": {
+        "A": -1.2961064199943976e-05,
+        "B": -4.4103033871946813e-05
+      },
+      "incidence": {
+        "estimate": 0.2669683257918552,
+        "upper": 0.28234644485001803
+      },
+      "mean": {
+        "estimate": -2.8277320081092626e-05,
+        "upper": 1.929479422154113e-05
+      },
+      "paired": {
+        "estimate": 0.004269598069557079,
+        "upper": 0.004819219235518759
+      },
+      "tail": {
+        "estimate": 0.0029625141809540567,
+        "upper": 0.0036349360755793935
+      }
+    },
+    "own-pooled": {
+      "bank_means": {
+        "A": 9.077973840253503e-05,
+        "B": 0.0001008262170182365
+      },
+      "incidence": {
+        "estimate": 0.3304907761921337,
+        "upper": 0.34682834042961264
+      },
+      "mean": {
+        "estimate": 9.572080150172958e-05,
+        "upper": 0.00014842429877816605
+      },
+      "paired": {
+        "estimate": 0.0035322177539544005,
+        "upper": 0.004149762500343627
+      },
+      "tail": {
+        "estimate": -0.0017532022440870931,
+        "upper": -0.0011246726270957757
+      }
+    },
+    "remap-global": {
+      "bank_means": {
+        "A": 3.1585103124898225e-05,
+        "B": -2.4595383012994575e-05
+      },
+      "incidence": {
+        "estimate": 0.26905673512008355,
+        "upper": 0.28456710010306197
+      },
+      "mean": {
+        "estimate": 3.9543941402680005e-06,
+        "upper": 9.042841543681853e-05
+      },
+      "paired": {
+        "estimate": 0.007755409115172557,
+        "upper": 0.008896436886048836
+      },
+      "tail": {
+        "estimate": 0.005341417062792675,
+        "upper": 0.006615575029545191
+      }
+    },
+    "remap-mismatch": {
+      "bank_means": {
+        "A": -0.0002007501021564392,
+        "B": -0.00013920305977557833
+      },
+      "incidence": {
+        "estimate": 0.0866689871214758,
+        "upper": 0.09677951856183924
+      },
+      "mean": {
+        "estimate": -0.00017048001135095501,
+        "upper": -3.919744853629411e-05
+      },
+      "paired": {
+        "estimate": 0.008791308109972884,
+        "upper": 0.010533573472108686
+      },
+      "tail": {
+        "estimate": 0.004991281516012913,
+        "upper": 0.006612122313296586
+      }
+    },
+    "swap-pooled": {
+      "bank_means": {
+        "A": -6.951670386456307e-05,
+        "B": -8.070908045834074e-05
+      },
+      "incidence": {
+        "estimate": 0.21040723981900453,
+        "upper": 0.22519336786305283
+      },
+      "mean": {
+        "estimate": -7.502134296202495e-05,
+        "upper": -2.9719752664718445e-05
+      },
+      "paired": {
+        "estimate": 0.0026989995821335333,
+        "upper": 0.0032583426069659597
+      },
+      "tail": {
+        "estimate": 0.001706110548733486,
+        "upper": 0.0022158786270400905
+      }
+    }
+  },
+  "pilot_counts": [
+    2959,
+    1300
+  ],
+  "pilot_weights": [
+    0.4474350005062075,
+    0.681962090996765
+  ],
+  "release": "BLOCKED",
+  "samples": {
+    "all": {
+      "means": {
+        "capped": 0.09865090826264411,
+        "capped_swap": 0.09878072875138677,
+        "global": 0.0986791855827252,
+        "mismatch": 0.09885361998821644,
+        "own": 0.09944992835019445,
+        "pooled": 0.09935420754869272,
+        "projected": 0.09902516488611238,
+        "remap": 0.09868313997686548,
+        "selective": 0.09868882476764733,
+        "swap": 0.0992791862057307
+      },
+      "n": 5746,
+      "vs_global": {
+        "capped": {
+          "better": 2330,
+          "difference": -2.8277320081093738e-05,
+          "worse": 1534
+        },
+        "capped_swap": {
+          "better": 1877,
+          "difference": 0.00010154316866156643,
+          "worse": 1987
+        },
+        "mismatch": {
+          "better": 1870,
+          "difference": 0.0001744344054912389,
+          "worse": 1994
+        },
+        "own": {
+          "better": 1904,
+          "difference": 0.0007707427674692457,
+          "worse": 1960
+        },
+        "pooled": {
+          "better": 1902,
+          "difference": 0.0006750219659675122,
+          "worse": 1962
+        },
+        "projected": {
+          "better": 1955,
+          "difference": 0.00034597930338717275,
+          "worse": 1909
+        },
+        "remap": {
+          "better": 2318,
+          "difference": 3.954394140276429e-06,
+          "worse": 1546
+        },
+        "selective": {
+          "better": 1385,
+          "difference": 9.63918492212501e-06,
+          "worse": 741
+        },
+        "swap": {
+          "better": 1900,
+          "difference": 0.0006000006230054977,
+          "worse": 1964
+        }
+      }
+    },
+    "any_miss": {
+      "means": {
+        "capped": 0.10536238050602689,
+        "capped_swap": 0.10556448874957745,
+        "global": 0.10541538150566822,
+        "mismatch": 0.10566413027940191,
+        "own": 0.10647896945282594,
+        "pooled": 0.10631463569201278,
+        "projected": 0.10591653105978589,
+        "remap": 0.10537188452232328,
+        "selective": 0.1054164719256102,
+        "swap": 0.10617728493873255
+      },
+      "n": 3883,
+      "vs_global": {
+        "capped": {
+          "better": 1336,
+          "difference": -5.300099964132554e-05,
+          "worse": 1017
+        },
+        "capped_swap": {
+          "better": 1157,
+          "difference": 0.00014910724390923558,
+          "worse": 1196
+        },
+        "mismatch": {
+          "better": 1156,
+          "difference": 0.0002487487737336952,
+          "worse": 1197
+        },
+        "own": {
+          "better": 927,
+          "difference": 0.001063587947157718,
+          "worse": 1426
+        },
+        "pooled": {
+          "better": 928,
+          "difference": 0.0008992541863445669,
+          "worse": 1425
+        },
+        "projected": {
+          "better": 962,
+          "difference": 0.0005011495541176747,
+          "worse": 1391
+        },
+        "remap": {
+          "better": 1337,
+          "difference": -4.3496983344937235e-05,
+          "worse": 1016
+        },
+        "selective": {
+          "better": 395,
+          "difference": 1.090419941979226e-06,
+          "worse": 240
+        },
+        "swap": {
+          "better": 930,
+          "difference": 0.0007619034330643287,
+          "worse": 1423
+        }
+      }
+    },
+    "complete_pairs": {
+      "means": {
+        "capped": 0.09681937676053112,
+        "capped_swap": 0.09696351210034385,
+        "global": 0.0968556138915199,
+        "mismatch": 0.09701748422798363,
+        "own": 0.09775057600512833,
+        "pooled": 0.09762064838739835,
+        "projected": 0.09720559900903342,
+        "remap": 0.09682763464005892,
+        "selective": 0.09685802817272679,
+        "swap": 0.09750788908774641
+      },
+      "n": 1864,
+      "vs_global": {
+        "capped": {
+          "better": 768,
+          "difference": -3.623713098878378e-05,
+          "worse": 495
+        },
+        "capped_swap": {
+          "better": 613,
+          "difference": 0.00010789820882393941,
+          "worse": 650
+        },
+        "mismatch": {
+          "better": 610,
+          "difference": 0.0001618703364637264,
+          "worse": 653
+        },
+        "own": {
+          "better": 649,
+          "difference": 0.0008949621136084274,
+          "worse": 614
+        },
+        "pooled": {
+          "better": 649,
+          "difference": 0.0007650344958784472,
+          "worse": 614
+        },
+        "projected": {
+          "better": 671,
+          "difference": 0.0003499851175135099,
+          "worse": 592
+        },
+        "remap": {
+          "better": 763,
+          "difference": -2.797925146098834e-05,
+          "worse": 500
+        },
+        "selective": {
+          "better": 488,
+          "difference": 2.414281206883362e-06,
+          "worse": 234
+        },
+        "swap": {
+          "better": 648,
+          "difference": 0.0006522751962265011,
+          "worse": 615
+        }
+      }
+    },
+    "perfect": {
+      "means": {
+        "capped": 0.0846623700334142,
+        "capped_swap": 0.08464152312982243,
+        "global": 0.0846391164636765,
+        "mismatch": 0.08465865946182179,
+        "own": 0.08479949002409777,
+        "pooled": 0.08484677733907818,
+        "projected": 0.0846616786529539,
+        "remap": 0.08474197246746527,
+        "selective": 0.08466657360588145,
+        "swap": 0.08490166748310793
+      },
+      "n": 1863,
+      "vs_global": {
+        "capped": {
+          "better": 994,
+          "difference": 2.3253569737702318e-05,
+          "worse": 517
+        },
+        "capped_swap": {
+          "better": 720,
+          "difference": 2.4066661459265504e-06,
+          "worse": 791
+        },
+        "mismatch": {
+          "better": 714,
+          "difference": 1.954299814528604e-05,
+          "worse": 797
+        },
+        "own": {
+          "better": 977,
+          "difference": 0.00016037356042127027,
+          "worse": 534
+        },
+        "pooled": {
+          "better": 974,
+          "difference": 0.0002076608754016801,
+          "worse": 537
+        },
+        "projected": {
+          "better": 993,
+          "difference": 2.2562189277403055e-05,
+          "worse": 518
+        },
+        "remap": {
+          "better": 981,
+          "difference": 0.00010285600378877324,
+          "worse": 530
+        },
+        "selective": {
+          "better": 990,
+          "difference": 2.745714220495077e-05,
+          "worse": 501
+        },
+        "swap": {
+          "better": 970,
+          "difference": 0.00026255101943142845,
+          "worse": 541
+        }
+      }
+    }
+  },
+  "scope": "post hoc, same outcomes, no new cost claim",
+  "status": "PARTIAL",
+  "strata": [
+    "any_miss",
+    "perfect"
+  ]
+}
