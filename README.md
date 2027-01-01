@@ -8,6 +8,8 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R42 · 未来纠错与低成本蒸馏 · 未來糾錯與低成本蒸餾 · Future correction and low-cost distillation · 将来の誤差修正と低コスト蒸留 · Corrección futura y destilación de bajo coste**](research/round42/README.md) · **PARTIAL / BLOCKED**
+
 [**R41 · 提前预警与增量价值 · 提前預警與增量價值 · Early warning and incremental value · 早期警告と増分価値 · Alerta temprana y valor incremental**](research/round41/README.md) · **PARTIAL / BLOCKED**
 
 [**R40 · 等量调权与退出 · 等量調權與退出 · Matched exit decisions · 同量調整と解除 · Cuándo salir con el mismo ajuste**](research/round40/README.md) · **PARTIAL / BLOCKED**
