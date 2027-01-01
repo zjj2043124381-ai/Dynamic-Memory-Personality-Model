@@ -1,0 +1,934 @@
+{
+  "bootstrap": {
+    "alpha": 0.05,
+    "draws": 2000,
+    "seed": 50001
+  },
+  "conditional_grade": {
+    "banks": {
+      "A": 2338,
+      "B": 2347
+    },
+    "blocks": 2877,
+    "diagnosis": {
+      "abstained": 3362,
+      "active": 1250,
+      "arms": {
+        "base": {
+          "excess": 0.0,
+          "mean": 0.026140544216006256,
+          "paired_tail": 0.0,
+          "worse": 0,
+          "worst": 0.9801,
+          "worst_excess": 0.0
+        },
+        "chosen": {
+          "excess": -9.06710160373666e-06,
+          "mean": 0.026131477114402515,
+          "paired_tail": 0.0011940360646298931,
+          "worse": 509,
+          "worst": 0.9801,
+          "worst_excess": 0.009999999999999898
+        },
+        "chosen_reverse": {
+          "excess": 1.2934635399731445e-05,
+          "mean": 0.026153478851405988,
+          "paired_tail": 0.0012505614095856142,
+          "worse": 741,
+          "worst": 0.9801,
+          "worst_excess": 0.009999999999999787
+        },
+        "coin": {
+          "excess": 3.1235539660743374e-06,
+          "mean": 0.026143667769972328,
+          "paired_tail": 2.6901102088054365e-05,
+          "worse": 4612,
+          "worst": 0.9801,
+          "worst_excess": 3.81461380682957e-05
+        },
+        "minus": {
+          "excess": 1.1749667281854323e-05,
+          "mean": 0.026152293883288106,
+          "paired_tail": 0.0016397165657535946,
+          "worse": 2494,
+          "worst": 0.9801,
+          "worst_excess": 0.009999999999999787
+        },
+        "plus": {
+          "excess": -5.502559349705708e-06,
+          "mean": 0.026135041656656546,
+          "paired_tail": 0.0016563061618788478,
+          "worse": 2118,
+          "worst": 0.9801,
+          "worst_excess": 0.009999999999999898
+        }
+      },
+      "avoided": 4.890605897037815e-05,
+      "chosen_l1": 0.0006217268100060607,
+      "chosen_squared": 1.9337668979974212e-06,
+      "coverage": 0.26680896478121663,
+      "gain": 7.989518623670274e-05,
+      "harm": 7.082808463296607e-05,
+      "l1": 0.001172645201418981,
+      "missed": 4.53415167163472e-05,
+      "n": 4685,
+      "net": 2.3968774842062516e-06,
+      "opportunities": 4612,
+      "rare": {
+        "abstained": {
+          "brier": 0.0008435741282028204,
+          "count": 3,
+          "expected_harm": 8.940690447555418e-06,
+          "expected_positive_part": 5.3419938305430686e-05,
+          "harm": 6.40341515474911e-06,
+          "n": 3362,
+          "predicted": 0.0013086467187225553,
+          "rate": 0.000892325996430696
+        },
+        "active": {
+          "brier": 0.002110195035181772,
+          "count": 3,
+          "expected_harm": 5.186264693529541e-06,
+          "expected_positive_part": 7.833989918072736e-05,
+          "harm": 6.2729845189586895e-06,
+          "n": 1250,
+          "predicted": 0.0020523151502201058,
+          "rate": 0.0024
+        },
+        "offers": {
+          "brier": 0.0011868690401116864,
+          "count": 6,
+          "expected_harm": 1.4126955141084958e-05,
+          "expected_positive_part": 0.00013175983748615804,
+          "harm": 1.26763996737078e-05,
+          "n": 4612,
+          "predicted": 0.001510204728126705,
+          "rate": 0.0013009540329575022
+        }
+      },
+      "squared": 3.1235539660743573e-06,
+      "uptake": 0.2710320901994796,
+      "warning": {
+        "flags": 3362,
+        "hits": 3,
+        "lift": 0.6859012492563951,
+        "ranked_hits": 6.0,
+        "ranked_lift": 1.3718024985127901,
+        "uniform_hits": 4.373807458803122
+      }
+    },
+    "doses": {
+      "high": {
+        "coin_expected_loss": 0.026004697511026936,
+        "mean_abs_probability_change": 0.0017344960525810524,
+        "mean_abs_weight_change": 0.2326603871403026,
+        "mean_squared_change": 5.725267001950259e-06,
+        "moved": 4612,
+        "worst_label": 0.01
+      },
+      "low": {
+        "coin_expected_loss": 0.026000615509978422,
+        "mean_abs_probability_change": 0.0008241678089372794,
+        "mean_abs_weight_change": 0.09820251214715701,
+        "mean_squared_change": 1.643265953434468e-06,
+        "moved": 4612,
+        "worst_label": 0.01
+      }
+    },
+    "methods": {
+      "all": {
+        "better": 2494,
+        "cvar95": 0.4614189238567487,
+        "maximum": 0.9801,
+        "mean": 0.026135041656656546,
+        "worse": 2118
+      },
+      "equal": {
+        "better": 2506,
+        "cvar95": 0.46268042888602734,
+        "maximum": 0.9801,
+        "mean": 0.025998972244024986,
+        "worse": 2140
+      },
+      "fixed90": {
+        "better": 2506,
+        "cvar95": 0.46136804332494136,
+        "maximum": 0.9801,
+        "mean": 0.02611721026566834,
+        "worse": 2140
+      },
+      "flipped": {
+        "better": 509,
+        "cvar95": 0.4612564907439471,
+        "maximum": 0.9801,
+        "mean": 0.026153478851405988,
+        "worse": 741
+      },
+      "global": {
+        "better": 0,
+        "cvar95": 0.46120603060222676,
+        "maximum": 0.9801,
+        "mean": 0.026140544216006256,
+        "worse": 0
+      },
+      "high": {
+        "better": 2506,
+        "cvar95": 0.46284444703265587,
+        "maximum": 0.9801,
+        "mean": 0.025973422499505246,
+        "worse": 2140
+      },
+      "high_rev": {
+        "better": 2506,
+        "cvar95": 0.46263986155091896,
+        "maximum": 0.9801,
+        "mean": 0.02603597252254863,
+        "worse": 2140
+      },
+      "long": {
+        "better": 2506,
+        "cvar95": 0.4651006963704078,
+        "maximum": 0.9801,
+        "mean": 0.02593071984939765,
+        "worse": 2140
+      },
+      "low": {
+        "better": 2506,
+        "cvar95": 0.4628368390982403,
+        "maximum": 0.9801,
+        "mean": 0.025983169430469865,
+        "worse": 2140
+      },
+      "low_rev": {
+        "better": 2506,
+        "cvar95": 0.4625572274589173,
+        "maximum": 0.9801,
+        "mean": 0.026018061589486975,
+        "worse": 2140
+      },
+      "prior": {
+        "better": 2515,
+        "cvar95": 0.46991943269948183,
+        "maximum": 0.9710858704873221,
+        "mean": 0.026820630817102092,
+        "worse": 2170
+      },
+      "recency": {
+        "better": 2359,
+        "cvar95": 0.4608766356890007,
+        "maximum": 0.9801,
+        "mean": 0.026067053629034977,
+        "worse": 2289
+      },
+      "reverse": {
+        "better": 2118,
+        "cvar95": 0.4612478633861827,
+        "maximum": 0.9801,
+        "mean": 0.026152293883288106,
+        "worse": 2494
+      },
+      "rich": {
+        "better": 2744,
+        "cvar95": 0.4638753770518501,
+        "maximum": 0.9801,
+        "mean": 0.0259708179272522,
+        "worse": 1902
+      },
+      "selective": {
+        "better": 741,
+        "cvar95": 0.4613219312972156,
+        "maximum": 0.9801,
+        "mean": 0.026131477114402515,
+        "worse": 509
+      },
+      "short": {
+        "better": 2140,
+        "cvar95": 0.4611102278480473,
+        "maximum": 0.9801,
+        "mean": 0.026155608119126608,
+        "worse": 2506
+      }
+    },
+    "n": 4685,
+    "positive": 4561
+  },
+  "contrasts": {
+    "high-equal": {
+      "bank_means": {
+        "A": -0.0002090269183261328,
+        "B": -0.00010833779741799684
+      },
+      "incidence": {
+        "estimate": 0.46227190530988,
+        "upper": 0.4807811680756882
+      },
+      "mean": {
+        "estimate": -0.00015882305449013476,
+        "upper": -2.5304722606580855e-05
+      },
+      "paired": {
+        "estimate": 0.009044683569189622,
+        "upper": 0.009635860016220034
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.001185074643752948,
+        "upper": 0.002601045402878319
+      },
+      "worst_improved": false
+    },
+    "high-high_rev": {
+      "bank_means": {
+        "A": -0.0004633255640819492,
+        "B": -0.00026176269715302484
+      },
+      "incidence": {
+        "estimate": 0.46227190530988,
+        "upper": 0.4807811680756882
+      },
+      "mean": {
+        "estimate": -0.0003628257818370989,
+        "upper": -9.569254442057316e-05
+      },
+      "paired": {
+        "estimate": 0.018001172063075523,
+        "upper": 0.019178092010801714
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.001626824526995585,
+        "upper": 0.004471384999675247
+      },
+      "worst_improved": false
+    },
+    "high-low": {
+      "bank_means": {
+        "A": -3.753648120811243e-05,
+        "B": 1.583641718613422e-05
+      },
+      "incidence": {
+        "estimate": 0.2669735327963176,
+        "upper": 0.28553357580586514
+      },
+      "mean": {
+        "estimate": -1.0924611928192978e-05,
+        "upper": 2.3615639495746346e-05
+      },
+      "paired": {
+        "estimate": 0.0024865498223933234,
+        "upper": 0.0028307279982176417
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.0005158199320850487,
+        "upper": 0.0008901934731136622
+      },
+      "worst_improved": false
+    },
+    "low-equal": {
+      "bank_means": {
+        "A": -0.00017149043711802035,
+        "B": -0.00012417421460413105
+      },
+      "incidence": {
+        "estimate": 0.46227190530988,
+        "upper": 0.4807811680756882
+      },
+      "mean": {
+        "estimate": -0.0001478984425619417,
+        "upper": -3.1923405600745304e-05
+      },
+      "paired": {
+        "estimate": 0.0075736016731354616,
+        "upper": 0.008258659593238252
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.0006692547116678993,
+        "upper": 0.0018865419422092295
+      },
+      "worst_improved": false
+    },
+    "low-low_rev": {
+      "bank_means": {
+        "A": -0.000375513993438077,
+        "B": -0.0002803296140571081
+      },
+      "incidence": {
+        "estimate": 0.46227190530988,
+        "upper": 0.4807811680756882
+      },
+      "mean": {
+        "estimate": -0.00032805480838752975,
+        "upper": -9.597646840766089e-05
+      },
+      "paired": {
+        "estimate": 0.015073226803020793,
+        "upper": 0.016440584173866256
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.0007898840812716745,
+        "upper": 0.0031878318391228436
+      },
+      "worst_improved": false
+    },
+    "selective-all": {
+      "bank_means": {
+        "A": 9.510445810875982e-05,
+        "B": 6.576958597258066e-06
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.2089429557783988,
+        "upper": 0.22504456562576447
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": 5.096441108946254e-05,
+        "upper": 0.00012885165553135183
+      },
+      "paired": {
+        "estimate": 0.005658295091012278,
+        "upper": 0.006315128710818782
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 2.664182496825429e-05,
+        "upper": 0.0008136678277190818
+      },
+      "worst_improved": false
+    },
+    "selective-equal": {
+      "bank_means": {
+        "A": -0.0006110777948144807,
+        "B": -0.00011875137417507968
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.48495807989478873,
+        "upper": 0.504430285137861
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -0.00036560253033982937,
+        "upper": 0.0005524525394072487
+      },
+      "paired": {
+        "estimate": 0.0568248607677033,
+        "upper": 0.06367427246230799
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.004177995998783768,
+        "upper": 0.013439516222385164
+      },
+      "worst_improved": false
+    },
+    "selective-fixed90": {
+      "bank_means": {
+        "A": -7.798910643120809e-06,
+        "B": 3.8634843523241555e-05
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.4680256452408351,
+        "upper": 0.4871967114320997
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": 1.5353082844726837e-05,
+        "upper": 0.0002265780518836587
+      },
+      "paired": {
+        "estimate": 0.013318050275436099,
+        "upper": 0.014866595743100574
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.0027746908697711126,
+        "upper": 0.005238109379979979
+      },
+      "worst_improved": false
+    },
+    "selective-flipped": {
+      "bank_means": {
+        "A": -7.93298453744085e-05,
+        "B": -0.00020274505484228525
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.28374157488081536,
+        "upper": 0.3017040570594611
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -0.00014086499748949477,
+        "upper": 2.957607844257011e-05
+      },
+      "paired": {
+        "estimate": 0.011074210887989372,
+        "upper": 0.012192915776658151
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.0017407069814139309,
+        "upper": 0.0040254337527694485
+      },
+      "worst_improved": false
+    },
+    "selective-global": {
+      "bank_means": {
+        "A": -2.9850454898521436e-05,
+        "B": -9.099936473072563e-05
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.28374157488081536,
+        "upper": 0.3017040570594611
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -6.033946419016619e-05,
+        "upper": 2.4872295946805753e-05
+      },
+      "paired": {
+        "estimate": 0.005563662528921165,
+        "upper": 0.006122962307609427
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.0009251337730208364,
+        "upper": 0.0019310003611030877
+      },
+      "worst_improved": false
+    },
+    "selective-long": {
+      "bank_means": {
+        "A": -0.002921017787712848,
+        "B": -0.0018363110104049065
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.48495807989478873,
+        "upper": 0.504430285137861
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -0.002380180099799811,
+        "upper": -0.0005544228274083195
+      },
+      "paired": {
+        "estimate": 0.1045953284078597,
+        "upper": 0.117271214253209
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": -0.009601273198738158,
+        "upper": 0.006256509679089646
+      },
+      "worst_improved": false
+    },
+    "selective-prior": {
+      "bank_means": {
+        "A": -0.07979078574179527,
+        "B": -0.06866179331493867
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.1719546276508302,
+        "upper": 0.18641106366168417
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -0.07424184047948125,
+        "upper": -0.06773635432793848
+      },
+      "paired": {
+        "estimate": 0.31793031680656597,
+        "upper": 0.3474536568941023
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.1671539455772354,
+        "upper": 0.19249977717663377
+      },
+      "worst_improved": false
+    },
+    "selective-recency": {
+      "bank_means": {
+        "A": -0.00018196020345171663,
+        "B": 8.333571485843517e-05
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.48216340621403914,
+        "upper": 0.5011578918508698
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -4.968295205689634e-05,
+        "upper": 0.0006019809514655078
+      },
+      "paired": {
+        "estimate": 0.044394411254365065,
+        "upper": 0.049026583273161194
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.00108615232279341,
+        "upper": 0.008651403841209347
+      },
+      "worst_improved": false
+    },
+    "selective-reverse": {
+      "bank_means": {
+        "A": -0.000193048895302967,
+        "B": -0.00022768236611022394
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.46375143843498273,
+        "upper": 0.4794139221888237
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -0.00021031723608192635,
+        "upper": -2.382821816031985e-05
+      },
+      "paired": {
+        "estimate": 0.011892557853379622,
+        "upper": 0.012782265967879345
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.0016025910779919883,
+        "upper": 0.004035391186757425
+      },
+      "worst_improved": false
+    },
+    "selective-rich": {
+      "bank_means": {
+        "A": -0.0020826993503890766,
+        "B": -0.003865393908304019
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.614335032056551,
+        "upper": 0.633488124367004
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -0.0029715556045656387,
+        "upper": -0.0001588770407796999
+      },
+      "paired": {
+        "estimate": 0.19627658135021492,
+        "upper": 0.22059631738086496
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": -0.04164058124841896,
+        "upper": -0.030327514356802775
+      },
+      "worst_improved": false
+    },
+    "selective-short": {
+      "bank_means": {
+        "A": -2.9850454898521436e-05,
+        "B": -9.099936473072563e-05
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.28374157488081536,
+        "upper": 0.3017040570594611
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -6.033946419016619e-05,
+        "upper": 2.4872295946805753e-05
+      },
+      "paired": {
+        "estimate": 0.005563662528921165,
+        "upper": 0.006122962307609427
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.0009251337730208364,
+        "upper": 0.0019310003611030877
+      },
+      "worst_improved": false
+    }
+  },
+  "joint_pass_count": 0,
+  "lock": "7419902b27183b3e755bce2239bf05e323501e45",
+  "release": "BLOCKED",
+  "status": "PARTIAL",
+  "submission": {
+    "banks": {
+      "A": 3050,
+      "B": 3033
+    },
+    "blocks": 3044,
+    "diagnosis": {
+      "abstained": 2366,
+      "active": 3710,
+      "arms": {
+        "base": {
+          "excess": 0.0,
+          "mean": 0.11007600431679469,
+          "paired_tail": 0.0,
+          "worse": 0,
+          "worst": 0.9758639684853122,
+          "worst_excess": 0.0
+        },
+        "chosen": {
+          "excess": -6.033946419016624e-05,
+          "mean": 0.11001566485260453,
+          "paired_tail": 0.005563662528921164,
+          "worse": 1726,
+          "worst": 0.9758639684853122,
+          "worst_excess": 0.010000000000000009
+        },
+        "chosen_reverse": {
+          "excess": 8.052553329932861e-05,
+          "mean": 0.11015652985009403,
+          "paired_tail": 0.006449323603963269,
+          "worse": 1984,
+          "worst": 0.9780261050019956,
+          "worst_excess": 0.010000000000000009
+        },
+        "coin": {
+          "excess": 1.9336948306065668e-05,
+          "mean": 0.11009534126510076,
+          "paired_tail": 4.7067201176454444e-05,
+          "worse": 6076,
+          "worst": 0.9758685554777935,
+          "worst_excess": 6.599637013016135e-05
+        },
+        "minus": {
+          "excess": 0.0001499777718917602,
+          "mean": 0.11022598208868646,
+          "paired_tail": 0.0082943642955833,
+          "worse": 3255,
+          "worst": 0.9801,
+          "worst_excess": 0.010000000000000009
+        },
+        "plus": {
+          "excess": -0.00011130387527962886,
+          "mean": 0.10996470044151507,
+          "paired_tail": 0.0077660973882189245,
+          "worse": 2821,
+          "worst": 0.9716371109555869,
+          "worst_excess": 0.01000000000000012
+        }
+      },
+      "avoided": 0.0004114350780884337,
+      "chosen_l1": 0.002243272613756626,
+      "chosen_squared": 1.0093034554580852e-05,
+      "coverage": 0.6098964326812428,
+      "gain": 0.0005880220790596849,
+      "harm": 0.0005276826148695187,
+      "l1": 0.00392041666827943,
+      "missed": 0.0004623994891778963,
+      "n": 6083,
+      "net": 4.509205337313513e-05,
+      "opportunities": 6076,
+      "rare": {
+        "abstained": {
+          "brier": 0.038545249358725456,
+          "count": 109,
+          "expected_harm": 0.00021033103861835628,
+          "expected_positive_part": 0.0004269890384255422,
+          "harm": 0.0001685941443176779,
+          "n": 2366,
+          "predicted": 0.05723328971785697,
+          "rate": 0.04606931530008453
+        },
+        "active": {
+          "brier": 0.011358175375400468,
+          "count": 47,
+          "expected_harm": 6.175290724207575e-05,
+          "expected_positive_part": 0.0004808437710800831,
+          "harm": 7.460160408639004e-05,
+          "n": 3710,
+          "predicted": 0.010509634372460715,
+          "rate": 0.012668463611859838
+        },
+        "offers": {
+          "brier": 0.02194484704171826,
+          "count": 156,
+          "expected_harm": 0.000272083945860432,
+          "expected_positive_part": 0.0009078328095056253,
+          "harm": 0.00024319574840406794,
+          "n": 6076,
+          "predicted": 0.02870386882723483,
+          "rate": 0.025674786043449638
+        }
+      },
+      "squared": 1.9336948306065028e-05,
+      "uptake": 0.6105990783410138,
+      "warning": {
+        "flags": 2366,
+        "hits": 109,
+        "lift": 1.7943407677135488,
+        "ranked_hits": 156.0,
+        "ranked_lift": 2.5680473372781063,
+        "uniform_hits": 60.74654377880184
+      }
+    },
+    "doses": {
+      "high": {
+        "coin_expected_loss": 0.11040385721937278,
+        "mean_abs_probability_change": 0.004186412546977671,
+        "mean_abs_weight_change": 0.13218795917151585,
+        "mean_squared_change": 2.2589836428414472e-05,
+        "moved": 6078,
+        "worst_label": 0.010000000000000094
+      },
+      "low": {
+        "coin_expected_loss": 0.11039739634457618,
+        "mean_abs_probability_change": 0.0033478511865827373,
+        "mean_abs_weight_change": 0.08798742252630302,
+        "mean_squared_change": 1.6128961631823225e-05,
+        "moved": 6078,
+        "worst_label": 0.010000000000000094
+      }
+    },
+    "methods": {
+      "all": {
+        "better": 3255,
+        "cvar95": 0.7571484499125719,
+        "maximum": 0.9716371109555869,
+        "mean": 0.10996470044151507,
+        "worse": 2821
+      },
+      "equal": {
+        "better": 2950,
+        "cvar95": 0.7529970957387572,
+        "maximum": 0.9399673762251957,
+        "mean": 0.11038126738294438,
+        "worse": 3133
+      },
+      "fixed90": {
+        "better": 2950,
+        "cvar95": 0.7544004008677695,
+        "maximum": 0.9634819532779519,
+        "mean": 0.11000031176975981,
+        "worse": 3133
+      },
+      "flipped": {
+        "better": 1726,
+        "cvar95": 0.7554343847561267,
+        "maximum": 0.9780261050019956,
+        "mean": 0.11015652985009403,
+        "worse": 1984
+      },
+      "global": {
+        "better": 0,
+        "cvar95": 0.7562499579645197,
+        "maximum": 0.9758639684853122,
+        "mean": 0.11007600431679469,
+        "worse": 0
+      },
+      "high": {
+        "better": 2950,
+        "cvar95": 0.7541821703825093,
+        "maximum": 0.9499673762251956,
+        "mean": 0.11022244432845424,
+        "worse": 3133
+      },
+      "high_rev": {
+        "better": 2950,
+        "cvar95": 0.7525553458555141,
+        "maximum": 0.9300202884751012,
+        "mean": 0.11058527011029133,
+        "worse": 3133
+      },
+      "long": {
+        "better": 2950,
+        "cvar95": 0.7667763649362785,
+        "maximum": 0.9171208467371104,
+        "mean": 0.11239584495240434,
+        "worse": 3133
+      },
+      "low": {
+        "better": 2950,
+        "cvar95": 0.7536663504504245,
+        "maximum": 0.9458187858965919,
+        "mean": 0.11023336894038241,
+        "worse": 3133
+      },
+      "low_rev": {
+        "better": 2950,
+        "cvar95": 0.7528764663691527,
+        "maximum": 0.9341341229483282,
+        "mean": 0.11056142374876995,
+        "worse": 3133
+      },
+      "prior": {
+        "better": 1041,
+        "cvar95": 0.5900211461603047,
+        "maximum": 0.7568219751050694,
+        "mean": 0.18425750533208582,
+        "worse": 5042
+      },
+      "recency": {
+        "better": 3014,
+        "cvar95": 0.7560889394147472,
+        "maximum": 0.9649686185090758,
+        "mean": 0.11006534780466143,
+        "worse": 3068
+      },
+      "reverse": {
+        "better": 2821,
+        "cvar95": 0.7555725006595485,
+        "maximum": 0.9801,
+        "mean": 0.11022598208868646,
+        "worse": 3255
+      },
+      "rich": {
+        "better": 3745,
+        "cvar95": 0.7988156729859595,
+        "maximum": 0.9730639609476041,
+        "mean": 0.11298722045717016,
+        "worse": 2337
+      },
+      "selective": {
+        "better": 1984,
+        "cvar95": 0.7571750917375405,
+        "maximum": 0.9758639684853122,
+        "mean": 0.11001566485260453,
+        "worse": 1726
+      },
+      "short": {
+        "better": 0,
+        "cvar95": 0.7562499579645197,
+        "maximum": 0.9758639684853122,
+        "mean": 0.11007600431679469,
+        "worse": 0
+      }
+    },
+    "n": 6083,
+    "positive": 4686
+  },
+  "test": {
+    "counts": {
+      "active": 6719,
+      "early": 64,
+      "new": 6147,
+      "pairs": 3039,
+      "partitions": {
+        "A": 3050,
+        "B": 3033
+      },
+      "previous": 572,
+      "registered": 8744,
+      "scored": 6083,
+      "singleton": 5
+    },
+    "sha256": "de1bd7f397e04f7732df9b68cee5943d8b0d7389a951740d5f4c054ec56d3f4b",
+    "stage": "test",
+    "term": "2014J"
+  }
+}
