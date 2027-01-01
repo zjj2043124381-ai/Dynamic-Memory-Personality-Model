@@ -26,6 +26,11 @@ def project(c, p, cap=.005):
     return max(1-sqrt((1-c)**2+cap), min(p, sqrt(c*c+cap)))
 
 
+def disagree(g, local):
+    """Numerical zeros do not vote. Audit all near-zero signs with rational arithmetic."""
+    return min(abs(g), abs(local)) >= 1e-12 and g*local < 0
+
+
 def offer(arm, base, g, local, n, m):
     if arm == "equal":
         return clip(base+.5*(g+local))
@@ -43,7 +48,7 @@ def offer(arm, base, g, local, n, m):
     if arm == "clock":
         return anchor
     w = .5 if arm == "strength" else (m+1)/(2*m+6)
-    r = 1. if arm == "ratio" else (n+2)/(n+4)*(.5 if g*local < 0 else 1.)
+    r = 1. if arm == "ratio" else (n+2)/(n+4)*(.5 if disagree(g, local) else 1.)
     p = clip(base+.5*r*((1-w)*g+w*local))
     return project(anchor, p) if arm == "bounded" else p
 
@@ -76,12 +81,15 @@ class Revisions:
     def __init__(self, fit):
         self.fit = tuple(fit)
         self.global_votes = Votes()
-        self.parts = [Votes() for _ in fit]
+        self.parts = [Votes() for _ in self.fit]
         self.events = {}
 
     def apply(self, event, version, source, part, label):
+        for key in (event, source):
+            if type(key) is not int and not (type(key) is str and key.strip()):
+                raise ValueError("missing or ambiguous event/source ID")
         if (type(version) is not int or version < 1 or type(part) is not int
-                or not 0 <= part < len(self.fit) or label not in (0, 1)):
+                or not 0 <= part < len(self.fit) or type(label) is not int or label not in (0, 1)):
             raise ValueError("invalid revision")
         row = version, source, part, label
         previous = self.events.get(event)

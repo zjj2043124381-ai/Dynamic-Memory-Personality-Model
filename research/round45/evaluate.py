@@ -10,7 +10,7 @@ import numpy as np
 from dmpm.account_holdout import digest
 from dmpm.activation_cost import encode
 from dmpm.person_risk import paired_risk
-from dmpm.quiz_trust import ARMS, GATE, Revisions, priors, score
+from dmpm.quiz_trust import ARMS, GATE, Revisions, disagree, priors, score
 from research.round42.evaluate import EPS, incidence
 from research.round43.evaluate import budget_check, measure_rows
 from .cost import load, validate
@@ -110,7 +110,7 @@ def evaluate(folder, budget):
                 max_extra = max(max_extra, p*p-c*c, (1-p)**2-(1-c)**2)
                 row = [(traces[a][j][k][0]-y)**2 for a in ARMS]
                 for label in ("all", "m0" if not m else "m1" if m == 1 else "m2plus",
-                              "conflict" if g*local < 0 else "other", "topic_"+str(part)):
+                              "conflict" if disagree(g, local) else "other", "topic_"+str(part)):
                     group[label].append(row)
             for label, rows in group.items():
                 mean = [fmean(a) for a in zip(*rows)]
