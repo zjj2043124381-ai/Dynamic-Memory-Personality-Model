@@ -101,18 +101,23 @@ def assess(data, ledger, split, table, seed):
                 vs_static=relative(x))
 
 
-def stress(table):
-    rng = np.random.Generator(np.random.PCG64(38003))
+def scenarios(seed):
+    rng = np.random.Generator(np.random.PCG64(seed))
     high = rng.integers(2, size=(512, 1)).astype(bool)
     u = rng.random((512, 110))
     cue = rng.integers(2, size=u.shape).tolist()
     t = np.arange(110)
-    out = {}
     for name, flip in dict(stable=False, reversal=t >= 50, recurrence=(t >= 50) & (t < 80),
                            burst=(t >= 50) & (t < 53), null=False).items():
         probs = .5 if name == "null" else np.where(high ^ flip, .84, .16)
         y = (u < probs).astype(int).tolist()
         data = [[[(a, b)] for a, b in zip(cs, ys)] for cs, ys in zip(cue, y)]
+        yield name, data
+
+
+def stress(table):
+    out = {}
+    for name, data in scenarios(38003):
         scores = {p: [replay(h, p, table) for h in data] for p in POLICIES}
         x = np.array([scores[p] for p in POLICIES])[:, :, 1].T
         out[name] = dict(vs_static=relative(x), activation=describe(scores["guarded"]))

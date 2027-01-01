@@ -179,3 +179,46 @@ class FitTests(unittest.TestCase):
         del ledger["static"]
         with self.assertRaises(ValueError):
             matrix(ledger, "test", data)
+
+
+@unittest.skipIf(np is None, "requires numpy and psutil")
+class LateTests(unittest.TestCase):
+    def test_continuous_guard(self):
+        from research.round38.late import continuous
+        for p, q, spent in product((0., .2, .7, 1.), (0., .3, 1.), (-.5, 0., .039, .04)):
+            f = continuous([p], [q], spent)
+            self.assertTrue(0 <= f <= 1)
+            risk = max((p+f*(q-p)-y)**2-(p-y)**2 for y in (0, 1))
+            self.assertLessEqual(risk, (LIMIT-spent)/2+1e-12)
+            if f < 1:
+                self.assertAlmostEqual(risk, (LIMIT-spent)/2)
+
+    def test_late_alarm_direction(self):
+        from research.round38.late import evidence
+        prefix = list(range(51))+[50]*8
+        self.assertEqual(evidence(prefix, 1), 0)
+        self.assertGreater(evidence(prefix, -1), 6)
+        self.assertEqual(evidence(list(range(51)), 1), 0)
+
+    def test_no_current_outcome_in_alarm(self):
+        from research.round38.late import replay_alarm
+        h = [[(0, 1)]]*50+[[(0, 0)]]*30
+        _, peak, _, alarms = replay_alarm(h)
+        self.assertGreater(alarms[0], 50)
+        self.assertLessEqual(peak["continuous"], LIMIT+1e-12)
+        i = alarms[0]
+        self.assertEqual(replay_alarm(h[:i]+[[(0, 1)]])[3], [i])
+
+    def test_invalid_transfer_archive(self):
+        from research.round38.late import transfer
+        with tempfile.TemporaryDirectory() as td:
+            bad = Path(td)/"sample.zip"
+            bad.write_bytes(b"incorrect")
+            with self.assertRaises(ValueError):
+                transfer(bad)
+
+    def test_vanishing_moves_on_stationary_constant(self):
+        from research.round38.late import summarize
+        out = summarize([[[(0, 1)]]*100, [[(1, 0)]]*80])
+        self.assertEqual(out["alarms"], 0)
+        self.assertEqual(out["vs_static"]["continuous"]["harm"], 0.)
