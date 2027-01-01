@@ -27,12 +27,14 @@ def endpoint(i, a, w, exit_now):
 
 
 def joint(arm, base, g, local, n, m, w):
-    if arm in ("clock", "half"):
+    if arm == "clock":
         return offer(arm, base, g, local, n, m)
     a = clip(base+.5*(g+local))
     if arm == "equal":
         return a
     i = clip(base)
+    if arm == "half":
+        return .5*(i+a)
     if arm == "fixed90":
         return i+.9*(a-i)
     if arm == "person":
