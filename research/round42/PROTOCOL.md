@@ -1,0 +1,25 @@
+# R42 | Future correction, conditional expert choice and low-cost distillation
+
+**PARTIAL / BLOCKED.** Freeze before opening test scores. The hypotheses are motivated by R41's observed failures. No selection among policies on held-out scores.
+
+## Information and population
+
+Use the pinned MovieLens 32M archive, R39 ranking, R41 timestamp compression, censoring and outcome. Fit R40 on ranks 1–1600 of 2019–20, train the student on 1601–3200 and the routing rule on 3201–4800. Development reuses historical accounts. The primary chronological check is 2022–23 ranks 5401–7260 (1,860). Report 2021 ranks 5401–5584 (184) separately as an imprecise sensitivity check. No pooling, no further use as fresh data. Input extraction and population checks allowed before freezing. No held-out labels for fitting. Warm up 10 timestamp batches. At most 110 batches. Mean binary Brier over posted ratings within batch, then batches within account, then accounts. Forecast both cue probabilities before revealing a batch.
+
+## Predictors
+
+Teacher = equal probability blend of the frozen R41b cue forecast and R40 calibrated forecast. Fit a 10-column linear student by account-weighted ridge (.0001 except intercept) to teacher probabilities. Use intercept, prior smoothed positive fraction s, gap r = fast − s (.13 update), r|r|, rt/100, last − fast, current Comedy cue, prior cue frequency minus s, R37 Q minus s and R37 window8 minus s. Clip to [.01,.99]. Hard-label counterpart has identical capacity, training set and penalty.
+
+Router acts on nonoverlapping four-batch blocks starting at zero-based t = 10,14,... . Freeze an expert and mixing fraction for the block. Expert predictions still update each batch. At entry the three bits are t≥30, |last−fast|≥.5 and |Q−s|≥.20. For each cell and candidate expert (Q, window8) learn moments A = d(y−p) and B = d², p the student, d the expert minus p. Average over ratings per batch and sum with account weight 1/(number of scored batches). Use all observed training batches, truncated paths included. Compare λ = clip(ΣA/(ΣB+.01),0,.75), choose the higher predicted gain 2λΣA−λ²ΣB (Q first on ties, zero if nonpositive). Match a myopic rule fitted only to each block's opening batch but also committed for four. Keep original fractions for the unprotected rule.
+
+Primary **repair** applies the four-step rule. For t<30 reduce the resulting displacement from R41 anchor to 75%, using only observed history length. Otherwise apply it unmodified. The same protection applies to the one-step control. Include the student with this protection alone, plain student, hard-label model, unprotected four-step, teacher, cue, R41 hard cap, R41 anchor, uniform, fixed, Q, window8, R37 adaptive and R40 calibrated. Report realized decisions and imitation quality. No claim that all internal experts are free.
+
+## Diagnostics
+
+Separate mean improvement in the first 20 scored batches from that afterwards. Use common support per segment and disclose counts. On fixed, complete four-step blocks report immediate, later and total gain of repair against the protected student. Separately evaluate memory writing: after the first scored surprise |last observed batch mean minus pre-update fast|≥.5, compare a normal student with skipping just that fast-level update, holding last outcome, other states and future feedback fixed. Report next one and next four gains on common complete support, miss/reversal counts and censoring. Not a causal claim about human behavior. R39 synthetic scenarios, PCG64 42003, 512 paired paths each, stable, noise, persistent, return. Distinguish identical histories at divergence from adaptation after receiving 1, 2 or 4 labels.
+
+## Tests and prices
+
+Primary loss contrasts versus anchor, uniform, fixed, Q, window8, adaptive, calibrated, cue, teacher, student, protected student and myopic. Paired account bootstrap 2,000 draws per panel, seeds 42001 (late), 42002 (small), simultaneous α=.025 per panel over all arms and three outcomes. Require upper mean below 0, marginal CVaR95 difference ≤.001, paired CVaR95 ≤.01 for all required contrasts on late. For personal harm count account loss > anchor by 1e−14. Require upper paired incidence difference <0 against hard cap, unprotected four-step and teacher, using two-sided Hoeffding bounds over three on late. Same checks on small are diagnostic only. Always publish failures.
+
+Use R37 physical caps, three paired rotating serial subprocess runs per predictor on identical chronological test inputs. Require exact output replay, valid counters, median CPU and each charge no larger than each required comparator. Separate serving with frozen weights and full run from packed files including per-arm training and teacher target generation. Count output flush. No time padding or selective reruns. Common raw preprocessing, historical research, publication and offline statistical comparisons are outside the charge. Report training separately from deployment. Never infer lifecycle equivalence. Preserve BLOCKED on any failed or unavailable gate.
