@@ -36,7 +36,7 @@ Of 554 accounts, 229 had a legal proposal. Each move requires an endpoint gap of
 | Weaken | 32 | 43.98% / 62.50% | +333.69 / −1518.73 |
 | Keep | 504 | 0 / 0 | 0 / 0 |
 
-Weakening split into nine positive probability moves (six improved, three worsened, net +4515.25 micro-Brier each on average) and 23 negative moves (six improved, 17 worsened, net −3879.85). All 18 strengthening actions moved probability up. No selected case supports an inference about strengthening that moves probability down. Relative to anchor the average improvement was 1.62 micro-Brier before fees and −0.63 after fees. Without the .02 margin, 101 people were changed, 60 for the worse. These counts alone cannot isolate a selection effect.
+The [per-account replay](audit.py) splits the actions by both memory weight and probability direction. Weakening split into nine positive probability moves (six improved, three worsened, net +4515.25 micro-Brier each on average) and 23 negative moves (six improved, 17 worsened, net −3879.85). All 18 strengthening actions moved probability up. No selected case supports an inference about strengthening that moves probability down. Relative to anchor the average improvement was 1.62 micro-Brier before fees and −0.63 after fees. Without the .02 margin, 101 people were changed, 60 for the worse. These counts alone cannot isolate a selection effect.
 
 ### Why the selected moves lost money
 
@@ -47,7 +47,7 @@ This is a diagnostic using the locked [action aggregates](results.json) under `e
 | Up | 27 | 35.16% | 30.04% | 62.96% (17/27) | +3292.06 |
 | Down | 23 | 67.57% | 64.89% | 26.09% (6/23) | −3879.85 |
 
-For d = .005 and f = .000025 the model expected both groups to clear their respective thresholds. Even a two-point downward adjustment of predicted accuracy left the down group above break-even on paper. The observed shortfall was 38.80 percentage points. The 50 moves together could cover a fee of only 17.98 micro-Brier per move, computed as 554 × (anchor mean − robust mean) / 50 in micro-units. This calculation holds the roster fixed. A new fee can change who qualifies. The 50 actions occurred in only two institutions. Dropping the losing direction after seeing these outcomes would require a new test.
+For d = .005 and f = .000025 the model expected both groups to clear their respective thresholds. Even a two-point downward adjustment of predicted accuracy left the down group above break-even on paper. Observed accuracy for downward moves was 38.80 percentage points below break-even and 41.48 points below the model’s prediction. The 50 moves together could cover a fee of only 17.98 micro-Brier per move, computed as 554 × (anchor mean − robust mean) / 50 in micro-units. This calculation holds the roster fixed. A new fee can change who qualifies. The 50 actions occurred in only two institutions. Dropping the losing direction after seeing these outcomes would require a new test.
 
 ## Primary results
 
@@ -125,6 +125,20 @@ A course-wide rate ignores state. The shrink variant adds ten observations at Br
 Screen and top each made eight batch calls to the ridge model. Screening reduced the number of account evaluations inside those calls by 75.6%. Both still evaluated decay and peer features for everyone. They selected 90 of the same accounts. Screen had 84 improvements and 49 deteriorations. Its mean loss rose at BMU and fell at the other three universities.
 
 Screen improved the mean vs decay7 by 423.16 micro-Brier before fees and 417.16 after fees. In all four single-institution omissions the direction persisted. The simultaneous upper bound is still +190.76 micro-Brier. Its marginal tail rose .000234. Top lost to its matched random roster. Projection retained all 390 improvements and 164 deteriorations of half, reducing the size of the losses. The largest absolute loss increased from .725166 to .733166 even as the tail mean fell. The projection limit rounds to .008, with an exact value just below it. The label-wise bound excludes the fee. On including the fee, the largest projection increase is about .008025, which would fail a .008 fee-inclusive cap. For a future fee-inclusive test subtract the fee before computing the root, then validate both possible labels. These comparisons use raw loss unless explicitly labeled charged.
+
+### Does the screen pick safer accounts?
+
+The [protected results](protected.json) and the direction of movement identify a joint table here. For every action, screen moves .004 toward half across an initial gap greater than .025125. It stays strictly between decay7 and half. For a binary outcome the squared error changes monotonically along this segment. An action must improve or worsen the forecast in the same direction as half.
+
+| Relative to decay7 | Half improves | Half worsens |
+|---|---:|---:|
+| Screen improves | 84 | 0 |
+| Screen worsens | 0 | 49 |
+| Screen stays put | 306 | 115 |
+
+Screen avoids 115 deteriorations and forgoes 306 improvements. The direction is wrong for 49/133 (36.84%) of the actions. Among those left unchanged, moving toward half would be wrong for 115/421 (27.32%). The 115 are counterfactual errors. They incurred no extra loss under screen. These counts describe signs, not severity.
+
+Even the first screening stage selects a group with higher directional risk. Of 135 detailed evaluations, two ended without a move. If x of these two would lose under half, the difference in error rates between those screened in and out is (49+x)/135 − (115−x)/419. For x in {0,1,2} this ranges from +8.85 to +10.81 percentage points. Uniform sampling for detailed evaluation within each course would include at most 164/4 = 41 wrong directions **in expectation**, since each inclusion probability is at most 1/4. This is a diagnostic for the initial roster only. It does not match the final directions, prove significance or identify the cause of the difference. A future screen should estimate the chance and size of error among selected accounts while keeping the detailed evaluation budget fixed.
 
 ## What the costs cover
 
