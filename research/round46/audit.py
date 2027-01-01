@@ -59,6 +59,9 @@ def losses(h, fit, known, counts):
             rows.append([(q-y)**2 for q in predictions])
             delta = (s-y)**2-(c-y)**2
             larger = abs(s-b) > abs(c-b)+EPS
+            if active:
+                counts["expanded_m"+str(m)] += int(larger)
+                counts["damp_not_postclip"] += int(abs(c-.5*(b+e)) > EPS)
             effects.append([delta if larger else 0., 0. if larger else delta])
         all_minutes.append(means(rows))
         if 5 <= n < 15:

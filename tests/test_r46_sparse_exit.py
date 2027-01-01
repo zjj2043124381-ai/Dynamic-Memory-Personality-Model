@@ -230,6 +230,17 @@ class AuditTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 budget_check(bad, ARMS, GATE)
 
+    def test_saturation_order(self):
+        h = [[[], [[i, 0, 1] for i in range(5)]], [[[1, 0]], []]]
+        out = {}
+        for arm in ("item", "clock", "equal", "sparse"):
+            tr = []
+            score(h, arm, [.1, .95], trace=tr)
+            out[arm] = tr[0][0][0]
+        self.assertEqual(alternatives(*out.values(), True)[2], .99)
+        self.assertEqual(.5*(out["item"]+out["equal"]), .97)
+        self.assertEqual(read("audit")["counts"]["damp_not_postclip"], 0)
+
     def test_direction_symmetry(self):
         self.assertEqual(directional([.6], [.4], [.8], 0), (True, False))
         self.assertEqual(directional([.4], [.6], [.8], 0), (False, True))
