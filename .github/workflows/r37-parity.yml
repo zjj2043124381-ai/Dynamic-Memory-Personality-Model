@@ -23,5 +23,26 @@ jobs:
         run: |
           archive="$RUNNER_TEMP/ml-100k.zip"
           trap 'rm -f -- "$archive"' EXIT
-          curl --proto '=https' --fail --silent --show-error --max-time 60 --output "$archive" https://files.grouplens.org/datasets/movielens/ml-100k.zip
+          url=https://files.grouplens.org/datasets/movielens/ml-100k.zip
+          if curl -fsS --max-time 60 -o "$archive" "$url"; then
+            echo "Official archive received"
+          else
+            code=$?
+            if [ "$code" != 60 ]; then exit "$code"; fi
+            # Supply missing intermediates only after verification against the runner's roots.
+            ca="$RUNNER_TEMP/issuers"
+            mkdir -p "$ca"
+            (
+              cd "$ca"
+              curl -fsS --max-time 30 -O https://repository.emsign.com/certs/EEEMIncommonOVG2C.crt
+              curl -fsS --max-time 30 -O https://repository.emsign.com/certs/EMIncommonOVG2C.p7c
+              echo 'ba02f2f97ba481d19ed4906bab5602a9ce1cce5d1f362eb5ec4f9d828ef09ffc  EEEMIncommonOVG2C.crt' | sha256sum -c -
+              echo '11c02b4b591a54aa057621e97e3aab79889c2d8ee3af50fdd3fcfa0fa6738521  EMIncommonOVG2C.p7c' | sha256sum -c -
+              openssl x509 -inform DER -in EEEMIncommonOVG2C.crt -out intermediate.pem
+              openssl pkcs7 -inform DER -in EMIncommonOVG2C.p7c -print_certs -out chain.pem
+              openssl verify -untrusted chain.pem intermediate.pem
+              cat /etc/ssl/certs/ca-certificates.crt intermediate.pem > verified.pem
+            )
+            curl -fsS --cacert "$ca/verified.pem" --max-time 60 -o "$archive" "$url"
+          fi
           python3 -B -m dmpm.replay_check "$archive"
