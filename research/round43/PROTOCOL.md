@@ -1,0 +1,31 @@
+# R43 | Pre-score protocol for a cross-domain replication on EdNet-KT1
+
+**PARTIAL / BLOCKED.** The task transfers the R42 questions about memory, not the fitted MovieLens weights. No scoring before this commit. No model selection on scored people.
+
+## Input and locked sampling
+
+KT1 ZIP SHA-256 0d13933f90201c5101c7fe8659e44474fa049e3fb93181a8ba6fb3e63267b535. Contents ZIP SHA-256 aa910a0436d9dbac0ba232f55e27b37ad8d39da285fcf15f1c1eb5d064be98e7. Rank the 784309 student CSVs by SHA-256 of ASCII r43| followed by the basename including .csv. Exclude the first 700 used for schema and support checks. Scan the next 60000 in that order, stopping on filled quotas. No replacement based on outcomes. A missing quota blocks the comparison.
+
+One solving_id per learner = one batch. Sort in recorded order, require nondecreasing question times and strictly increasing grouped solving IDs. Do not split a session or allow different sessions tied across a time boundary. Do not access future responses to predict earlier ones. Reject a sampled prefix if any batch lacks one unambiguous bundle and part, known metadata, valid a–d responses or has a repeated question within it. Count these exclusions. Never discard recurrence across batches. No elapsed time or answer-derived stimulus. Keep at most 110 complete batches, require 11. Historical learners must start before 1546300800000 and all retained batches must finish before this cut in recorded milliseconds. Omit the cut-crossing group. First 3200 eligible histories fit item priors and next 1600 fit value tables. Test first 2400 eligible new starters from 1548979200000 onward. Timestamps are shifted, so this is separation on recorded time only. No inference on the true calendar.
+
+## Predictors and denominators
+
+Before feedback, forecast each current question's correctness. Average binary Brier within solving group, then over t=10,...,T−1 per account, then equally across accounts. Use full selected history for all policies. No use of eventual T as a feature. Physical results include all ten warmup groups. Item prior from all retained fitting answers only, with 20 pseudo-responses at the fitting mean of its part (Laplace smoothed). For every learner observe each batch's mean residual z = correctness minus item prior averaged within the group. Predict item prior plus one pre-batch offset clipped as a probability to [.01,.99].
+
+- **source** (primary low-cost dynamic rule) weights a bundle's past responses by 1/m where m is its number of prior sessions. Offset = sum of per-bundle mean residuals divided by (distinct bundles + 6). This treats recurrence as partially redundant, not proof of factual duplication.
+- **item** zero offset, **raw** sum z/(t+6), **ess** raw empirical mean times d/(d+6), d=t²/Σm². d is a concentration proxy. Test source vs raw and ess to distinguish reweighting from shrinkage alone.
+- **section** raw within parts 1–4 versus 5–7. **q** starts at zero and moves halfway to z if absolute gap ≥.30, otherwise 1/8. **window** mean of up to eight latest z with two zero pseudo-observations.
+- **uniform**, **fixed**, **adaptive** combine raw, section, q and window with weights 1/4 each, (.4,.3,.1,.2), or proportional to (.025+smoothed Brier)⁻², respectively. Start risks at .25, update each risk by 1/8 after each batch including warmup.
+- **future** learns a low-dimensional table on disjoint routing accounts. At t=10,14,... commit for four batches to moving from source toward q. Freeze the cell at entry using t≥30, d/t<.8, |q−source|≥.12. Candidate weights 0,.125,.25,.5. Minimize observed Brier over that cell with account weights 1/(T−10), truncated paths included. Ties favor lower weights. **first** optimizes only block openings, same commitment. States update normally each batch. Compare the actual clipped actions.
+
+## Diagnostics and falsification
+
+1. Report the first 20 scored batches, short complete suffixes ≤20, and longer suffixes separately. Report repeated vs first-seen bundles and questions on common eligible accounts with fixed feedback, keeping empty groups out of their respective denominators. Delay feedback one group for all policies in a separate sensitivity replay.
+2. In fixed complete four-batch blocks compare future with source, first-step and four-step gains and sign reversals. For the first scored surprise |z−source|≥.50 hold out that single write to source only and measure its next one and four gains. Keep other feedback fixed. Count missing and censored cases.
+3. Copy experiment on the first scored group (t=10) with four subsequent groups. Compare the ordinary single write, seven extra copies of the same observed residual, a single sign-corrupted residual and eight sign-corrupted copies, against the clean path for source, raw and ess. A provenance-aware rejection of all seven duplicate writes returns the one-write state. Do not change future inputs, length or the action clock. These are stress tests of the predictor, not observations of misinformation or intervention effects on students.
+
+## Gate
+
+For all arms use paired account bootstrap 2000 draws PCG64 43001, simultaneous α=.025 over mean increment, marginal CVaR95 change and CVaR95 of the paired increments. Require source minus comparator upper bounds <0, ≤.001 and ≤.01 respectively against raw, uniform, fixed, adaptive, q and window. Affected means account loss > item by 1e−14. Require upper paired incidence difference <0 against raw, uniform and fixed using two-sided Hoeffding bounds over these three comparisons with family α=.025. Publish all failures.
+
+Time all arms on identical packed inputs, rotating by four in each of three serial process trials per phase. Include load, scoring and flushed outputs. Serving loads frozen artifacts, full run fits each model's required priors and tables from packed files in its own process. Common decoding of raw ZIP to packed files excluded, in-worker reading and decoding of packed files included. Require replayable identical outputs and models, complete R37 counters, caps and paired price rule (each charge and median CPU no higher than each of the six required arms in BOTH phases). No selective reruns. No claim of lifecycle parity or deployment safety. Preserve BLOCKED / PARTIAL.
