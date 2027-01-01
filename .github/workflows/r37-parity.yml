@@ -1,0 +1,17 @@
+name: R37 variable-input parity
+on:
+  push:
+    branches: ['research/r37-person-risk', 'main']
+    paths: ['dmpm/recovery_forecast.py', 'dmpm/replay_check.py', 'research/round37/replay.rs', '.github/workflows/r37-parity.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compare variable batches and withdrawn histories
+        run: python3 -B -m dmpm.replay_check
