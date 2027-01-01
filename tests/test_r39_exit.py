@@ -158,3 +158,47 @@ class AuditTests(unittest.TestCase):
         ledger["static"]["test"][0][0] = 99
         with self.assertRaises(ValueError):
             assess([trajectory()], ledger, "test", 39)
+
+
+class ConfirmationTests(unittest.TestCase):
+    def test_screen_rejects_short_weak_evidence(self):
+        from research.round39.follow import Confirm
+        g = Confirm("return", [[(0, i % 2)] for i in range(30)])
+        state = (1., .5, .8, .3, .3, .75, .75)
+        self.assertFalse(g.decide(30, .5, .75, state))
+        self.assertEqual(g.checks, 1)
+        with self.assertRaises(ValueError):
+            g.decide(31, .5, .75, state)
+
+    def test_retained_prefix_and_shared_onset(self):
+        from research.round39.follow import Confirm, checkpoint
+        h = trajectory()
+        table, net = checkpoint()
+        traces = []
+        for name in ("return", "full32"):
+            g = Confirm(name, h[:10])
+            trace = []
+            row = account(h, name, table, net, gate=g, trace=trace)
+            traces.append([t for t, on, *_ in trace if on])
+            self.assertGreater(row[2], 0)
+            self.assertEqual(row[6], 0)
+        self.assertEqual(traces[0][0], traces[1][0])
+        self.assertGreater(len(traces[1]), len(traces[0]))
+
+    def test_locked_network(self):
+        from research.round39.follow import checkpoint
+        table, net = checkpoint()
+        self.assertEqual(table.default, (3, 3, 2, 2))
+        self.assertTrue(np.isfinite(net([0.]*12)))
+        h = trajectory()
+        sparse = account(h, "hybrid", table, net)
+        dense = account(h, "dense", table, net)
+        self.assertEqual(sparse[:6], dense[:6])
+
+    def test_disjoint_ranks(self):
+        cues = {i: i % 2 for i in range(1, 8)}
+        rows = [(u, u, 5, EDGES[1]+t) for u in range(1, 8) for t in range(11+u)]
+        small = select(rows, cues, 3)["data"]["test"]
+        big = select(rows, cues, 6)["data"]["test"]
+        self.assertEqual(small, big[:3])
+        self.assertFalse(set(map(len, small)) & set(map(len, big[3:])))

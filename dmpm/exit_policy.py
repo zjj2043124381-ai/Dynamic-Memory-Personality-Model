@@ -121,12 +121,13 @@ class Episode:
         return not stop
 
 
-def account(history, policy, table, net=None, *, force=False, trace=None):
+def account(history, policy, table, net=None, *, force=False, trace=None, gate=None):
     if policy in REFERENCES:
         name = "static" if policy == "old_static" else policy
         row = replay(history, name, TABLE if policy == "old_static" else table)
         return [row[0], row[1], 0, 0, 0., 0., 0]
-    gate = Episode(policy, net, force)
+    if gate is None:
+        gate = Episode(policy, net, force)
     loss = peak = spent = mass = 0.
     active = 0
     for t, base, target, early, recent, state, batch in frames(history, table):
@@ -136,6 +137,8 @@ def account(history, policy, table, net=None, *, force=False, trace=None):
         if trace is not None:
             trace.append((t, on, f, prediction))
         value = batch_loss(prediction, batch)
+        if hasattr(gate, "observe"):
+            gate.observe(batch)
         spent += value-batch_loss(base, batch)
         peak = max(peak, spent)
         if peak > LIMIT+1e-12:

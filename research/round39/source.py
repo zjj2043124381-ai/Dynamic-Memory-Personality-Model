@@ -63,7 +63,7 @@ def select(rows, cues, size=1600):
     return dict(data=data, support=support, accounts=accounts, records=records)
 
 
-def prepare(path, target):
+def prepare(path, target, *, size=1600):
     with Path(path).open("rb") as file:
         hasher = sha256()
         for block in iter(lambda: file.read(1 << 20), b""):
@@ -77,7 +77,7 @@ def prepare(path, target):
         with z.open("ml-32m/ratings.csv") as f:
             if next(f).strip() != b"userId,movieId,rating,timestamp":
                 raise ValueError("rating schema")
-            result = select((line.split(b",") for line in f), cues)
+            result = select((line.split(b",") for line in f), cues, size)
     if result["accounts"] != 200948 or result["records"] != 32000204:
         raise ValueError("source size mismatch")
     with Path(target).open("xb") as out:

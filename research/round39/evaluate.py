@@ -68,8 +68,8 @@ def assess(data, ledger, split, seed):
                 intervals_pass=passed, incidence_pass=incidence, dense_parity=True)
 
 
-def scenarios(n=512):
-    rng = np.random.Generator(np.random.PCG64(39001))
+def scenarios(n=512, seed=39001):
+    rng = np.random.Generator(np.random.PCG64(seed))
     high = rng.integers(2, size=(n, 1)).astype(bool)
     u = rng.random((n, 110))
     cues = rng.integers(2, size=u.shape).tolist()
