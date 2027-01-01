@@ -214,3 +214,19 @@ class Diagnostics(unittest.TestCase):
         log["adaptive"]["test"][0][0] += .001
         with self.assertRaisesRegex(ValueError, "decomposition"):
             diagnose(log, "test", data)
+
+    def test_admissible_counts(self):
+        from research.round40.diagnostics import allocation
+        a, b = np.array([.1, .2, .5]), np.array([.3, .4, .5])
+        for impossible in (0, 1, 2.5, True):
+            with self.assertRaises(ValueError):
+                allocation(a, a, b, b, impossible)
+        for feasible in (2, 3):
+            self.assertEqual(allocation(a, a, b, b, feasible)["first_count"], feasible)
+
+    def test_loss_trigger_precedes_reallocation(self):
+        from research.round40.diagnostics import split_loss
+        h = timeline(48)
+        for bits in product((0, 1), repeat=3):
+            row = split_loss(h[:45]+[[(0, y)] for y in bits], ZERO, 43, 1, False)
+            self.assertEqual(row[12], split_loss(h, ZERO, 43, 1, False)[12])

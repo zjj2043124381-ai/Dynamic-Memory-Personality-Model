@@ -33,8 +33,10 @@ def null_paths():
 def allocation(selected, a, b, base, count):
     """Conditional expectation under uniform reassignment of exactly count a plans."""
     n = len(base)
-    if not 0 <= count <= n or n < 2:
+    if type(count) is not int or not 0 <= count <= n or n < 2:
         raise ValueError("unsupported allocation")
+    if not np.count_nonzero(selected != b) <= count <= np.count_nonzero(selected == a):
+        raise ValueError("selection violates quota")
     weight = count/n
     bad_a, bad_b, bad = [z-base > 1.e-14 for z in (a, b, selected)]
     if not np.all((selected == a) | (selected == b)):
@@ -52,7 +54,7 @@ def split_loss(h, coef, onset, sign, back):
 
     Switching here changes the baseline. No assertion that its movement is free.
     """
-    sums = np.zeros(12)
+    sums = np.zeros(13)
     plan = PLANS["exit"][back]
     for t, x, _, batch in design(h):
         age = t-onset
@@ -66,12 +68,14 @@ def split_loss(h, coef, onset, sign, back):
             sums[int(age >= 0)+int(age >= 5)] += q*((a-y)**2-(c-y)**2)
             if age < 0:
                 sums[9+int(age >= -8)+int(age >= -4)] += q*((a-y)**2-(c-y)**2)
+            if 0 <= age < 2:
+                sums[12] += q*step*(2*(c-y)+step)
             sums[3:9] += q*np.array([(z-y)**2-(c-y)**2, (z+step-y)**2-(z-y)**2,
                                     (c+step-y)**2-(c-y)**2, 2*step*(z-c),
                                     abs(z-c), abs(z+step-c)])
     sums[:7] /= len(h)-WARM
-    sums[9:] /= len(h)-WARM
-    if abs(sums[9:].sum()-sums[0]) > 1.e-13:
+    sums[9:12] /= len(h)-WARM
+    if abs(sums[9:12].sum()-sums[0]) > 1.e-13:
         raise ArithmeticError("alert window")
     if abs(sums[4]-sums[5]-sums[6]) > 1.e-13:
         raise ArithmeticError("baseline by movement interaction")
@@ -96,14 +100,21 @@ def diagnose(ledger, split, data):
     # The model chooses the short plan, or defers the final step at a fixed dose.
     result = {p: allocation(schedules[p], schedules["short"], schedules[other], base, counts)
               for p, other in (("exit", "long"), ("timing", "gap"))}
+    # Post hoc. Both actions issue the same third prediction. The first two
+    # revealed excess losses alone decide whether the last pulse is delayed.
+    keep = parts[:, 12] <= 0
+    chosen = np.where(keep, schedules["short"], schedules["gap"])
+    result["loss_trigger"] = dict(
+        allocation=allocation(chosen, schedules["short"], schedules["gap"], base, int(keep.sum())),
+        vs_calibration=descriptive(chosen, base))
     result["ceiling"] = dict(max_mean_gain=float(ceiling.mean()),
                             min_mean_gap=float((base-adaptive-ceiling).mean()),
                             beyond_repair=int((base-adaptive > ceiling+1.e-14).sum()))
     result["adaptive_minus_calibration"] = dict(zip(
         ("before", "during", "after"), parts[:, :3].mean(axis=0).tolist()))
     result["before_decomposition"] = dict(zip(
-        ("earlier", "alert_first4", "alert_last4"), parts[:, 9:].mean(axis=0).tolist()))
-    result["alert_favored_adaptive"] = int((parts[:, 10:].sum(axis=1) < -1.e-14).sum())
+        ("earlier", "alert_first4", "alert_last4"), parts[:, 9:12].mean(axis=0).tolist()))
+    result["alert_favored_adaptive"] = int((parts[:, 10:12].sum(axis=1) < -1.e-14).sum())
     switched = base+parts[:, 3]
     result["change_base"] = dict(
         switch_vs_calibration=descriptive(switched, base),
