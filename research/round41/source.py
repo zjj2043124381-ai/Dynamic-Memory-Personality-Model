@@ -69,7 +69,7 @@ def decode(raw):
         pos = end
 
 
-def prepare(archive, folder):
+def prepare(archive, folder, *, extended=False):
     with Path(archive).open("rb") as f:
         if file_digest(f, "sha256").hexdigest() != SHA:
             raise ValueError("source digest")
@@ -80,12 +80,15 @@ def prepare(archive, folder):
         with z.open("ml-32m/ratings.csv") as f:
             if next(f).strip() != b"userId,movieId,rating,timestamp":
                 raise ValueError("schema")
-            result = select(cohort(f), cues, size=13600)
+            result = select(cohort(f), cues, size=15192 if extended else 13600)
     if result["support"]["train"]["eligible"] != 15192:
         raise ValueError("population mismatch")
     histories = result["data"]["train"]
     dest = Path(folder)
     dest.mkdir(exist_ok=True)
-    for name, (i, j) in SPLITS.items():
+    parts = dict(SPLITS)
+    if extended:
+        parts["extension"] = (13600, 15192)
+    for name, (i, j) in parts.items():
         with (dest/name).open("xb") as f:
             f.write(encode(histories[i:j]))
