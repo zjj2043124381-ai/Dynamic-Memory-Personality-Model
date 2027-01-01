@@ -8,6 +8,8 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R44 · 新账号与新题双留出 · 新帳號與新題雙留出 · Unseen learners and items · 新規学習者と未見問題 · Estudiantes y preguntas no vistos**](research/round44/README.md) · **PARTIAL / BLOCKED**
+
 [**R43 · 有效来源与跨平台复验 · 有效來源與跨平台複驗 · EdNet replication and repeated evidence · 反復記録と外部検証 · Evidencia repetida y validación en EdNet**](research/round43/README.md) · **PARTIAL / BLOCKED**
 
 [**R42 · 未来纠错与低成本蒸馏 · 未來糾錯與低成本蒸餾 · Future correction and low-cost distillation · 将来の誤差修正と低コスト蒸留 · Corrección futura y destilación de bajo coste**](research/round42/README.md) · **PARTIAL / BLOCKED**
