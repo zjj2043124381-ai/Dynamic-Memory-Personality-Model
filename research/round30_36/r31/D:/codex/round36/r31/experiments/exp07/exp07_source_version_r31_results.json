@@ -1,0 +1,35 @@
+{
+  "archive_sha256": "71448281f192ffcecfa05877e0aecb0b2f7c68db763b8cf8dc5f9d1010ece387",
+  "expected_documented_stats": {
+    "dialogues": 1030,
+    "speakers": 846,
+    "utterances": 14297
+  },
+  "experiment": "R31-exp07-source-version",
+  "license_review": {
+    "current_terms_rechecked": false,
+    "declared": "CC BY 4.0",
+    "license_file_archived": false,
+    "source_page_reviewed": true
+  },
+  "limitations": [
+    "The archive hash identifies a snapshot but does not establish a publisher version tag.",
+    "Current license text and data-card changes require a fresh manual review."
+  ],
+  "observed_structural_stats": {
+    "dialogues": 1030,
+    "speakers": 846,
+    "utterances": 14297
+  },
+  "provenance": {
+    "download_timestamp_recorded": false,
+    "raw_archive_retained": false,
+    "raw_text_exported": false
+  },
+  "release_gate": "BLOCKED",
+  "source_url": "https://convokit.cornell.edu/documentation/casino-corpus.html",
+  "source_version_identified": false,
+  "stats_match_documentation": true,
+  "status": "PARTIAL"
+}
+
