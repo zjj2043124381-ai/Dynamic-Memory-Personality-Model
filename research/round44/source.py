@@ -16,8 +16,13 @@ HALF = 2400
 QUOTA = {"fit": 3200, "test": 2*HALF}
 
 
-def pool(bundle):
+FOLLOW_SKIP = 70700
+
+
+def pool(bundle, follow=False):
     x = sha256(f"r44|{bundle}".encode("ascii")).digest()[0]
+    if follow:
+        x = (x-80) % 256
     return "A" if x < 40 else "B" if x < 80 else "C"
 
 
@@ -32,11 +37,12 @@ def pack(history, side, pools):
     return out
 
 
-def prepare(kt, content, folder, *, novel=None):
+def prepare(kt, content, folder, *, novel=None, follow=False):
     verify(kt, KT)
     verify(content, CONTENT)
     meta = catalog(content)
-    pools = {b: pool(b) for _, b, _, _ in meta.values()}
+    skip = FOLLOW_SKIP if follow else SKIP
+    pools = {b: pool(b, follow) for _, b, _, _ in meta.values()}
     if len({v[0] for v in meta.values()}) != len(meta):
         raise ValueError("nonunique numeric question")
     fit, tests = [], {"A": [], "B": []}
@@ -51,13 +57,13 @@ def prepare(kt, content, folder, *, novel=None):
         names = [k for k in z.namelist() if re.fullmatch(r"KT1/u[0-9]+\.csv", k)]
         if len(names) != len(set(names)) or len(names) != 784309:
             raise ValueError("unexpected KT1 membership")
-        keys = nsmallest(SKIP+80000, names, key=rank)
+        keys = nsmallest(skip+80000, names, key=rank)
         for i, name in enumerate(keys):
-            if i < 700 or 21515 <= i < SKIP:
+            if i < 700 or 21515 <= i < skip:
                 continue
             with z.open(name) as raw:
                 era, h = account(csv.reader(TextIOWrapper(raw, encoding="utf-8-sig")), meta)
-            if i < SKIP:
+            if i < skip:
                 if era == "old" and previous < 4800:
                     previous += 1
                     old_bundles.update(b for b, _, _ in h)
@@ -121,12 +127,16 @@ def prepare(kt, content, folder, *, novel=None):
                          targets=sum(r == 2 for h in data for r, *_ in h),
                          answers=sum(len(y) for h in data for r, _, _, y in h if r == 2))
     manifest = dict(panels=panels, kt=KT, content=CONTENT, flow=counts,
-                    skipped=SKIP, scanned=sum(counts.values()), support=overlaps)
+                    skipped=skip, scanned=sum(counts.values()), support=overlaps)
     with (root/"manifest").open("xb") as f:
         f.write(encode(manifest))
     return manifest
 
 
 if __name__ == "__main__":
-    import sys
-    print(prepare(*sys.argv[1:]))
+    import argparse
+    parser = argparse.ArgumentParser()
+    for key in ("kt", "content", "folder"):
+        parser.add_argument(key)
+    parser.add_argument("--follow", action="store_true")
+    print(prepare(**vars(parser.parse_args())))

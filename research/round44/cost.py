@@ -11,7 +11,7 @@ import psutil
 
 from dmpm.account_holdout import digest
 from dmpm.activation_cost import encode
-from dmpm.cross_memory import ARMS, GATE, priors, score
+from dmpm.cross_memory import ARMS, GATE, FOLLOW, REQUIRED, priors, score
 from research.round41.cost import summarize
 from .source import QUOTA, KT, CONTENT
 
@@ -22,14 +22,21 @@ PINNED = {
 MANIFEST = "74bbf843823d1b51bfda2a2a0c9bba48960bf29fda0379be89753308d305bf89"
 
 
-def validate(root):
+FOLLOW_MANIFEST = "a92442cc08ce30377b0f384af8e09948dc153e05144283daec0b3a5b01bd9ee6"
+SECOND = {
+    "fit": "d7f29b8ddb996d72f9f7310b930eab7bada7cf4a2fe1ef7a04a72ccc51c197e0",
+    "test": "ed9604f2dfb183d0f7e2eb0620fa8f07df96f80b7844ceb04fdf4a092aff25cc"
+}
+
+
+def validate(root, follow=False):
     body = (Path(root)/"manifest").read_bytes()
-    if digest(body) != MANIFEST:
+    if digest(body) != (FOLLOW_MANIFEST if follow else MANIFEST):
         raise ValueError("unexpected manifest")
     manifest = json.loads(body)
     if manifest["kt"] != KT or manifest["content"] != CONTENT:
         raise ValueError("unverified provenance")
-    for k, expected in PINNED.items():
+    for k, expected in (SECOND if follow else PINNED).items():
         row = manifest["panels"][k]
         if row["sha256"] != expected or digest((Path(root)/k).read_bytes()) != expected:
             raise ValueError("unexpected split or modified payload")
@@ -83,12 +90,13 @@ def worker(folder, phase, arm, target):
                           write_bytes=getattr(io, "write_bytes", None))))
 
 
-def measure(folder, out):
-    arms, gate = ARMS, GATE
+def measure(folder, out, follow=False):
+    arms, gate = (FOLLOW, REQUIRED) if follow else (ARMS, GATE)
+    expected = (SECOND if follow else PINNED)["test"]
     out = Path(out)
     if out.exists():
         raise FileExistsError(out)
-    manifest = validate(folder)
+    manifest = validate(folder, follow)
     shared = priors(load(folder, "fit"))
     params = dict.fromkeys(arms, shared)
     hashes = {p: digest(encode(m)) for p, m in params.items()}
@@ -112,13 +120,13 @@ def measure(folder, out):
                     ns = time.perf_counter_ns()-start
                     row = json.loads(r.stdout)
                     data = target.read_bytes()
-                    if (row.pop("source") != PINNED["test"] or row.pop("model") != hashes[p]
+                    if (row.pop("source") != expected or row.pop("model") != hashes[p]
                             or row.pop("outcome") != digest(data) or scores.setdefault(p, data) != data):
                         raise ValueError("input, fit or prediction mismatch")
                     times[p].append(dict(row, trial=trial, position=pos, elapsed_ns=ns))
                 print(phase, trial, "complete", flush=True)
             report[phase] = summarize(times, arms, gate)
-    if validate(folder) != manifest:
+    if validate(folder, follow) != manifest:
         raise ValueError("source changed")
     report["scores"] = {p: digest(b) for p, b in scores.items()}
     with out.open("xb") as f:
@@ -126,7 +134,9 @@ def measure(folder, out):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3:
+    if len(sys.argv) == 4 and sys.argv[3] == "--follow":
+        measure(*sys.argv[1:3], follow=True)
+    elif len(sys.argv) == 3:
         measure(*sys.argv[1:])
     else:
         worker(*sys.argv[1:])
