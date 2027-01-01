@@ -5,7 +5,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from dmpm.activation_cost import encode
-from . import source, cost, evaluate
+from dmpm import reset_memory
+from research.round50.source import read
+from . import source, cost, evaluate, independent, ledger, exit_audit
 
 
 def run(dev, test, destination=None):
@@ -20,11 +22,18 @@ def run(dev, test, destination=None):
             out.mkdir()
             cost.measure(root/'test', out/'budget.json')
         bill = json.loads((out/'budget.json').read_bytes())
+        ledger.check(bill, root/'test', lock, reset_memory,
+                     None if destination else ledger.REGISTERED_SHA)
         result = evaluate.analyze(root/'test', lock, bill)
+        independent.run(test, lock, result)
+        exits = exit_audit.analyze(read(root/'test', 'test')[1], lock['models']['1'])
         if destination:
+            (out/'exits.json').write_bytes(encode(exits)+b'\n')
             (out/'results.json').write_bytes(encode(result)+b'\n')
         elif encode(result)+b'\n' != (out/'results.json').read_bytes():
             raise ValueError('results drift')
+        elif encode(exits)+b'\n' != (out/'exits.json').read_bytes():
+            raise ValueError('exit diagnostics drift')
         print('R54 score, selection, safety, bounds and process ledger verified. PARTIAL / BLOCKED.')
 
 

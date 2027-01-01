@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R54 · 何时复位 · 何時復位 · When to reset · いつ補正を止めるか · Cuándo dejar de corregir**](research/round54/README.md) · **PARTIAL / BLOCKED**
+
+[Project STAR](https://vincentarelbundock.github.io/Rdatasets/doc/AER/STAR.html) 入组 79 校、5,871 人，4,310 人有后续成绩。动态延续比立即复位的原始误差低 4.42 微 Brier，加入动作费后多损失 1.04 微。10 项联合比较均未通过。事后试验中，首轮只模拟、在反馈支持时才调整，相对基础模型有 509 人改善、163 人变差。仍未证明严格同预算优胜。[预登记](research/round54/PROTOCOL.md) · [模型](dmpm/reset_memory.py) · [独立复算](research/round54/independent.py) · [跨校结果](research/round54/results.json) · [缺测与反例](research/round54/attrition.py)
+
 [**R53 · 记忆何时应持续 · 記憶何時應持續 · When to retain a correction · 記憶の更新をいつ保つか · Cuándo mantener una corrección**](research/round53/README.md) · **PARTIAL / BLOCKED**
 
 佩鲁贾大学 [Unistudium](https://zenodo.org/records/13763175) 四门新课，869 个账号、3,476 次周预测。新基础模型的平均误差低于七日指数衰减和原固定融合，但后者的最差 5% 均损更低。首周入选的 215 人在两组接受相同调整。随后三周持续更新比复位每账号每周平均多损失 244.74 微 Brier，含动作费。15 项联合检验全部未通过。[登记方案](research/round53/PROTOCOL.md) · [实现](dmpm/course_memory.py) · [结果](research/round53/results.json) · [方向与消融](research/round53/diagnostics.json)

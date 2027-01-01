@@ -31,13 +31,13 @@ def verify(bill, scores, meta, lock):
                         parameters=m.subset, lock_id=REG)
 
 
-def worker(test, phase, arm, output):
+def worker(test, phase, arm, output, *, engine=m):
     # R50 expects aligned group inputs; R54 scores repeated observations per person.
     import os
     import psutil
     import time
     from dmpm.account_holdout import digest
-    if phase not in ('full', 'serve') or arm not in m.ARMS:
+    if phase not in ('full', 'serve') or arm not in engine.ARMS:
         raise ValueError('unknown phase or arm')
     proc = psutil.Process()
     root = Path(test)
@@ -45,9 +45,9 @@ def worker(test, phase, arm, output):
     start = time.process_time_ns()
     params = root.parent/'dev'/'blocks' if phase == 'full' else Path(output).with_name('params')
     raw = params.read_bytes()
-    model = m.fit(json.loads(raw), arm) if phase == 'full' else json.loads(raw)
+    model = engine.fit(json.loads(raw), arm) if phase == 'full' else json.loads(raw)
     fit_ns = time.process_time_ns()-start
-    body = encode(m.losses(json.loads(packet), model, arm))
+    body = encode(engine.losses(json.loads(packet), model, arm))
     with open(output, 'xb') as f:
         f.write(body)
         f.flush()
