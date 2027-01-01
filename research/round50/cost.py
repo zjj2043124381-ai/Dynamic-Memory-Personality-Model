@@ -52,18 +52,18 @@ def worker(root, phase, arm, output, *, trainer=fit, predictor=forecast):
 
 
 def measure(test, output, *, arms=ARMS, module='research.round50.cost',
-            parameters=subset, diagnostics=None):
+            parameters=subset, diagnostics=None, params_file=PARAMS, lock_id=LOCK):
     import psutil
     if Path(output).exists():
         raise FileExistsError(output)
     root = Path(test)
     dev, _ = read(root.parent/'dev', 'dev')
     meta, groups = read(root, 'test')
-    lock = json.loads(PARAMS.read_bytes())
+    lock = json.loads(params_file.read_bytes())
     if dev != lock['development']:
         raise ValueError('training data mismatch')
     params = {arm: encode(parameters(lock['models']['1'], arm)) for arm in arms}
-    report = dict(status='PARTIAL', release='BLOCKED', lock=LOCK, python=sys.version.split()[0],
+    report = dict(status='PARTIAL', release='BLOCKED', lock=lock_id, python=sys.version.split()[0],
                   platform=sys.platform, psutil=psutil.__version__, dev=dev, test=meta,
                   models={k: digest(v) for k, v in params.items()}, scores={})
     with TemporaryDirectory(dir=root.parent) as td:
@@ -84,7 +84,7 @@ def measure(test, output, *, arms=ARMS, module='research.round50.cost',
         raise ValueError('input drift')
     if diagnostics is not None:
         detail, losses = diagnostics(groups, lock['models']['1'])
-        _verify(report, losses, meta, lock, arms=arms, parameters=parameters)
+        _verify(report, losses, meta, lock, arms=arms, parameters=parameters, lock_id=lock_id)
         report['diagnostics'] = detail
     with open(output, 'xb') as f:
         f.write(encode(report)+b'\n')
@@ -97,9 +97,9 @@ def verify(report, scores, test, lock):
         raise ValueError('invalid ledger') from e
 
 
-def _verify(report, scores, test, lock, *, arms=ARMS, parameters=subset):
+def _verify(report, scores, test, lock, *, arms=ARMS, parameters=subset, lock_id=LOCK):
     """Reconstruct all derivatives from the raw process counters."""
-    if (report['lock'] != LOCK or report['test'] != test or report['dev'] != lock['development']
+    if (report['lock'] != lock_id or report['test'] != test or report['dev'] != lock['development']
             or report['status'] != 'PARTIAL' or report['release'] != 'BLOCKED'):
         raise ValueError('meter identity')
     n = test['counts']['scored']
