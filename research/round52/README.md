@@ -38,6 +38,17 @@ Of 554 accounts, 229 had a legal proposal. Each move requires an endpoint gap of
 
 Weakening split into nine positive probability moves (six improved, three worsened, net +4515.25 micro-Brier each on average) and 23 negative moves (six improved, 17 worsened, net −3879.85). All 18 strengthening actions moved probability up. No selected case supports an inference about strengthening that moves probability down. Relative to anchor the average improvement was 1.62 micro-Brier before fees and −0.63 after fees. Without the .02 margin, 101 people were changed, 60 for the worse. These counts alone cannot isolate a selection effect.
 
+### Why the selected moves lost money
+
+This is a diagnostic using the locked [action aggregates](results.json) under `exposure.robust.groups`. Direction refers to the forecast, not the memory weight. Let d be the absolute probability change and f the fee. For an upward move use z = b and count a return as correct. For a downward move use z = 1 − b and count no return as correct. With a common d, the selected group's mean net gain is 2d × (accuracy − mean z) − d² − f. The break-even accuracy is mean z + (d² + f)/(2d).
+
+| Forecast move | Selected | Predicted accuracy | Break-even | Observed accuracy | Mean net, micro-Brier |
+|---|---:|---:|---:|---:|---:|
+| Up | 27 | 35.16% | 30.04% | 62.96% (17/27) | +3292.06 |
+| Down | 23 | 67.57% | 64.89% | 26.09% (6/23) | −3879.85 |
+
+For d = .005 and f = .000025 the model expected both groups to clear their respective thresholds. Even a two-point downward adjustment of predicted accuracy left the down group above break-even on paper. The observed shortfall was 38.80 percentage points. The 50 moves together could cover a fee of only 17.98 micro-Brier per move, computed as 554 × (anchor mean − robust mean) / 50 in micro-units. This calculation holds the roster fixed. A new fee can change who qualifies. The 50 actions occurred in only two institutions. Dropping the losing direction after seeing these outcomes would require a new test.
+
 ## Primary results
 
 Lower is better. Macro weights each course equally. Tail is the mean of the largest 5% of individual Brier losses, fractionally weighted at the cutoff. Bills are service / fresh fit plus service medians in the same primary panel. Upper is the simultaneous one-sided upper bound on robust minus comparator mean in micro-Brier.
@@ -123,6 +134,8 @@ Screen improved the mean vs decay7 by 423.16 micro-Brier before fees and 417.16 
 * Local transition, fusion and protection used 66, 54 and 48 further measurements. Their respective reference policies passed 0/10, 0/8 and 0/7 strict cost comparisons. These are separate panels with different imports and startup times. No cross-panel price comparisons.
 * In the protection panel screen used 135 detailed evaluations instead of 554. Service median .28334 vs .28405 for decay7 and refit .30517 vs .30063. Fewer calls did not establish lower running cost. Exploratory simultaneous bounds are conditional on the selected analyses, seeds 52002–52004. They do not undo reuse of the same outcomes.
 
+**Screening cost sensitivity.** The three service charge ratios for screen relative to decay7 were 1.0468, .9713 and 1.0365. The fresh-fit ratios were 1.0124, .9608 and 1.0622. Median CPU matched in both phases. Against half, the largest charge ratio was 1.0757 and the service CPU median ratio was 1.1667. With both comparators held fixed, the observed bills would require a uniform reduction of at least 7.04% in charges and 14.29% in CPU to match both. Compute each requirement as 1 − 1 / max ratio using the unrounded [ledger](protected.json), pairing by trial for charges and comparing medians for CPU. These are sensitivity calculations for this machine and sample. Reducing prediction counts alone does not establish either saving.
+
 ## Reproduction and next decision
 
 Download [Brazil archive](https://ndownloader.figshare.com/files/13552229) as ../br.dat and [ILEDA CSV](https://zenodo.org/records/10114515/files/ILEDA_anonymized.csv?download=1) as ../ileda.csv. Keep both outside the checkout. Hashes in the registration are mandatory. The reference run used Windows, Python 3.12.15, NumPy 2.5.4, psutil 7.2.2 and one BLAS thread. From repository root run
@@ -146,3 +159,5 @@ python -B -m research.round52.protected ../test ../local-protected.json
 ```
 
 For a new study, freeze half, a screened alternative and decay7 before viewing another cohort. Fix a matching screen with the same number of detailed evaluations and the same signs and doses. Compare the number harmed at equal coverage to isolate selection from simple abstention. Separate changes in log semantics from changes in learner behavior, hold out institutions, test a calendar reversal, and require gains in both average and paired individual loss. Retain a no-change option. Do not transfer the primary registration to these exploratory findings.
+
+A single forecast cannot identify lasting weight changes. In a new cohort, compare an immediate adjustment that resets with one that persists, making the first forecast identical. Freeze the same access to subsequent evidence, prices and action limits. Score paired cumulative losses over the next three weeks and the largest 5% of paired increases. Report each combination of weight direction and forecast direction, leaving unobserved cells unidentified.
