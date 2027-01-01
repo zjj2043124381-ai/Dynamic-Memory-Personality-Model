@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R53 · 记忆何时应持续 · 記憶何時應持續 · When to retain a correction · 記憶の更新をいつ保つか · Cuándo mantener una corrección**](research/round53/README.md) · **PARTIAL / BLOCKED**
+
+佩鲁贾大学 [Unistudium](https://zenodo.org/records/13763175) 四门新课，869 个账号、3,476 次周预测。新基础模型的平均误差低于七日指数衰减和原固定融合，但后者的最差 5% 均损更低。首周入选的 215 人在两组接受相同调整。随后三周持续更新比复位每账号每周平均多损失 244.74 微 Brier，含动作费。15 项联合检验全部未通过。[登记方案](research/round53/PROTOCOL.md) · [实现](dmpm/course_memory.py) · [结果](research/round53/results.json) · [方向与消融](research/round53/diagnostics.json)
+
 [**R52 · 记忆增强、削弱与维持 · 記憶增強、削弱與維持 · Three memory actions · 記憶の強弱と維持 · Tres decisiones de memoria**](research/round52/README.md) · **PARTIAL / BLOCKED**
 
 用巴西 1,267 个账号开发，另用 [ILEDA](https://zenodo.org/records/10114515) 四校八门新课的 554 个账号验证。预先登记的策略调整了 50 人，23 人改善、27 人受损，计入行动费后没有净收益。13 项对照均未同时通过风险和费用门槛。追加分析中，个人历史与同伴规律等权融合降低了平均损失，但加重了最差 5% 的损失。先筛选再计算将详细预测从 554 人减至 135 人，尚未证明节省总费用。[协议](research/round52/PROTOCOL.md) · [参数](research/round52/MODEL_LOCK.md) · [独立验证](research/round52/results.json) · [事后保护实验](research/round52/protected.json)
