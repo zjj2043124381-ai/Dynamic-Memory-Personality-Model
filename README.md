@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R50 · 个性化方向与误判损失 · 個人化方向與誤判損失 · Direction and rare losses · 個別化の方向とまれな損失 · Dirección y pérdidas infrecuentes**](research/round50/README.md) · **PARTIAL / BLOCKED**
+
+使用 [OULAD 公开教学记录](https://doi.org/10.24432/C5KK69)，以 2013J 的 7,009 名学生开发模型，在 2014J 的 6,083 名新学生上预测下一份作业是否在截止日加七天之前（含当天）提交。相同对象和幅度下，按模型选方向优于反向操作，但增加幅度没有稳定收益。相对最优固定权重，选择性干预让 1,984 人预测改善、1,726 人恶化。最差 5% 的平均损失升高，11 项对照均未通过全部风险和计费门槛。一次预测机会无法证明个体长期变化。[预先登记](research/round50/PROTOCOL.md) · [模型冻结](research/round50/MODEL_LOCK.md) · [主结果](research/round50/results.json) · [计费](research/round50/budget.json) · [追加分析](research/round50/extension.json)。数据由 Kuzilek、Hlosta、Zdrahal 提供，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。
+
 [**R49 · 个人记忆强度与退出 · 個人記憶強度與退出 · Matching and abstention · 個別の記憶強度と介入見送り · Intensidad individual y abstención**](research/round49/README.md) · **PARTIAL / BLOCKED**
 
 在 Duolingo 新留出的 5,746 个账号、126,204 次作答中，原个人系数的平均 Brier 损失比同条件错配高 0.000171。选择性干预比等权组合低 0.001749，仍比开发集优化的全局常数高 0.000010。11 项对照均未同时通过风险和成本要求。按预热是否全对重新校准并限制偏离后，平均损失略降，最差 5% 的平均损失却上升。追加分析复用了已计分样本。[预先登记](research/round49/PROTOCOL.md) · [参数锁定](research/round49/MODEL_LOCK.md) · [主实验](research/round49/results.json) · [成本](research/round49/budget.json) · [追加分析](research/round49/followup.json)。数据来自 [Settles 与 Meeder 的研究](https://aclanthology.org/P16-1174/)和 [aravinii 的公开镜像](https://www.kaggle.com/datasets/aravinii/duolingo-spaced-repetition-data/versions/1)，镜像标注 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，独立于代码许可。
