@@ -1,0 +1,2 @@
+{"all_checks": true, "checks": {"concurrent_rows": true, "derived_summary_scoped": true, "deterministic_hash": true, "physical_erasure": false, "rust_parity": false, "same_source_different_root_preserved": true}, "final_hash": "cb9717c011a5e5967cd28f666ed73ee719ba164981b342c7645d15d1a930d8d3", "limitations": ["SQLite synthetic fixture", "Rust implementation unavailable", "physical disk forensic erasure not tested", "process crash injection and durable database recovery remain incomplete"], "release_gate": "BLOCKED", "round": 31, "status": "PARTIAL"}
+
