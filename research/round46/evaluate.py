@@ -34,10 +34,10 @@ def compare(rows, sides, seed):
         risk["policies"][p]["affected"] = int((col-base > EPS).sum())
     risk["incidence"] = {p: incidence(x[:, 0], x[:, ARMS.index(p)], base, alpha=.0125)
                          for p in IMPACT}
-    for x in risk["incidence"].values():
-        n = x["new"]+x["spared"]
-        k = min(x["new"], x["spared"])
-        x["mcnemar_two_sided"] = min(1., 2*sum(comb(n, j) for j in range(k+1))/2**n)
+    for entry in risk["incidence"].values():
+        n = entry["new"]+entry["spared"]
+        k = min(entry["new"], entry["spared"])
+        entry["mcnemar_two_sided"] = min(1., 2*sum(comb(n, j) for j in range(k+1))/2**n)
     risk["harm_pass"] = all(v["joint"][1] < 0 for v in risk["incidence"].values())
     groups = {s: measure_rows([v for v, k in zip(rows, sides) if k == s], ARMS) for s in "AB"}
     risk["sides"] = groups
@@ -63,7 +63,7 @@ def verify_meter(budget, folder, fit, scores):
         size += len(encode(fit)) if phase == "serve" else (root/"fit").stat().st_size
         for arm, v in budget[phase]["arms"].items():
             for r in v["runs"]:
-                if (any(type(r[k]) is not int for k in ("trial", "position"))
+                if (any(type(r[k]) is not int for k in ("trial", "position", "load_or_fit_cpu_ns"))
                         or not 0 <= r["load_or_fit_cpu_ns"] <= r["cpu_ns"]
                         or size != r["payload_bytes"] or len(scores[arm]) != r["persisted_bytes"]):
                     raise ValueError("counter mismatch")
