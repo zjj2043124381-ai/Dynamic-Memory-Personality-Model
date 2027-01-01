@@ -8,6 +8,8 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R47 · 保护退出与纠错价值 · 保護退出與糾錯價值 · Exiting protection and valuing repairs · 保護解除と訂正 · Retirada y correcciones**](research/round47/README.md) · **PARTIAL / BLOCKED**
+
 [**R46 · 局部证据与退出 · 局部證據與退出 · Sparse evidence and exit · 証拠不足と保護の解除 · Evidencia escasa y retirada**](research/round46/README.md) · **PARTIAL / BLOCKED**
 
 [**R45 · 记忆可信度与纠错 · 記憶可信度與糾錯 · Trust and corrections on Eedi · 記憶の信頼度と訂正 · Confianza y corrección de memoria**](research/round45/README.md) · **PARTIAL / BLOCKED**
