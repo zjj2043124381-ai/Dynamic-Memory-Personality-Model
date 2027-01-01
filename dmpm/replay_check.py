@@ -66,4 +66,13 @@ def check(streams=None, require=False):
 
 
 if __name__ == "__main__":
-    print(json.dumps(check(require=True), sort_keys=True))
+    import sys
+    if len(sys.argv) == 2:
+        from .account_holdout import load_external
+        accounts, _ = load_external(sys.argv[1])
+        streams = ([batch for _, batch in user] for user in accounts)
+        result = check(streams=streams, require=True)
+        result["people"] = len(accounts)
+    else:
+        result = check(require=True)
+    print(json.dumps(result, sort_keys=True))
