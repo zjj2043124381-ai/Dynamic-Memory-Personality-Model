@@ -180,6 +180,17 @@ class UnorderedTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             predict([[[], [[j, 0, 1] for j in range(3)]], [[[0, 1]], []]], "missing", [.5])
 
+    def test_endpoint_can_cross_prior_despite_fixed_w_and_valid_envelope(self):
+        # No ordering ambiguity. Both methods share I=.43, A=.62 and w=.72.
+        h = [[[], [[j, 0, 1] for j in range(3)]], [[[0, 0], [0, 1]], []]]
+        fixed = self._check(h, [.43], "unordered_fixed")[0][0]
+        dynamic = self._check(h, [.43], "unordered")[0][0]
+        self.assertAlmostEqual(fixed, .5668)
+        self.assertAlmostEqual(dynamic, sqrt(.28*.43**2+.72*.62**2))
+        # Opposite answers give Brier .25+(p-.5)^2, tied at p=.43 or .57.
+        self.assertLess(predict(h, "unordered_fixed", [.43]), .2549)
+        self.assertGreater(predict(h, "unordered", [.43]), .2549)
+
 
 if __name__ == "__main__":
     unittest.main()

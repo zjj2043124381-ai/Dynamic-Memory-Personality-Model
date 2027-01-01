@@ -8,7 +8,7 @@ if find_spec("psutil") is None:
     raise unittest.SkipTest("R48 timing requires psutil")
 
 from dmpm import safe_strength, unordered_strength
-from research.round48 import unordered_cost as meter
+from research.round48 import unordered_common as common, unordered_cost as meter
 
 
 class UnorderedTariffTests(unittest.TestCase):
@@ -73,8 +73,11 @@ class UnorderedTariffTests(unittest.TestCase):
                     write_bytes=size, peak_rss_bytes=256, persisted_bytes=size,
                     state_bytes=0, load_or_fit_cpu_ns=0)
 
-    def test_all_rotations_replay_and_tamper(self):
-        valid, scores = meter.preflight("data")
+    def synthetic_ledger(self, *, shared=False, guard=False):
+        arms = meter.GUARD_ARMS if guard else meter.ARMS
+        module = common.__name__ if shared else meter.MODULE
+        valid, scores = meter.preflight("data", adapter=common.predict if shared else None,
+                                        guard=guard)
         calls = []
 
         def fake(*args):
@@ -87,19 +90,22 @@ class UnorderedTariffTests(unittest.TestCase):
               patch.object(meter, "TemporaryDirectory") as temp,
               patch.object(meter, "Path") as path, patch("builtins.print")):
             path.return_value.exists.return_value = False
-            meter.run("data", "unused")
-            expected = [(meter.MODULE, phase, meter.ARMS[(pos+4*i) % 12])
+            meter.run("data", "unused", common=shared, guard=guard)
+            expected = [(module, phase, arms[(pos+4*i) % 12])
                         for phase in ("serve", "full") for i in range(3) for pos in range(12)]
             self.assertEqual(calls, expected)
             output = path.return_value.open.return_value.__enter__.return_value
             path.return_value.read_bytes.return_value = output.write.call_args.args[0]
-            meter.run("data", "unused", replay=True)
+            meter.run("data", "unused", replay=True, common=shared, guard=guard)
             self.assertEqual(launch.call_count, 72)
             temp.assert_called_once()
             path.return_value.exists.return_value = True
             with self.assertRaises(FileExistsError):
-                meter.run("data", "unused")
-        report = meter.json.loads(path.return_value.read_bytes.return_value)
+                meter.run("data", "unused", common=shared, guard=guard)
+        return meter.json.loads(path.return_value.read_bytes.return_value), valid, scores
+
+    def test_all_rotations_replay_and_tamper(self):
+        report, valid, scores = self.synthetic_ledger()
         for k, value in (("position", 1), ("trial", False), ("persisted_bytes", 9),
                          ("state_bytes", 2), ("load_or_fit_cpu_ns", 101),
                          ("payload_bytes", 999), ("elapsed_ns", 201)):
@@ -116,3 +122,53 @@ class UnorderedTariffTests(unittest.TestCase):
         del report["full"]["arms"]["step90"]
         with self.assertRaises(ValueError):
             meter.check(report, valid, scores)
+
+    def test_guard_pins_factorial_ten_and_all_eleven_legacy_scores(self):
+        old, new = meter._reference(False), meter._reference(True)
+        self.assertEqual(meter.GUARD_ARMS, ("guard10", *meter.ARMS[1:]))
+        self.assertEqual(set(new), set(meter.GUARD_ARMS))
+        self.assertEqual([new[a] for a in meter.GATE], [old[a] for a in meter.GATE])
+        self.assertEqual(new["guard10"], "94ed0ecb3534a49d21765061ccec409d95c543a5eff26148ea616c427ba21acf")
+        with patch.object(meter.cost, "worker") as call:
+            with self.assertRaises(ValueError):
+                meter.worker("data", "serve", "guard10", "out")
+            common.worker("data", "serve", "guard10", "out")
+            call.assert_called_once_with("data", "serve", "guard10", "out", predict=common.predict)
+
+    def test_guard_and_prior_ledgers_cannot_be_exchanged(self):
+        notes = self.synthetic_ledger()
+        scores = notes[2]
+        raw = meter.predictor("guard10")(self.h, "guard10", self.fit)
+        expected = {a: scores[a] for a in meter.GATE}
+        expected["guard10"] = meter.digest(meter.encode([raw]*2))
+        with patch.object(meter, "_reference", side_effect=lambda guard: expected if guard else scores):
+            shared = self.synthetic_ledger(shared=True)
+            guarded = self.synthetic_ledger(shared=True, guard=True)
+            for a in ("guard10", "unordered_fixed", "unordered_static", *meter.CONTROLS):
+                with patch.dict(expected, {a: "bad"}), self.assertRaisesRegex(ValueError, "reference"):
+                    meter.preflight("data", adapter=common.predict, guard=True)
+            for i, (report, _, _) in enumerate((notes, shared, guarded)):
+                for j, (_, valid, hashes) in enumerate((notes, shared, guarded)):
+                    if i != j:
+                        with self.assertRaises(ValueError):
+                            meter.check(report, valid, hashes, guard=j == 2)
+            corrupt = deepcopy(guarded[0])
+            corrupt["validation"]["factorial_receipt"] = "changed"
+            with self.assertRaises(ValueError):
+                meter.check(corrupt, *guarded[1:], guard=True)
+
+    def test_cli_distinguishes_worker_replay_and_invalid_native_guard(self):
+        with patch.object(meter, "run") as run, patch.object(meter, "worker") as worker:
+            meter.main(["data", "serve", "--common", "--replay"])
+            run.assert_called_once_with(folder="data", output="serve", common=True,
+                                        guard=False, replay=True)
+            meter.main(["data", "shared", "--common", "--guard", "--replay"])
+            run.assert_called_with(folder="data", output="shared", common=True,
+                                   guard=True, replay=True)
+            meter.main(["data", "full", "switch", "out"])
+            worker.assert_called_once_with("data", "full", "switch", "out")
+            with patch("sys.stderr"), self.assertRaises(SystemExit):
+                meter.main(["data", "out", "--guard"])
+            self.assertEqual(run.call_count, 2)
+        with self.assertRaisesRegex(ValueError, "requires"):
+            meter.run("data", "unused", guard=True)
