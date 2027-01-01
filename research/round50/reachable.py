@@ -105,3 +105,105 @@ def audit(base, plus, chosen, eta, outcomes):
                 budgets=dict(ten_percent=_budget(rankings, n//10, n, events),
                              all_withheld=_budget(rankings, withheld, n, events),
                              reachable_withheld=_budget(rankings, flagged, n, events)))
+
+
+def possible(base, width):
+    """Can either orientation and either label incur large excess for one person?"""
+    if (any(isinstance(v, bool) or not isinstance(v, (float, int))
+            or not isfinite(v) for v in (base, width))
+            or not 0 <= width <= min(base, 1-base)):
+        raise ValueError("invalid symmetric probability interval")
+    # Respect both the realized square difference and the controller rounding.
+    if width*(2*max(base, 1-base)+width)+EPS >= LARGE:
+        return True
+    return max((base+d-y)**2-(base-y)**2
+               for d in (-width, width) for y in (0, 1)) >= LARGE-EPS
+
+
+def screen(xs, model, where):
+    """Only evaluate rich for a whole pair passing a label-free, sign-free screen."""
+    from dmpm.cross_memory import clip
+    from dmpm.dose_policy import activate, expert, proposal
+    if where not in ('possible', 'excluded') or len(xs) not in (1, 2):
+        raise ValueError('invalid screen or group size')
+    long = [expert(x, model, 'long') for x in xs]
+    gap = [expert(x, model, 'short')-p for x, p in zip(xs, long)]
+    base = [clip(p+model['weight']*g) for p, g in zip(long, gap)]
+    # A tie supplies the unsigned radius. The sign will be chosen only after screening.
+    width = abs(proposal(base, gap, base)[0])
+    flags = [possible(b, width) for b in base]
+    chosen = width > EPS and (any(flags) == (where == 'possible'))
+    if not chosen:
+        return base, base, flags, 0
+    eta = [expert(x, model, 'rich') for x in xs]
+    changes = proposal(base, gap, eta)
+    if not activate(base, changes, eta):
+        return base, base, flags, len(xs)
+    return base, [b+d for b, d in zip(base, changes)], flags, len(xs)
+
+
+SCREENS = ('excluded', 'possible')
+METHODS = (*SCREENS, 'global', 'selective', 'fixed90', 'short', 'recency')
+
+
+def prescreen(groups, model):
+    """Post hoc. Count actual rich expert evaluations, not end-to-end bills."""
+    from .diagnostic import _tail
+    from dmpm.dose_policy import forecast
+    groups = tuple(groups)
+    if not groups or any(bank not in ('A', 'B') for bank, _ in groups):
+        raise ValueError('expected nonempty holdout')
+    report = dict(status='PARTIAL', release='BLOCKED', scope='post hoc, same panel')
+    scores = {}
+    for where in SCREENS:
+        losses, changes = [], []
+        people = pairs = calls = active = 0
+        for _, group in groups:
+            base, pred, flags, count = screen([r[0] for r in group], model, where)
+            people += sum(flags)
+            pairs += any(flags)
+            calls += count
+            for b, p, (_, y, _) in zip(base, pred, group, strict=True):
+                if y not in (0, 1):
+                    raise ValueError('expected binary submission')
+                active += abs(p-b) > EPS
+                losses.append((p-y)**2)
+                changes.append(losses[-1]-(b-y)**2)
+        scores[where] = losses
+        report[where] = dict(n=len(losses), possible_people=people, possible_pairs=pairs,
+                             rich_calls=calls, active=active, mean=fmean(losses),
+                             worst_five_percent=_tail(losses), worst=max(losses),
+                             better=sum(v < -EPS for v in changes),
+                             worse=sum(v > EPS for v in changes),
+                             severe=sum(v >= LARGE-EPS for v in changes))
+    for arm in METHODS[2:]:
+        scores[arm] = []
+        for _, group in groups:
+            ps = forecast([r[0] for r in group], model, arm)
+            scores[arm].extend((p-r[1])**2 for p, r in zip(ps, group, strict=True))
+    return report, scores
+
+
+def parameters(model, arm):
+    from .cost import subset
+    return subset(model, 'selective' if arm in SCREENS else arm)
+
+
+def predict(xs, model, arm):
+    from dmpm.dose_policy import forecast
+    if arm in SCREENS:
+        return screen(xs, model, arm)[1]
+    return forecast(xs, model, arm)
+
+
+if __name__ == '__main__':
+    import sys
+    from .cost import measure, worker
+    from dmpm.dose_policy import fit
+    if len(sys.argv) == 3:
+        measure(*sys.argv[1:], arms=METHODS, module='research.round50.reachable',
+                parameters=parameters, diagnostics=prescreen)
+    else:
+        def train(rows, arm):
+            return fit(rows, arm='selective' if arm in SCREENS else arm)
+        worker(*sys.argv[1:], trainer=train, predictor=predict)

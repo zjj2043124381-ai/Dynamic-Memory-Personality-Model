@@ -7,7 +7,7 @@ import sys
 from dmpm.activation_cost import encode
 from dmpm.account_holdout import digest
 from research.round41.cost import summarize
-from . import evaluate, extension, source, train
+from . import cost, evaluate, extension, reachable, source, train
 
 ROOT = Path(__file__).parent
 
@@ -46,6 +46,15 @@ def check(archive):
         source.build(archive, root/'test', 'test')
         compare('results.json', evaluate.evaluate(root/'test', ROOT/'budget.json'))
         compare('extension.json', rebuild(root/'test'))
+        test, groups = source.read(root/'test', 'test')
+        lock = json.loads((ROOT/'lock.json').read_bytes())
+        summary, losses = reachable.prescreen(groups, lock['models']['1'])
+        ledger = json.loads((ROOT/'screen.json').read_bytes())
+        if ledger.pop('diagnostics') != summary:
+            raise ValueError('pre-screen mismatch')
+        passed = cost._verify(ledger, losses, test, lock, arms=reachable.METHODS,
+                              parameters=reachable.parameters)
+        print('Exploratory pre-screen matched. Cost gates', passed)
     print('Both packets reproduced. Primary and exploratory bills repriced. PARTIAL / BLOCKED.')
 
 

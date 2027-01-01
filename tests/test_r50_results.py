@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]/'research/round50'
 PRIMARY = ('selective', 'global', 'equal', 'fixed90', 'long', 'short', 'recency',
            'rich', 'prior', 'all', 'reverse', 'flipped')
 EXTRA = ('brake', 'short', 'squeeze', 'global', 'fixed90', 'selective', 'recency')
+SCREENS = ('excluded', 'possible', 'global', 'selective', 'fixed90', 'short', 'recency')
 PHASES = ('serve', 'full')
 CAPS = dict(elapsed_ns=120_000_000_000, peak_rss_bytes=512*2**20, write_bytes=64*2**20)
 
@@ -21,9 +22,9 @@ CAPS = dict(elapsed_ns=120_000_000_000, peak_rss_bytes=512*2**20, write_bytes=64
 class PublishedResults(TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.lock, cls.main, cls.budget, cls.extra = (
+        cls.lock, cls.main, cls.budget, cls.extra, cls.screen = (
             json.loads((ROOT/(name+'.json')).read_bytes())
-            for name in ('lock', 'results', 'budget', 'extension'))
+            for name in ('lock', 'results', 'budget', 'extension', 'screen'))
         cls.panel = cls.main['submission']
 
     def near(self, x, y):
@@ -199,14 +200,14 @@ class PublishedResults(TestCase):
             obj = {k:model[k] for k in selected}
             raw = json.dumps(obj, sort_keys=True, separators=(',',':'), allow_nan=False).encode()
             self.assertEqual(self.budget['models'][arm], sha256(raw).hexdigest())
-        for ledger, arms in [(self.budget,PRIMARY), (self.extra,EXTRA)]:
+        for ledger, arms in [(self.budget,PRIMARY), (self.extra,EXTRA), (self.screen,SCREENS)]:
             self.assertEqual(set(ledger['scores']), set(arms))
             self.assertEqual(ledger['scores']['short'], ledger['scores']['global'])
             for value in ledger['scores'].values():
                 self.assertRegex(value, r'^[0-9a-f]{64}$')
 
     def test_reprice_all_rotations(self):
-        for ledger, arms in [(self.budget,PRIMARY), (self.extra,EXTRA)]:
+        for ledger, arms in [(self.budget,PRIMARY), (self.extra,EXTRA), (self.screen,SCREENS)]:
             for phase in PHASES:
                 report = ledger[phase]
                 self.assertEqual(report['caps'], CAPS)
@@ -235,3 +236,23 @@ class PublishedResults(TestCase):
                                              zip(ref['runs'], candidate['runs'], strict=True)))
                 self.assertEqual(report['paired_cost_pass'], passes)
                 self.assertIs(report['strict_cost'], all(passes.values()))
+
+    def test_pair_screen_against_primary_scores(self):
+        self.assertEqual(self.screen['test'], self.budget['test'])
+        for k in SCREENS[2:]:
+            self.assertEqual(self.screen['scores'][k], self.budget['scores'][k])
+        r = self.screen['diagnostics']
+        self.assertEqual((r['status'], r['release']), ('PARTIAL', 'BLOCKED'))
+        low, high = r['excluded'], r['possible']
+        for arm in (low, high):
+            self.assertEqual((arm['n'], arm['possible_people'], arm['possible_pairs']),
+                             (6083, 2656, 1539))
+            self.assertEqual(arm['active'], arm['better']+arm['worse'])
+        self.assertEqual(low['rich_calls']+high['rich_calls'], 6076)
+        self.assertEqual(high['rich_calls'], 2*high['possible_pairs'])
+        self.assertEqual((low['severe'], high['severe']), (0, 47))
+        for k in ('active', 'better', 'worse'):
+            val = low[k]+high[k]
+            self.assertEqual(val, 3710 if k == 'active' else self.panel['methods']['selective'][k])
+        self.near(low['mean']+high['mean'], self.panel['methods']['global']['mean']
+                  + self.panel['methods']['selective']['mean'])

@@ -8,7 +8,7 @@ import time
 
 from dmpm.account_holdout import digest
 from dmpm.activation_cost import encode
-from dmpm.dose_policy import ARMS, GATE, fit, forecast, needed
+from dmpm.dose_policy import ARMS, fit, forecast, needed
 from research.round41.cost import summarize
 from research.round48.cost import run_one
 from .source import read
@@ -51,36 +51,41 @@ def worker(root, phase, arm, output, *, trainer=fit, predictor=forecast):
                           payload_bytes=len(packet)+len(raw), persisted_bytes=len(body))))
 
 
-def measure(test, output):
+def measure(test, output, *, arms=ARMS, module='research.round50.cost',
+            parameters=subset, diagnostics=None):
     import psutil
     if Path(output).exists():
         raise FileExistsError(output)
     root = Path(test)
     dev, _ = read(root.parent/'dev', 'dev')
-    meta, _ = read(root, 'test')
+    meta, groups = read(root, 'test')
     lock = json.loads(PARAMS.read_bytes())
     if dev != lock['development']:
         raise ValueError('training data mismatch')
-    params = {arm: encode(subset(lock['models']['1'], arm)) for arm in ARMS}
+    params = {arm: encode(parameters(lock['models']['1'], arm)) for arm in arms}
     report = dict(status='PARTIAL', release='BLOCKED', lock=LOCK, python=sys.version.split()[0],
                   platform=sys.platform, psutil=psutil.__version__, dev=dev, test=meta,
                   models={k: digest(v) for k, v in params.items()}, scores={})
     with TemporaryDirectory(dir=root.parent) as td:
         for phase in ('serve', 'full'):
-            rows = {a: [] for a in ARMS}
+            rows = {a: [] for a in arms}
             for trial in range(3):
-                i = 4*trial
-                for pos, arm in enumerate(ARMS[i:]+ARMS[:i]):
+                i = 4*trial % len(arms)
+                for pos, arm in enumerate(arms[i:]+arms[:i]):
                     if phase == 'serve':
                         (Path(td)/'params').write_bytes(params[arm])
-                    row = run_one('research.round50.cost', root, phase, arm, Path(td)/'scores',
+                    row = run_one(module, root, phase, arm, Path(td)/'scores',
                                   {'hashes': {'test': meta['sha256']}}, report['models'][arm],
                                   report['scores'])
                     rows[arm].append(dict(row, trial=trial, position=pos))
                 print(phase, trial, flush=True)
-            report[phase] = summarize(rows, ARMS, GATE)
+            report[phase] = summarize(rows, arms, arms[1:])
     if read(root, 'test')[0] != meta or read(root.parent/'dev', 'dev')[0] != dev:
         raise ValueError('input drift')
+    if diagnostics is not None:
+        detail, losses = diagnostics(groups, lock['models']['1'])
+        _verify(report, losses, meta, lock, arms=arms, parameters=parameters)
+        report['diagnostics'] = detail
     with open(output, 'xb') as f:
         f.write(encode(report)+b'\n')
 
@@ -92,26 +97,26 @@ def verify(report, scores, test, lock):
         raise ValueError('invalid ledger') from e
 
 
-def _verify(report, scores, test, lock):
+def _verify(report, scores, test, lock, *, arms=ARMS, parameters=subset):
     """Reconstruct all derivatives from the raw process counters."""
     if (report['lock'] != LOCK or report['test'] != test or report['dev'] != lock['development']
             or report['status'] != 'PARTIAL' or report['release'] != 'BLOCKED'):
         raise ValueError('meter identity')
     n = test['counts']['scored']
     if type(n) is not int or n <= 0 or any(len(scores[k]) != n or any(
-            type(x) not in (int, float) or not 0 <= x <= 1 for x in scores[k]) for k in ARMS):
+            type(x) not in (int, float) or not 0 <= x <= 1 for x in scores[k]) for k in arms):
         raise ValueError('unaligned or unbounded scores')
-    models = {k: encode(subset(lock['models']['1'], k)) for k in ARMS}
+    models = {k: encode(parameters(lock['models']['1'], k)) for k in arms}
     expected = {k: digest(v) for k, v in models.items()}
-    blobs = {k: encode(scores[k]) for k in ARMS}
+    blobs = {k: encode(scores[k]) for k in arms}
     if report['models'] != expected or report['scores'] != {k: digest(v) for k, v in blobs.items()}:
         raise ValueError('model or outcome mismatch')
-    passed = {k: True for k in GATE}
+    passed = {k: True for k in arms[1:]}
     for phase in ('serve', 'full'):
         rows, packets = {}, set()
         raw = {'elapsed_ns','cpu_ns','trial','position','fit_ns','read_bytes','write_bytes',
                'persisted_bytes','payload_bytes','peak_rss_bytes'}
-        for arm in ARMS:
+        for arm in arms:
             rows[arm] = []
             for row in report[phase]['arms'][arm]['runs']:
                 if (set(row) != raw | {'complete','violations','units'} or any(
@@ -124,10 +129,10 @@ def _verify(report, scores, test, lock):
                 rows[arm].append({k: v for k, v in row.items() if k not in ('units', 'complete', 'violations')})
         if len(packets) != 1 or min(packets) <= 0:
             raise ValueError('unequal input sizes')
-        rebuilt = summarize(rows, ARMS, GATE)
+        rebuilt = summarize(rows, arms, arms[1:])
         if encode(rebuilt) != encode(report[phase]):
             raise ValueError('reprice failure')
-        for k in GATE:
+        for k in arms[1:]:
             passed[k] &= rebuilt['paired_cost_pass'][k]
     return passed
 

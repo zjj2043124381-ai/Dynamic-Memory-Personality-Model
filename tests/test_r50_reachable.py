@@ -3,7 +3,9 @@ from itertools import combinations
 from math import nan
 from unittest import TestCase
 
-from research.round50.reachable import audit
+from unittest.mock import patch
+
+from research.round50.reachable import audit, possible, prescreen, screen
 
 
 class ReachableTests(TestCase):
@@ -83,3 +85,62 @@ class ReachableTests(TestCase):
                      ([.4], [.5], [.4], [1.1], [1]), ([.4], [.5], [.4], [.3], [2])]:
             with self.assertRaises(ValueError):
                 audit(*args)
+
+
+class PrescreenTests(TestCase):
+    def test_both_signs_and_both_worlds(self):
+        for j in range(1, 100):
+            b = j/100
+            for width in (0., .003, .005, .008):
+                reference = max((b+d-y)**2-(b-y)**2
+                                for d in (-width, width) for y in (0, 1))
+                self.assertEqual(possible(b, width), reference >= .008-1e-14)
+        # Either sign can be dangerous, even if the selected one is harmless.
+        self.assertTrue(possible(.9, .005))
+        self.assertTrue(possible(.1, .005))
+        self.assertFalse(possible(.5, .005))
+        # Near the threshold, include the policy's factored-excess convention.
+        self.assertTrue(possible(.9545122419081762, .0041814630636269196))
+        for b, w in ((nan,.1), (.1,.2), (.5,-.1), (.5, True)):
+            with self.assertRaises(ValueError):
+                possible(b, w)
+
+    def test_pair_before_rich_and_fallback(self):
+        def fake_expert(x, model, kind):
+            log.append(kind)
+            return x[{'long': 0, 'short': 1, 'rich': 2}[kind]]
+
+        for xs, n, where in [([(.88,.90,.89),(.48,.50,.51)], 1, 'possible'),
+                             ([(.48,.50,.51),(.48,.50,.49)], 0, 'excluded'),
+                             ([(.48,.50,.51)], 0, None),
+                             ([(.88,.90,.89),(.50,.50,.52)], 0, None)]:
+            for choice in ('possible', 'excluded'):
+                log = []
+                with patch('dmpm.dose_policy.expert', side_effect=fake_expert):
+                    base, pred, flags, calls = screen(xs, {'weight': 1.}, choice)
+                self.assertEqual(sum(flags), n)
+                self.assertEqual(calls, 2 if choice == where else 0)
+                self.assertEqual(log, ['long']*len(xs)+['short']*len(xs)+['rich']*calls)
+                if calls == 0:
+                    self.assertEqual(pred, base)
+
+    def test_blind_partition_and_non_reusable_iterator(self):
+        import json
+        from pathlib import Path
+        model = json.loads((Path(__file__).resolve().parents[1]/'research/round50/lock.json')
+                           .read_bytes())['models']['1']
+        xs = [['AAA', 19, .5, [j]*12+[7-j]*2] for j in range(8)]
+        def blocks(y):
+            for k in range(0, len(xs), 2):
+                yield 'A', [[xs[k], y, None], [xs[k+1], 1-y, None]]
+        a, scores = prescreen(blocks(1), model)
+        b, _ = prescreen(blocks(0), model)
+        for arm in ('possible', 'excluded'):
+            for key in ('active','rich_calls','possible_people','possible_pairs'):
+                self.assertEqual(a[arm][key], b[arm][key])
+        for p, q, ref, acted in zip(*(scores[k] for k in
+                                     ('possible','excluded','global','selective')), strict=True):
+            self.assertEqual(sorted((p, q)), sorted((ref, acted)))
+        for bad in ([], [('fit', [])], [('A', [])]):
+            with self.assertRaises(ValueError):
+                prescreen(bad, model)

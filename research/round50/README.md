@@ -2,7 +2,7 @@
 
 **PARTIAL / BLOCKED** · [Registration](PROTOCOL.md) · [Model lock](MODEL_LOCK.md) · [Primary results](results.json) · [Bills](budget.json) · [Exploratory analysis](extension.json)
 
-**主要发现**　同一批学生、相同时间和相同调权幅度下，模型选择的方向优于反向。把名义调权幅度从 10 提到 25 个百分点，两个留出分组的结果方向相反。选择性干预相对全局最优固定权重的平均 Brier 损失降低 0.000060，但最差 5% 学生的平均损失增加 0.000925。11 项部署对照中，风险和成本同时达标 0 项。
+**主要发现**　以等权为中心，在同一批学生、相同时点和相同幅度下，模型选定方向的平均损失低于反向。以全局最优固定权重为起点时，选择性策略相对同名额反向调整的优势未获确认。把名义调权幅度从 10 提到 25 个百分点，两个留出分组的结果方向相反。选择性干预相对全局最优固定权重的平均 Brier 损失降低 0.000060，但最差 5% 学生的平均损失增加 0.000925。11 项部署对照中，风险和成本同时达标 0 项。
 
 **错误预警**　执行全部调整会有 156 名学生的预测损失增加至少 0.008。选择性策略避开其中 109 人，仍有 47 人达到这个门槛。更便宜的追加方案在数学上限制了单次损害，减轻了极端损失，但以更多小额预测误差为代价。这里的损害指预测误差增加，不能推断学生的成绩或学习行为受到干预。
 
@@ -127,6 +127,25 @@ Rich probabilities were closer on Brier but did not consistently rank people bet
 
 The trend rule reduced the worst 5% mean by .002834 and maximum loss by .007690 versus short, at the expense of 60.67 micro-Brier in mean loss. It helped 125 and hurt 1,724. The unconditional rule improved the tail more but had a worse mean. The trend rule passed the separate 42-row cost comparison only versus fixed90 and selective. Compare costs within a panel only. The exploratory worker loads an additional analysis module. Its absolute bills cannot be pooled with the main run. The five exploratory contrasts use a separate bootstrap with seed 50002, which does not correct for deciding to try this rule after seeing primary outcomes.
 
+### Can we screen before evaluating the rich expert?
+
+The 1,379 people above were identified **after** the rich expert had chosen a direction. To screen earlier, the [two-sided calculation](reachable.py) first uses only the long and short forecasts and the locked weight. For baseline b and common absolute proposal d, the maximum excess over both signs and both labels is d(2 max(b, 1−b) + d). At the threshold we conservatively consider both factored and squared-loss arithmetic. A pair is eligible for a large error if either member can reach the cutoff. This includes 2,656 people who can individually reach it, across 1,539 pairs (3,078 people including partners).
+
+We tested two policies on the same 2014J sample. Each applies the original selective rule on one subset and keeps the global prediction elsewhere. **Excluded** evaluates the rich expert only on nonzero pairs where a large error is impossible. **Possible** evaluates it only on pairs where at least one member could suffer such an error. These are separate decisions. All rows use all 6,083 people, including unchanged forecasts.
+
+| Policy | Rich evaluations | Adjusted | Better / worse | Large increases | Mean | Worst 5% loss | Worst 5% increase | Largest increase |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Global | 0 | 0 | 0 / 0 | 0 | .11007600 | .756250 | 0 | 0 |
+| Selective | 6,083 | 3,710 | 1,984 / 1,726 | 47 | .11001566 | .757175 | .005564 | .010000 |
+| Excluded | 2,998 | 2,212 | 1,196 / 1,016 | 0 | .11006208 | .756651 | .003049 | .007887 |
+| Possible | 3,078 | 1,498 | 788 / 710 | 47 | .11002959 | .756774 | .004708 | .010000 |
+
+Excluded avoided all large increases by construction. Versus selective it also reduced the paired worst 5% increase by 45.2%. Compared with global, its mean gain was only 13.93 micro-Brier before the action charge and 4.84 after it. The worst 5% absolute loss rose by .000401 and the maximum absolute loss was unchanged. Neither screened rule beat fixed90 on the mean.
+
+In this [separate 42-run panel](screen.json), seven methods used the same metering rules. Excluded's median service / refit bills were .245768 / .409909, versus .266907 / .414532 for selective and .202269 / .339624 for global. Excluded cost more than selective on the first rotation in each phase and had higher median refit CPU (343.75 vs 296.875 ms). It passed **0/6** strict comparisons. Reducing calls alone does not establish savings. Diagnostics are computed outside the workers. No new confirmatory claim or re-ranking of the primary results follows from this panel.
+
+For a sensitivity check on delayed outcomes, keep the same full denominator. If a fraction at most γ has a late loss increment bounded by H each, the mean can rise by γH and the worst 5% mean by up to min(1, γ/.05)H. With 40 initially equal losses, one late increment of .08 changes the mean by .002 and the worst two by .04. This is a constructed example, not an observed OULAD delay.
+
 ## What to test next
 
 Freeze a third-cohort protocol before opening outcomes. Use a common cheap predictor to eliminate impossible severe losses analytically. Spend the same small number of richer evaluations on random feasible cases, risk-ranked feasible cases, or predicted incremental benefit. Measure both mistakes averted and beneficial corrections missed. Keep a no-change choice and an unconditional shrinkage control. Predeclare which absolute tail improvement justifies which average cost, keep the fixed90 and recency controls, and require empirical cost parity. Do not count this cohort again as new evidence.
@@ -141,7 +160,7 @@ python -B -m research.round37.verify --archives
 python -B -m research.round50.verify ../oulad.zip
 ```
 
-[Verification](verify.py) creates temporary packets next to the ZIP, refits both endpoints and replays both analyses against the stored bills. On the study host these reproduced exactly. This is same-code reproduction. Other runtimes may differ in floating-point bytes. For new timing runs use unused paths for the two private packet directories and both local output files, with dev and test as sibling directories named as shown.
+[Verification](verify.py) creates temporary packets next to the ZIP, refits both endpoints and replays the primary analysis and both exploratory panels against the stored bills. On the study host these reproduced exactly. This is same-code reproduction. Other runtimes may differ in floating-point bytes. For new timing runs use unused paths for the two private packet directories and all local output files, with dev and test as sibling directories named as shown.
 
 ```sh
 python -B -m research.round50.source ../oulad.zip ../dev dev
@@ -150,6 +169,19 @@ python -B -m research.round50.source ../oulad.zip ../test test
 python -B -m research.round50.cost ../test ../local-cost.json
 python -B -m research.round50.evaluate ../test ../local-cost.json
 python -B -m research.round50.extension ../test ../local-extension.json
+python -B -m research.round50.reachable ../test ../local-screen.json
 ```
 
-Verify the regenerated training output against the lock before test evaluation. Fresh timings vary. The primary charge and the post hoc charge remain separate. Keep per-student packets private.
+Verify the regenerated training output against the lock before test evaluation. Fresh timings vary. Keep the three timing panels separate and all per-student packets private. To reproduce the paired tail columns from the prepared packets, run this in Python from the repository root.
+
+```python
+import json
+from research.round50 import cost, reachable, source
+from research.round50.diagnostic import _tail
+from statistics import fmean
+_, groups = source.read('../test','test')
+_, losses = reachable.prescreen(groups, json.loads(cost.PARAMS.read_bytes())['models']['1'])
+for arm in ('excluded','possible','selective'):
+    delta = [p-b for p,b in zip(losses[arm], losses['global'], strict=True)]
+    print(arm, fmean(delta), _tail(delta), max(delta))
+```
