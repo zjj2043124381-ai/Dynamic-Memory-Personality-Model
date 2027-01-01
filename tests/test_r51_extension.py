@@ -36,6 +36,22 @@ class InwardRanking(TestCase):
         self.assertLess(ex.priority(.8, .795, .8, 1.), 0.)
         self.assertGreater(ex.priority(.8, .795, .8, .638), 0.)
 
+    def test_extreme_minimizes_sorted_worst_case_increases(self):
+        from itertools import combinations
+        base = [.499, .5, .501, .03, .94, .2, .4, .9]
+        with patch.object(ex.qm, 'forecast', return_value=base.copy()):
+            pred = ex.predict([None]*len(base), {}, 'extreme')
+        def worst(b):
+            p = b+.005 if b < .5 else b-.005
+            return max((p-y)**2-(b-y)**2 for y in (0,1))
+        for b in base:
+            self.assertAlmostEqual(worst(b), .005025-.01*abs(b-.5))
+        actual = sorted(worst(b) for b,p in zip(base,pred) if b!=p)
+        self.assertEqual(len(actual), 2)
+        for pair in combinations(base,2):
+            for a,b in zip(actual,sorted(map(worst,pair))):
+                self.assertLessEqual(a,b+1e-14)
+
     def test_allocation_and_center_crossing(self):
         model = dict(threshold=.53, bias=[0.]*20)
         for base in ([.5]*3, [.499, .5, .501, .02, .98, .2, .4, .8, .7],

@@ -55,3 +55,55 @@ class AllocationResults(TestCase):
             implied = baseline-(2*step*residual-k*(step**2+oracle['action_fee']))/n
             self.assertAlmostEqual(implied,self.r['methods'][method]['mean'])
             self.assertAlmostEqual(item['domain_cap'],step*(1.96+step))
+
+
+class DirectionAudit(TestCase):
+    def test_pooled_weighting_and_whole_day_deletion(self):
+        from research.round51.direction import summarize
+        rows = [(0,'A',.2,.001,-.004,1), (0,'B',.3,.002,.002,0),
+                (1,'A',.2,.001,.001,0), (1,'A',.4,.003,.003,0)]
+        a = summarize(rows)
+        self.assertEqual((a['n'],a['errors']), (4,1))
+        self.assertAlmostEqual(a['expected_errors'],1.1)
+        self.assertAlmostEqual(a['expected_net'],.00175)
+        self.assertAlmostEqual(a['observed_net'],.0005)
+        self.assertAlmostEqual(a['by_bank']['A'],0)
+        self.assertEqual(a['leave_one_day'],[-.001,.002])
+        with self.assertRaises(ValueError):
+            summarize(rows[:2])
+
+    def test_held_out_actions_are_scored_at_the_same_price(self):
+        from unittest.mock import patch
+        from dmpm import quota_memory as qm
+        from research.round51.direction import partition
+        rows = [({'long':.4, 'short':.4, 'compact':e},y)
+                for e,y in [(.9,1),(.5,0),(.3,0),(.2,0)]]
+        groups = [('A',rows),('B',rows)]*18
+        with patch.object(qm,'prob',side_effect=lambda x,m,a:x[a]):
+            cells = partition(groups,{'weight':.5})
+        self.assertEqual(cells['selected_up']['n'],36)
+        self.assertEqual(cells['withheld_up']['errors'],36)
+        self.assertEqual(cells['withheld_down']['n'],72)
+        for key,y,p in [('selected_up',1,.405), ('withheld_up',0,.405), ('withheld_down',0,.395)]:
+            self.assertAlmostEqual(cells[key]['observed_net'],(.4-y)**2-(p-y)**2-.000025)
+        with self.assertRaises(ValueError):
+            partition(groups[::-1],{})
+
+    def test_marginal_calibration_does_not_determine_selected_value(self):
+        from unittest.mock import patch
+        from dmpm import quota_memory as qm
+        # Same forecasts and marginal event rates. Only the joint cells change.
+        cells = [(.4,5/9,5),(.4,5/11,5),(.6,5/9,4),(.6,5/11,6)]
+        xs = [dict(long=b,short=b,compact=e) for b,e,n in cells for _ in range(n)]
+        with patch.object(qm,'prob',side_effect=lambda x,m,a:x[a]):
+            proposed = qm.forecast(xs,{'weight':.5},'joint')
+        base = [x['long'] for x in xs]
+        self.assertEqual([j for j,(p,b) in enumerate(zip(proposed,base)) if p!=b], list(range(5)))
+        for counts,expected in [([3,1,2,4],.00195),([1,3,4,2],-.00205)]:
+            ys = [int(j<c) for (_,_,n),c in zip(cells,counts) for j in range(n)]
+            for k in ['long','compact']:
+                for p in set(x[k] for x in xs):
+                    group = [y for x,y in zip(xs,ys) if x[k]==p]
+                    self.assertAlmostEqual(sum(group)/len(group),p)
+            net = sum((b-y)**2-(p-y)**2 for b,p,y in zip(base,proposed,ys))/5-qm.PRICE
+            self.assertAlmostEqual(net,expected)

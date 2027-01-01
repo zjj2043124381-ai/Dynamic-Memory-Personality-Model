@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 
-from . import cost, evaluate, extension, source, train
+from . import cost, direction, evaluate, extension, source, train
 from dmpm.activation_cost import encode
 
 
@@ -22,6 +22,8 @@ def verify(archive):
         source.build(archive,test,'test')
         bill = json.loads((cost.ROOT/'budget.json').read_bytes())
         match('results.json',evaluate.evaluate(test,bill))
+        signs = direction.audit(test)
+        print(json.dumps(signs, sort_keys=True, allow_nan=False))
         extra = json.loads((cost.ROOT/'extension.json').read_bytes())
         match('extension.json',extension.analysis(test,extra['ledger']))
     print('Archive, models, allocations, costs and day resampling reproduced. PARTIAL / BLOCKED.')

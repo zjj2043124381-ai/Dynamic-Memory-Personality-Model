@@ -6,6 +6,8 @@
 
 **主要限制**　固定名额下，加入严重损害罚项、去掉罚项、允许放弃名额，选中的人完全相同。本轮没有识别出罚项的独立贡献。即使提前知道答案、自由决定方向，并在每批内部重新分配位移，只要保持原始预测、名额上限、位移总量和个人风险上界，最低平均损失仍高于指数衰减基线。这里的损失只指预测误差。
 
+**方向复核（事后）**　在没有拿到名额的账号中，模型对上调和下调的预估净收益几乎一样。按实际标签回算，上调平均会增加损失，下调则有净收益。两组都不能直接替换现有名单。新课期应在分配名额前分别校准两个方向，并在相同名额上限下允许放弃。
+
 ## Evidence and clock
 
 [Stanford SNAP](https://snap.stanford.edu/data/act-mooc.html) provides anonymous course activity records. We used only the action table from Kumar, Zhang and Leskovec's [KDD 2019 study](https://arxiv.org/abs/1908.01207). The archive has 411,749 actions and 7,047 user keys. No event-level rows, account IDs or individual predictions are published. We do not use the supplied dropout field or the separate feature table.
@@ -29,7 +31,7 @@ One cohort and bank at a time, [the controller](../../dmpm/quota_memory.py) offe
 
 Let b be the calibration-optimal global blend with 47.0635% last-day weight. A single global weight still gives different predictions to different people. For shift h, excess Brier at outcome y is h² + 2h(b−y). Given a forecast η of label 1, enumerate both outcomes to derive expected favorable improvement G, probability q of adverse change, adverse magnitude H and severe burden S = qH when H ≥ .008, zero otherwise. The score is G − qH − .25 S. The controller derives all terms from one probability and the candidate action. It does not train three independent output heads.
 
-For a step d whose sign follows η−b, G − qH equals 2d|η−b| − d². Without the penalty this ranks by expert disagreement. Only **two** of all 2,754 fixed-direction offers could cross .008. One actually would. The penalized, unpenalized and optional methods selected the same 673 accounts, with identical losses. The full 18 arms yield only 16 unique loss vectors. Exact floating-point ties retain the hash order.
+For a signed step h toward η (positive on ties), let d = |h| = .005. Then G − qH equals 2h(η−b) − h² = 2d|η−b| − d². Without the penalty this ranks by expert disagreement. Only **two** of all 2,754 fixed-direction offers could cross .008. One actually would. The penalized, unpenalized and optional methods selected the same 673 accounts, with identical losses. The full 18 arms yield only 16 unique loss vectors. Exact floating-point ties retain the hash order.
 
 | On the 673 selected accounts | Predicted | Observed |
 |---|---:|---:|
@@ -73,6 +75,23 @@ The fixed-seat comparisons include a single random realization, low error probab
 
 **Cost.** The [meter](cost.py) used 108 separate scored runs, three rotations of 18 arms in two phases. Service loads only the needed parameters. Fresh refit starts from prepared histories. Elapsed seconds × (1 + peak resident GiB) + written GiB includes inference, ranking, serialization and flush. Require caps, no greater median CPU and no higher charge on any matched run, in both phases. Service passed only against wide. Refit passed none. Common raw extraction, tuning, bootstrap and external infrastructure are outside the meter. Repricing archived counters does not verify hardware. This distinction is relevant to [query-dependent memory budgeting](https://arxiv.org/abs/2602.06025) and [cost-aware risk routing](https://arxiv.org/abs/2605.12001). We import no distribution-free guarantee.
 
+## Direction errors after selection
+
+This [post hoc audit](direction.py) reuses the locked forecasts and labels. Positive figures are net savings per account **within the row** in micro-Brier, after the 25 micro-Brier action fee. We omit the severe penalty from both savings columns. Withheld rows describe what the same signed step would have done on the recorded label. These hypothetical corrections were never charged to the evaluated roster.
+
+| Offer | Accounts | Expected / actual errors | Expected net | Observed net | Bank A / B net | Leave-one-day range |
+|---|---:|---:|---:|---:|---:|---:|
+| Selected up | 345 | 128.04 / 162 | 1669.79 | 685.47 | 666.74 / 700.93 | 543.28 to 858.38 |
+| Selected down | 328 | 112.72 / 121 | 1276.71 | 1024.21 | 827.08 / 1238.92 | 924.21 to 1142.89 |
+| Withheld up | 749 | 445.32 / 491 | 339.52 | −270.31 | −386.37 / −169.05 | −316.50 to −234.33 |
+| Withheld down | 1,332 | 409.44 / 381 | 338.76 | 552.24 | 533.23 / 571.08 | 505.00 to 619.34 |
+
+Both banks and all 18 deletions of one day at a time preserve the signs. We omit both banks together without changing any other batch. These ranges measure sensitivity to one day. They provide no simultaneous confidence guarantee. The average withheld downward offer still earned less than the average selected upward offer. This does not establish a profitable quota swap.
+
+For a signed step h, realized savings minus forecast savings equals 2h(y−η). The total overestimate on selected accounts is therefore .01 times the error-count shortfall, or about .42241 Brier in total. The two discrepancies reflect the same error. Upward corrections account for about 80.4% of the discrepancy. Whether selection, calendar shift or predictor misspecification drove it remains open.
+
+A [20-person counterexample](../../tests/test_r51_results.py) holds both models' marginal calibration and mean losses fixed. Only the outcome counts within their joint cells change. Exactly the same five accounts are chosen in both cases, yet net value per selected account switches from +.00195 to −.00205. Following [Zhao et al.](https://arxiv.org/abs/2107.05719) and [Hébert-Johnson et al.](https://proceedings.mlr.press/v80/hebert-johnson18a.html), predefine audits by offer direction, selection and score range on a new course. A rule using both forecasts and the other accounts in the batch cannot rely on marginal calibration alone.
+
 ## Why better ranking cannot close this gap
 
 After scoring, we used labels to bound what could be achieved under the original constraints. These procedures are unavailable at prediction time.
@@ -102,9 +121,11 @@ The [second panel](extension.py) uses the better observed decay baseline on the 
 
 Tail-aware ranking reduced the marginal worst 5% by .004728 relative to decay, while mean loss rose .000077. It hurt 489 of 673 selected people. The simple extreme rule had a lower mean and lower marginal tail than the learned ranking. The separate [66 measurements](extension.json) passed 0/10 strict comparisons. No pooling of costs or inference across panels. Neither the choice of anchor nor this scoring rule has independent confirmation.
 
+There is a reason to retain the extreme rule. For this inward step, worst-case Brier increase over both labels is .005025 − .01|b−.5|. Taking the k smallest increases in each batch minimizes every ordered worst-case increase when each outcome can take its adverse value independently. This bounds upper tails of paired increases. It does not guarantee a smaller observed mean, a lower absolute loss tail or fewer people harmed. In this panel the extreme rule hurt 25 more people than the tail-aware rule.
+
 ## Reproduce and extend
 
-Use the [official archive](https://snap.stanford.edu/data/act-mooc.tar.gz) outside the checkout. The study ran on Windows with Python 3.12.15, NumPy 2.5.4, psutil 7.2.2 and single-threaded BLAS. The [replay](verify.py) regenerates both private packets in a temporary folder, refits the models, computes scores and rechecks both stored ledgers. Use the recorded environment for byte-level comparisons. The following commands run at repository root.
+Use the [official archive](https://snap.stanford.edu/data/act-mooc.tar.gz) outside the checkout. The study ran on Windows with Python 3.12.15, NumPy 2.5.4, psutil 7.2.2 and single-threaded BLAS. The [replay](verify.py) regenerates both private packets in a temporary folder, refits the models, computes scores and rechecks both stored ledgers. It also prints the four directional groups after checking their totals against the original results. Use the recorded environment for byte-level comparisons. The following commands run at repository root.
 
 ```sh
 python -B -m unittest discover -s tests -q
