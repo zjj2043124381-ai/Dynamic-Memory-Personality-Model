@@ -8,6 +8,8 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R38 · 何时调权 · 何時調權 · When to reweight · 重みを変える時機 · Cuándo cambiar los pesos**](research/round38/README.md) · **PARTIAL / BLOCKED**
+
 [**R37 · 逐人外部验证 · 逐人外部驗證 · External holdout · 外部検証 · Validación externa**](research/round37/README.md) · **PARTIAL / BLOCKED**
 
 <a id="quick-zh-hans"></a>
