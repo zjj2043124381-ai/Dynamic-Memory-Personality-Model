@@ -39,23 +39,25 @@ def _resamples(count, draws, seed):
         yield np.bincount(picks.ravel(), minlength=size*count).reshape(size, count)
 
 
-def assess(scores, blocks, banks, contrasts, draws=2000, seed=49001):
+def assess(scores, blocks, banks, contrasts, draws=2000, seed=49001, *, shared_days=False):
     """Return candidate-minus-reference effects and simultaneous upper bounds.
 
     Block IDs sort numerically. Each draw reuses the same complete blocks across
-    all arms and metrics. Banks describe point means only. Basic upper limits
+    all arms and metrics. R51 opts into shared day IDs across A/B so both
+    banks resample together. Banks describe point means only. Basic upper limits
     use the 95th percentile of max((estimate - replicate)/sd), with sample SD.
     Degenerate contrasts get the support ceiling 1, never a certificate of safety.
     """
     groups, sides = np.asarray(blocks), np.asarray(banks)
     if (groups.ndim != 1 or groups.dtype.kind not in "iu" or sides.shape != groups.shape
             or set(sides) != {"A", "B"} or type(draws) is not int or draws < 2
-            or type(seed) is not int or seed < 0 or not isinstance(scores, dict)
+            or type(shared_days) is not bool or type(seed) is not int or seed < 0
+            or not isinstance(scores, dict)
             or not isinstance(contrasts, (list, tuple)) or not contrasts):
         raise ValueError("expected two banks, integer blocks, contrasts and valid randomization")
     _, block, size = np.unique(groups, return_inverse=True, return_counts=True)
     count_a = np.bincount(block, weights=sides == "A")
-    if len(size) < 2 or ((count_a > 0) & (count_a < size)).any():
+    if len(size) < 2 or (not shared_days and ((count_a > 0) & (count_a < size)).any()):
         raise ValueError("need distinct IDs for blocks from different banks")
     cols = {}
     for k, v in scores.items():

@@ -1,0 +1,851 @@
+{
+  "assignment": {
+    "action_fee": 2.5e-05,
+    "base_mean": 0.20477761221159618,
+    "base_tail": 0.534926789570111,
+    "blocks": 36,
+    "dose": 0.005,
+    "fee_per_person": 6.109295570079884e-06,
+    "n": 2754,
+    "quota": 673,
+    "randomization": {
+      "draws": 1024,
+      "paired_tail": {
+        "mcse": 4.440243280036655e-06,
+        "mean": 0.005995652993112672,
+        "q05": 0.005759275330392023,
+        "q50": 0.005995076989953822,
+        "q95": 0.006233661182240408,
+        "sd": 0.00014208778496117296
+      },
+      "seed": 51002,
+      "severe": {
+        "mcse": 0.0132442045229507,
+        "mean": 0.234375,
+        "q05": 0,
+        "q50": 0,
+        "q95": 1,
+        "sd": 0.4238145447344224
+      },
+      "tail": {
+        "mcse": 8.2265212360249e-06,
+        "mean": 0.5360604945575712,
+        "q05": 0.5356194622927435,
+        "q50": 0.5360680385640905,
+        "q95": 0.5364897415003798,
+        "sd": 0.0002632486795527968
+      }
+    },
+    "scope": "Fixed cohort and forecasts. Conditional randomization only, no causal inference.",
+    "selected": {
+      "mean": 0.2045636493663248,
+      "net_gain": 0.00020785354970130377,
+      "paired_tail": 0.005502358698925314,
+      "severe": 0,
+      "tail": 0.5346156895085517
+    },
+    "selected_minus_uniform": -0.0001100781510561617,
+    "uniform": {
+      "mean": 0.20467372751738097,
+      "net_gain": 9.777539864514206e-05,
+      "severe": 0.25,
+      "severe_variance": 0.18749999999999997,
+      "variance": 1.3562966385113138e-09
+    },
+    "zero_quota_people": 0
+  },
+  "bootstrap_seed": 51001,
+  "calibration": {
+    "selected": {
+      "errors": 283,
+      "expected_errors": 240.75890293847976,
+      "expected_gain": 2.1087191378093535,
+      "expected_harm": 1.0970544913167608,
+      "expected_severe": 0.0,
+      "expected_severe_harm": 0.0,
+      "gain": 1.8641994820118608,
+      "harm": 1.2749458061344703,
+      "n": 673,
+      "severe": 0,
+      "severe_harm": 0.0
+    },
+    "withheld": {
+      "errors": 872,
+      "expected_errors": 854.7593335892791,
+      "expected_gain": 4.812598702466366,
+      "expected_harm": 4.055046797162809,
+      "expected_severe": 0.27448322868603026,
+      "expected_severe_harm": 0.002319975916326936,
+      "gain": 4.559912529240018,
+      "harm": 3.9747672880436693,
+      "n": 2081,
+      "severe": 1,
+      "severe_harm": 0.008362476005930541
+    }
+  },
+  "contrasts": {
+    "joint-all": {
+      "bank_means": {
+        "A": 0.00018221807876397952,
+        "B": 0.00024109910511051626
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.43899782135076254,
+        "upper": 0.4625925616593085
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": 0.00021247103892387402,
+        "upper": 0.0004138369353325228
+      },
+      "net_difference": 0.00019358033449395906,
+      "paired": {
+        "estimate": 0.007069370224082869,
+        "upper": 0.007280795578707025
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": -0.004423304442159326,
+        "upper": -0.0030559233865083075
+      },
+      "worst_pass": false
+    },
+    "joint-compact": {
+      "bank_means": {
+        "A": 0.0011217308348739929,
+        "B": 0.001727978224461028
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.5806100217864923,
+        "upper": 0.6077171214236525
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": 0.0014332195989501188,
+        "upper": 0.006685762122225254
+      },
+      "net_difference": 0.0014393288945201976,
+      "paired": {
+        "estimate": 0.20109678451964022,
+        "upper": 0.22242597463278554
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": -0.061064726772073086,
+        "upper": -0.04728768445046003
+      },
+      "worst_pass": false
+    },
+    "joint-decay": {
+      "bank_means": {
+        "A": 0.0028173596245534478,
+        "B": 0.0011697275150672568
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.5962236746550472,
+        "upper": 0.6284278375740547
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": 0.0019708093576968904,
+        "upper": 0.005528910873810553
+      },
+      "net_difference": 0.0019769186532669625,
+      "paired": {
+        "estimate": 0.11544335468473246,
+        "upper": 0.12846915254323021
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": -0.03000427984849252,
+        "upper": -0.015161374240219303
+      },
+      "worst_pass": false
+    },
+    "joint-equal": {
+      "bank_means": {
+        "A": -8.737193232669091e-05,
+        "B": -0.00011387949544766147
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.3863471314451707,
+        "upper": 0.41786623367911646
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -0.00010099146820765436,
+        "upper": -4.1640461048979716e-07
+      },
+      "net_difference": -9.488217263758925e-05,
+      "paired": {
+        "estimate": 0.00711869831627909,
+        "upper": 0.007816633863714107
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.0009295432644919055,
+        "upper": 0.0016789406323504457
+      },
+      "worst_pass": false
+    },
+    "joint-fixed90": {
+      "bank_means": {
+        "A": 0.0003235619568826196,
+        "B": 0.0005538995954173368
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.4121278140885984,
+        "upper": 0.4452135922369974
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": 0.00044190900064682584,
+        "upper": 0.0016821830858605264
+      },
+      "net_difference": 0.0004480182962169066,
+      "paired": {
+        "estimate": 0.06768994016723312,
+        "upper": 0.075189210467524
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.016955764470524715,
+        "upper": 0.02360646026100609
+      },
+      "worst_pass": false
+    },
+    "joint-gain": {
+      "bank_means": {
+        "A": -8.12669176206293e-05,
+        "B": -4.398186152356796e-05
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.042846768336964415,
+        "upper": 0.056054833642659396
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -6.210992619821036e-05,
+        "upper": 1.3022231820644913e-05
+      },
+      "net_difference": -6.21099261982061e-05,
+      "paired": {
+        "estimate": 0.004338846318707344,
+        "upper": 0.00581622321479227
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 2.589932734065048e-05,
+        "upper": 0.0004767357339994704
+      },
+      "worst_pass": false
+    },
+    "joint-global": {
+      "bank_means": {
+        "A": -0.00018940821785955273,
+        "B": -0.0002371986375713423
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.10275962236746551,
+        "upper": 0.11481577254997112
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -0.00021396284527138364,
+        "upper": -9.997939474703457e-05
+      },
+      "net_difference": -0.00020785354970129233,
+      "paired": {
+        "estimate": 0.005502358698925312,
+        "upper": 0.005978855332979415
+      },
+      "risk_pass": true,
+      "tail": {
+        "estimate": -0.0003111000615594328,
+        "upper": 0.0001416472292400168
+      },
+      "worst_pass": false
+    },
+    "joint-long": {
+      "bank_means": {
+        "A": -0.0031661418645989934,
+        "B": -0.0036003463090533592
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.5904139433551199,
+        "upper": 0.6228087863459386
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -0.0033892352883110213,
+        "upper": -0.001878233687894194
+      },
+      "net_difference": -0.0033831259927409596,
+      "paired": {
+        "estimate": 0.07072870236525704,
+        "upper": 0.07725136140542786
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": -0.026674277964277016,
+        "upper": -0.01774636679147814
+      },
+      "worst_pass": false
+    },
+    "joint-net": {
+      "bank_means": {
+        "A": 0.0,
+        "B": 0.0
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.0,
+        "upper": 1.0
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": 0.0,
+        "upper": 1.0
+      },
+      "net_difference": 0.0,
+      "paired": {
+        "estimate": 0.0,
+        "upper": 1.0
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.0,
+        "upper": 1.0
+      },
+      "worst_pass": false
+    },
+    "joint-optional": {
+      "bank_means": {
+        "A": 0.0,
+        "B": 0.0
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.0,
+        "upper": 1.0
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": 0.0,
+        "upper": 1.0
+      },
+      "net_difference": 0.0,
+      "paired": {
+        "estimate": 0.0,
+        "upper": 1.0
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.0,
+        "upper": 1.0
+      },
+      "worst_pass": false
+    },
+    "joint-prior": {
+      "bank_means": {
+        "A": -0.02177454447653948,
+        "B": -0.02076200097947809
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.3391430646332607,
+        "upper": 0.37407749441809646
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -0.02125430153959618,
+        "upper": -0.01209737742841576
+      },
+      "net_difference": -0.021248192244026076,
+      "paired": {
+        "estimate": 0.26347281321593485,
+        "upper": 0.29868543262469033
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.13512831725472946,
+        "upper": 0.1437077105754145
+      },
+      "worst_pass": false
+    },
+    "joint-prob": {
+      "bank_means": {
+        "A": -2.677507547752892e-05,
+        "B": -1.0745395825985476e-06
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.23347857661583152,
+        "upper": 0.2581996197575309
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -1.3570188661506233e-05,
+        "upper": 0.0001328173880224149
+      },
+      "net_difference": -1.3570188661521376e-05,
+      "paired": {
+        "estimate": 0.004906824935662221,
+        "upper": 0.00511076089293697
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": -0.0049746832993446954,
+        "upper": -0.003650879379702493
+      },
+      "worst_pass": false
+    },
+    "joint-random": {
+      "bank_means": {
+        "A": -9.656649219600509e-05,
+        "B": -0.00023426871924697186
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.1793754538852578,
+        "upper": 0.19637609824774913
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -0.00016731763645058676,
+        "upper": -3.360517014468068e-05
+      },
+      "net_difference": -0.00016731763645058684,
+      "paired": {
+        "estimate": 0.0061367436667989555,
+        "upper": 0.006640839070752328
+      },
+      "risk_pass": true,
+      "tail": {
+        "estimate": -0.001375702489419206,
+        "upper": -0.00047006917582800476
+      },
+      "worst_pass": false
+    },
+    "joint-rich": {
+      "bank_means": {
+        "A": 0.0007719797752561907,
+        "B": -8.705692275407892e-05
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.5878721859114016,
+        "upper": 0.6274122422087567
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": 0.00033060834181954107,
+        "upper": 0.006303187301608248
+      },
+      "net_difference": 0.00033671763738962746,
+      "paired": {
+        "estimate": 0.18724516799072818,
+        "upper": 0.21049777489506608
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": -0.09339546703526147,
+        "upper": -0.07632170845407693
+      },
+      "worst_pass": false
+    },
+    "joint-severity": {
+      "bank_means": {
+        "A": -0.0002551533260508825,
+        "B": -0.0002675546546363129
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.12454611474219317,
+        "upper": 0.14042293794732694
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -0.00026152510526235095,
+        "upper": -0.00010405539268299515
+      },
+      "net_difference": -0.0002615251052623391,
+      "paired": {
+        "estimate": 0.007106646992069099,
+        "upper": 0.007235552461206458
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.0015905342277736656,
+        "upper": 0.0023662863726189665
+      },
+      "worst_pass": false
+    },
+    "joint-short": {
+      "bank_means": {
+        "A": 0.00014128403243377757,
+        "B": 0.0004262062625753296
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.4121278140885984,
+        "upper": 0.4452135922369974
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": 0.00028767653630098767,
+        "upper": 0.0018293995982593964
+      },
+      "net_difference": 0.00029378583187103513,
+      "paired": {
+        "estimate": 0.08178003146824298,
+        "upper": 0.09065317966433382
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": 0.018492531799580436,
+        "upper": 0.02745748434508933
+      },
+      "worst_pass": false
+    },
+    "joint-wide": {
+      "bank_means": {
+        "A": 1.9038342962027233e-06,
+        "B": -2.2509854558848314e-06
+      },
+      "cost_pass": false,
+      "incidence": {
+        "estimate": 0.09694989106753812,
+        "upper": 0.10949570596210428
+      },
+      "joint_pass": false,
+      "mean": {
+        "estimate": -2.3090424744428928e-07,
+        "upper": 9.62819459733506e-05
+      },
+      "net_difference": -2.309042474446521e-07,
+      "paired": {
+        "estimate": 0.004831974016017437,
+        "upper": 0.005152896412993996
+      },
+      "risk_pass": false,
+      "tail": {
+        "estimate": -0.0007121521697067701,
+        "upper": -0.00017778460274788378
+      },
+      "worst_pass": false
+    }
+  },
+  "days": 18,
+  "draws": 2000,
+  "flexible": {
+    "active": 296,
+    "allowance": 3.365,
+    "cap": 0.009824999999999999,
+    "charged_at_raw_optimum": 0.20302103080616904,
+    "deployable": false,
+    "mean": 0.2030183438054428,
+    "minimum_common_step": {
+      "compact": {
+        "domain_cap": 0.010130488963823101,
+        "step": 0.0051550583353988455
+      },
+      "decay": {
+        "domain_cap": 0.013453335874009414,
+        "step": 0.0068400761389909295
+      }
+    },
+    "scope": "Post hoc, labels known. Relaxed seats, fixed batch L1 and individual cap.",
+    "used": 3.36499999999999
+  },
+  "lock": "c200c49e7ef93c2d2d99578ca7e82333e3eb8383",
+  "methods": {
+    "all": {
+      "actions": 2754,
+      "better": 1599,
+      "charged": 0.20437617832740093,
+      "max": 0.818163827153921,
+      "max_increase": 0.008362476005930541,
+      "mean": 0.20435117832740093,
+      "severe": 1,
+      "tail": 0.539038993950711,
+      "tough": 0.007261687965254388,
+      "worse": 1155
+    },
+    "compact": {
+      "actions": 0,
+      "better": 1599,
+      "charged": 0.2031304297673747,
+      "max": 0.7961848720551834,
+      "max_increase": 0.628092749925363,
+      "mean": 0.2031304297673747,
+      "severe": 1055,
+      "tail": 0.595680416280625,
+      "tough": 0.2180408637467552,
+      "worse": 1155
+    },
+    "decay": {
+      "actions": 0,
+      "better": 1647,
+      "charged": 0.20259284000862793,
+      "max": 0.9269904581393557,
+      "max_increase": 0.31482968861151184,
+      "mean": 0.20259284000862793,
+      "severe": 869,
+      "tail": 0.5646199693570443,
+      "tough": 0.13222156869442717,
+      "worse": 1107
+    },
+    "equal": {
+      "actions": 0,
+      "better": 1126,
+      "charged": 0.20466464083453248,
+      "max": 0.8298150413649792,
+      "max_increase": 0.01081235931146246,
+      "mean": 0.20466464083453248,
+      "severe": 4,
+      "tail": 0.53368614624406,
+      "tough": 0.0047846511190106225,
+      "worse": 1628
+    },
+    "fixed90": {
+      "actions": 0,
+      "better": 1126,
+      "charged": 0.20412174036567798,
+      "max": 0.86537305581334,
+      "max_increase": 0.1788852564043017,
+      "mean": 0.20412174036567798,
+      "severe": 752,
+      "tail": 0.517659925038027,
+      "tough": 0.07461672250164998,
+      "worse": 1628
+    },
+    "gain": {
+      "actions": 673,
+      "better": 352,
+      "charged": 0.2046318685880931,
+      "max": 0.818163827153921,
+      "max_increase": 0.00674231505343692,
+      "mean": 0.20462575929252302,
+      "severe": 0,
+      "tail": 0.5345897901812109,
+      "tough": 0.005223791203457271,
+      "worse": 321
+    },
+    "global": {
+      "actions": 0,
+      "better": 0,
+      "charged": 0.20477761221159618,
+      "max": 0.8272340680415587,
+      "max_increase": 0.0,
+      "mean": 0.20477761221159618,
+      "severe": 0,
+      "tail": 0.534926789570111,
+      "tough": 0.0,
+      "worse": 0
+    },
+    "joint": {
+      "actions": 673,
+      "better": 390,
+      "charged": 0.2045697586618949,
+      "max": 0.818163827153921,
+      "max_increase": 0.0073809097590620265,
+      "mean": 0.20456364936632482,
+      "severe": 0,
+      "tail": 0.5346156895085517,
+      "tough": 0.005502358698925314,
+      "worse": 283
+    },
+    "long": {
+      "actions": 0,
+      "better": 1628,
+      "charged": 0.20795288465463585,
+      "max": 0.8696186799498502,
+      "max_increase": 0.2693358587447856,
+      "mean": 0.20795288465463585,
+      "severe": 1041,
+      "tail": 0.5612899674728287,
+      "tough": 0.08986098960305358,
+      "worse": 1126
+    },
+    "net": {
+      "actions": 673,
+      "better": 390,
+      "charged": 0.2045697586618949,
+      "max": 0.818163827153921,
+      "max_increase": 0.0073809097590620265,
+      "mean": 0.20456364936632482,
+      "severe": 0,
+      "tail": 0.5346156895085517,
+      "tough": 0.005502358698925314,
+      "worse": 283
+    },
+    "optional": {
+      "actions": 673,
+      "better": 390,
+      "charged": 0.2045697586618949,
+      "max": 0.818163827153921,
+      "max_increase": 0.0073809097590620265,
+      "mean": 0.20456364936632482,
+      "severe": 0,
+      "tail": 0.5346156895085517,
+      "tough": 0.005502358698925314,
+      "worse": 283
+    },
+    "prior": {
+      "actions": 0,
+      "better": 934,
+      "charged": 0.22581795090592097,
+      "max": 0.39948737225382286,
+      "max_increase": 0.3916917146430999,
+      "mean": 0.22581795090592097,
+      "severe": 1819,
+      "tail": 0.39948737225382286,
+      "tough": 0.3035164964291097,
+      "worse": 1820
+    },
+    "prob": {
+      "actions": 673,
+      "better": 526,
+      "charged": 0.2045833288505564,
+      "max": 0.8272340680415587,
+      "max_increase": 0.008362476005930541,
+      "mean": 0.20457721955498634,
+      "severe": 1,
+      "tail": 0.5395903728078966,
+      "tough": 0.007114737594537822,
+      "worse": 147
+    },
+    "random": {
+      "actions": 673,
+      "better": 370,
+      "charged": 0.20473707629834548,
+      "max": 0.818163827153921,
+      "max_increase": 0.007329886368522165,
+      "mean": 0.2047309670027754,
+      "severe": 0,
+      "tail": 0.5359913919979709,
+      "tough": 0.005983028974038887,
+      "worse": 303
+    },
+    "rich": {
+      "actions": 0,
+      "better": 1619,
+      "charged": 0.20423304102450526,
+      "max": 0.9076165676148772,
+      "max_increase": 0.5003110678722793,
+      "mean": 0.20423304102450526,
+      "severe": 982,
+      "tail": 0.6280111565438132,
+      "tough": 0.23427852869338692,
+      "worse": 1135
+    },
+    "severity": {
+      "actions": 673,
+      "better": 191,
+      "charged": 0.20483128376715723,
+      "max": 0.818163827153921,
+      "max_increase": 0.004136794952737277,
+      "mean": 0.20482517447158716,
+      "severe": 0,
+      "tail": 0.5330251552807778,
+      "tough": 0.0035817646319799856,
+      "worse": 482
+    },
+    "short": {
+      "actions": 0,
+      "better": 1126,
+      "charged": 0.20427597283002386,
+      "max": 0.8743791128167684,
+      "max_increase": 0.22695557167081287,
+      "mean": 0.20427597283002386,
+      "severe": 921,
+      "tail": 0.5161231577089717,
+      "tough": 0.09343910145018433,
+      "worse": 1628
+    },
+    "wide": {
+      "actions": 673,
+      "better": 418,
+      "charged": 0.20456998956614234,
+      "max": 0.818163827153921,
+      "max_increase": 0.008362476005930541,
+      "mean": 0.20456388027057226,
+      "severe": 1,
+      "tail": 0.5353278416782584,
+      "tough": 0.006006461371998908,
+      "worse": 255
+    }
+  },
+  "oracle": {
+    "action_fee": 2.5e-05,
+    "base_mean": 0.20477761221159618,
+    "blocks": 36,
+    "deployable": false,
+    "dose": 0.005,
+    "fixed": {
+      "actions": 673,
+      "charged": 0.20345506669636823,
+      "charged_actions": 673,
+      "mean": 0.20344895740079816
+    },
+    "fixed_optional": {
+      "actions": 673,
+      "charged": 0.20345506669636823,
+      "charged_actions": 673,
+      "mean": 0.20344895740079816
+    },
+    "free": {
+      "actions": 673,
+      "charged": 0.20317996945713537,
+      "charged_actions": 673,
+      "mean": 0.2031738601615653
+    },
+    "free_optional": {
+      "actions": 673,
+      "charged": 0.20317996945713537,
+      "charged_actions": 673,
+      "mean": 0.2031738601615653
+    },
+    "n": 2754,
+    "quota": 673,
+    "scope": "Post hoc bounds conditional on the labels, batch quotas and proposals."
+  },
+  "overlap": {
+    "gain": 517,
+    "joint": 673,
+    "net": 673,
+    "optional": 673,
+    "prob": 166,
+    "random": 159,
+    "severity": 131,
+    "wide": 434
+  },
+  "paid": 0,
+  "passes": 0,
+  "possible_large": 2,
+  "release": "BLOCKED",
+  "returns": 943,
+  "status": "PARTIAL",
+  "test": {
+    "counts": {
+      "blocks": 36,
+      "partitions": {
+        "A": 1339,
+        "B": 1415
+      },
+      "scored": 2754
+    },
+    "sha256": "1b08af2f73039a5117294355ffd3f28916934ee03a813628707f6868b70d4f68",
+    "stage": "test"
+  },
+  "uniform_zero_severe": 0.75
+}
