@@ -1,0 +1,209 @@
+{
+  "evidence": "synthetic_semantic_ablation",
+  "result_hash": "5b0f2687c16255bd29089e4a33b5cb0e9f03b4a4434e284e490bd906fc123984",
+  "scenarios": [
+    {
+      "arm": "titans",
+      "cost_units": 16,
+      "mse_to_input": 0.002498021100252246,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "stable",
+      "switch_or_reversal_tail_mse": 0.0021250149298859895,
+      "update_count": 8
+    },
+    {
+      "arm": "ema",
+      "cost_units": 16,
+      "mse_to_input": 0.0024135537491968007,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "stable",
+      "switch_or_reversal_tail_mse": 0.0024826841311914667,
+      "update_count": 8
+    },
+    {
+      "arm": "ttt",
+      "cost_units": 16,
+      "mse_to_input": 0.0024135537491968002,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "stable",
+      "switch_or_reversal_tail_mse": 0.0024826841311914667,
+      "update_count": 8
+    },
+    {
+      "arm": "fwp_delta",
+      "cost_units": 16,
+      "mse_to_input": 0.0024135537491968002,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "stable",
+      "switch_or_reversal_tail_mse": 0.0024826841311914667,
+      "update_count": 8
+    },
+    {
+      "arm": "compressive",
+      "cost_units": 16,
+      "mse_to_input": 0.0011458333333333336,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "stable",
+      "switch_or_reversal_tail_mse": 0.0011111111111111113,
+      "update_count": 8
+    },
+    {
+      "arm": "titans",
+      "cost_units": 16,
+      "mse_to_input": 0.4335986421111329,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "switch",
+      "switch_or_reversal_tail_mse": 1.0921297122963545,
+      "update_count": 8
+    },
+    {
+      "arm": "ema",
+      "cost_units": 16,
+      "mse_to_input": 0.19836129280000006,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "switch",
+      "switch_or_reversal_tail_mse": 0.17909678080000002,
+      "update_count": 8
+    },
+    {
+      "arm": "ttt",
+      "cost_units": 16,
+      "mse_to_input": 0.19836129279999998,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "switch",
+      "switch_or_reversal_tail_mse": 0.1790967808,
+      "update_count": 8
+    },
+    {
+      "arm": "fwp_delta",
+      "cost_units": 16,
+      "mse_to_input": 0.19836129279999998,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "switch",
+      "switch_or_reversal_tail_mse": 0.1790967808,
+      "update_count": 8
+    },
+    {
+      "arm": "compressive",
+      "cost_units": 16,
+      "mse_to_input": 0.06944444444444446,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "switch",
+      "switch_or_reversal_tail_mse": 0.0,
+      "update_count": 8
+    },
+    {
+      "arm": "titans",
+      "cost_units": 16,
+      "mse_to_input": 0.1416357750084114,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "noisy_tv",
+      "switch_or_reversal_tail_mse": 0.1345245666890971,
+      "update_count": 8
+    },
+    {
+      "arm": "ema",
+      "cost_units": 16,
+      "mse_to_input": 0.58758807093248,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "noisy_tv",
+      "switch_or_reversal_tail_mse": 0.5245924024866134,
+      "update_count": 8
+    },
+    {
+      "arm": "ttt",
+      "cost_units": 16,
+      "mse_to_input": 0.58758807093248,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "noisy_tv",
+      "switch_or_reversal_tail_mse": 0.5245924024866133,
+      "update_count": 8
+    },
+    {
+      "arm": "fwp_delta",
+      "cost_units": 16,
+      "mse_to_input": 0.58758807093248,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "noisy_tv",
+      "switch_or_reversal_tail_mse": 0.5245924024866133,
+      "update_count": 8
+    },
+    {
+      "arm": "compressive",
+      "cost_units": 16,
+      "mse_to_input": 0.37847222222222227,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "noisy_tv",
+      "switch_or_reversal_tail_mse": 0.29629629629629634,
+      "update_count": 8
+    },
+    {
+      "arm": "titans",
+      "cost_units": 16,
+      "mse_to_input": 1.1340661075832212,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "reversal",
+      "switch_or_reversal_tail_mse": 2.39766071238221,
+      "update_count": 8
+    },
+    {
+      "arm": "ema",
+      "cost_units": 16,
+      "mse_to_input": 0.6031684662853632,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "reversal",
+      "switch_or_reversal_tail_mse": 0.39654606262763537,
+      "update_count": 8
+    },
+    {
+      "arm": "ttt",
+      "cost_units": 16,
+      "mse_to_input": 0.6031684662853631,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "reversal",
+      "switch_or_reversal_tail_mse": 0.39654606262763514,
+      "update_count": 8
+    },
+    {
+      "arm": "fwp_delta",
+      "cost_units": 16,
+      "mse_to_input": 0.6031684662853631,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "reversal",
+      "switch_or_reversal_tail_mse": 0.39654606262763514,
+      "update_count": 8
+    },
+    {
+      "arm": "compressive",
+      "cost_units": 16,
+      "mse_to_input": 0.2777777777777778,
+      "n": 8,
+      "read_count": 8,
+      "scenario": "reversal",
+      "switch_or_reversal_tail_mse": 0.0,
+      "update_count": 8
+    }
+  ],
+  "schema": "r3_exp08_titans_ablation.v1",
+  "seed": 20261231,
+  "status": "PARTIAL"
+}

@@ -1,0 +1,434 @@
+{
+  "high_surprise_low_value": {
+    "budget": 6,
+    "events": [
+      {
+        "cost": 0.12,
+        "event_id": "hslv-noise-0",
+        "informative": false,
+        "source": "surprising-noise",
+        "surprise": 0.9,
+        "value": 0.01
+      },
+      {
+        "cost": 0.12,
+        "event_id": "hslv-noise-1",
+        "informative": false,
+        "source": "surprising-noise",
+        "surprise": 0.91,
+        "value": 0.015
+      },
+      {
+        "cost": 0.12,
+        "event_id": "hslv-noise-2",
+        "informative": false,
+        "source": "surprising-noise",
+        "surprise": 0.92,
+        "value": 0.01
+      },
+      {
+        "cost": 0.12,
+        "event_id": "hslv-noise-3",
+        "informative": false,
+        "source": "surprising-noise",
+        "surprise": 0.9,
+        "value": 0.015
+      },
+      {
+        "cost": 0.12,
+        "event_id": "hslv-noise-4",
+        "informative": false,
+        "source": "surprising-noise",
+        "surprise": 0.91,
+        "value": 0.01
+      },
+      {
+        "cost": 0.12,
+        "event_id": "hslv-noise-5",
+        "informative": false,
+        "source": "surprising-noise",
+        "surprise": 0.92,
+        "value": 0.015
+      },
+      {
+        "cost": 0.12,
+        "event_id": "hslv-useful-0",
+        "informative": true,
+        "source": "quiet-signal",
+        "surprise": 0.12,
+        "value": 0.58
+      },
+      {
+        "cost": 0.12,
+        "event_id": "hslv-useful-1",
+        "informative": true,
+        "source": "quiet-signal",
+        "surprise": 0.13,
+        "value": 0.62
+      },
+      {
+        "cost": 0.12,
+        "event_id": "hslv-useful-2",
+        "informative": true,
+        "source": "quiet-signal",
+        "surprise": 0.13999999999999999,
+        "value": 0.6599999999999999
+      },
+      {
+        "cost": 0.12,
+        "event_id": "hslv-useful-3",
+        "informative": true,
+        "source": "quiet-signal",
+        "surprise": 0.12,
+        "value": 0.7
+      },
+      {
+        "cost": 0.12,
+        "event_id": "hslv-useful-4",
+        "informative": true,
+        "source": "quiet-signal",
+        "surprise": 0.13,
+        "value": 0.58
+      },
+      {
+        "cost": 0.12,
+        "event_id": "hslv-useful-5",
+        "informative": true,
+        "source": "quiet-signal",
+        "surprise": 0.13999999999999999,
+        "value": 0.62
+      }
+    ],
+    "oracle_minus_surprise_net_delta_v": 0.6141666666666667,
+    "oracle_value": {
+      "budget": 6,
+      "cost_penalty": 1.0,
+      "gross_delta_v": 0.6266666666666666,
+      "indices": [
+        9,
+        8,
+        7,
+        11,
+        6,
+        10
+      ],
+      "mean_cost": 0.12,
+      "net_delta_v": 0.5066666666666667
+    },
+    "surprise": {
+      "budget": 6,
+      "cost_penalty": 1.0,
+      "gross_delta_v": 0.012499999999999999,
+      "indices": [
+        2,
+        5,
+        1,
+        4,
+        0,
+        3
+      ],
+      "mean_cost": 0.12,
+      "net_delta_v": -0.1075
+    }
+  },
+  "low_surprise_high_value": {
+    "budget": 6,
+    "events": [
+      {
+        "cost": 0.1,
+        "event_id": "lshv-useful-0",
+        "informative": true,
+        "source": "familiar-history",
+        "surprise": 0.08,
+        "value": 1.25
+      },
+      {
+        "cost": 0.1,
+        "event_id": "lshv-useful-1",
+        "informative": true,
+        "source": "familiar-history",
+        "surprise": 0.09,
+        "value": 1.3
+      },
+      {
+        "cost": 0.1,
+        "event_id": "lshv-useful-2",
+        "informative": true,
+        "source": "familiar-history",
+        "surprise": 0.1,
+        "value": 1.35
+      },
+      {
+        "cost": 0.1,
+        "event_id": "lshv-useful-3",
+        "informative": true,
+        "source": "familiar-history",
+        "surprise": 0.08,
+        "value": 1.4
+      },
+      {
+        "cost": 0.1,
+        "event_id": "lshv-useful-4",
+        "informative": true,
+        "source": "familiar-history",
+        "surprise": 0.09,
+        "value": 1.25
+      },
+      {
+        "cost": 0.1,
+        "event_id": "lshv-useful-5",
+        "informative": true,
+        "source": "familiar-history",
+        "surprise": 0.1,
+        "value": 1.3
+      },
+      {
+        "cost": 0.1,
+        "event_id": "lshv-distractor-0",
+        "informative": false,
+        "source": "salient-but-redundant",
+        "surprise": 0.82,
+        "value": 0.04
+      },
+      {
+        "cost": 0.1,
+        "event_id": "lshv-distractor-1",
+        "informative": false,
+        "source": "salient-but-redundant",
+        "surprise": 0.83,
+        "value": 0.05
+      },
+      {
+        "cost": 0.1,
+        "event_id": "lshv-distractor-2",
+        "informative": false,
+        "source": "salient-but-redundant",
+        "surprise": 0.84,
+        "value": 0.04
+      },
+      {
+        "cost": 0.1,
+        "event_id": "lshv-distractor-3",
+        "informative": false,
+        "source": "salient-but-redundant",
+        "surprise": 0.82,
+        "value": 0.05
+      },
+      {
+        "cost": 0.1,
+        "event_id": "lshv-distractor-4",
+        "informative": false,
+        "source": "salient-but-redundant",
+        "surprise": 0.83,
+        "value": 0.04
+      },
+      {
+        "cost": 0.1,
+        "event_id": "lshv-distractor-5",
+        "informative": false,
+        "source": "salient-but-redundant",
+        "surprise": 0.84,
+        "value": 0.05
+      }
+    ],
+    "oracle_minus_surprise_net_delta_v": 1.2633333333333332,
+    "oracle_value": {
+      "budget": 6,
+      "cost_penalty": 1.0,
+      "gross_delta_v": 1.3083333333333333,
+      "indices": [
+        3,
+        2,
+        1,
+        5,
+        0,
+        4
+      ],
+      "mean_cost": 0.10000000000000002,
+      "net_delta_v": 1.2083333333333333
+    },
+    "surprise": {
+      "budget": 6,
+      "cost_penalty": 1.0,
+      "gross_delta_v": 0.045000000000000005,
+      "indices": [
+        8,
+        11,
+        7,
+        10,
+        6,
+        9
+      ],
+      "mean_cost": 0.10000000000000002,
+      "net_delta_v": -0.055
+    }
+  },
+  "noisy_tv": {
+    "budget": 8,
+    "events": [
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-0",
+        "informative": false,
+        "source": "noisy-TV",
+        "surprise": 0.9688128452775115,
+        "value": 0.0
+      },
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-1",
+        "informative": false,
+        "source": "noisy-TV",
+        "surprise": 0.9145120402351201,
+        "value": 0.0
+      },
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-2",
+        "informative": false,
+        "source": "noisy-TV",
+        "surprise": 0.963301585575463,
+        "value": 0.0
+      },
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-3",
+        "informative": false,
+        "source": "noisy-TV",
+        "surprise": 0.9627914657296116,
+        "value": 0.0
+      },
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-4",
+        "informative": false,
+        "source": "noisy-TV",
+        "surprise": 0.9206703921879005,
+        "value": 0.0
+      },
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-5",
+        "informative": false,
+        "source": "noisy-TV",
+        "surprise": 0.9479733892994142,
+        "value": 0.0
+      },
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-6",
+        "informative": false,
+        "source": "noisy-TV",
+        "surprise": 0.9230871854231057,
+        "value": 0.0
+      },
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-7",
+        "informative": false,
+        "source": "noisy-TV",
+        "surprise": 0.9815935875056486,
+        "value": 0.0
+      },
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-8",
+        "informative": false,
+        "source": "noisy-TV",
+        "surprise": 0.9623715837608091,
+        "value": 0.0
+      },
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-9",
+        "informative": false,
+        "source": "noisy-TV",
+        "surprise": 0.9115107410292711,
+        "value": 0.0
+      },
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-10",
+        "informative": false,
+        "source": "noisy-TV",
+        "surprise": 0.9700931962327944,
+        "value": 0.0
+      },
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-11",
+        "informative": false,
+        "source": "noisy-TV",
+        "surprise": 0.9430459817278339,
+        "value": 0.0
+      },
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-signal-0",
+        "informative": true,
+        "source": "quiet-predictive-signal",
+        "surprise": 0.16,
+        "value": 0.48
+      },
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-signal-1",
+        "informative": true,
+        "source": "quiet-predictive-signal",
+        "surprise": 0.19,
+        "value": 0.52
+      },
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-signal-2",
+        "informative": true,
+        "source": "quiet-predictive-signal",
+        "surprise": 0.22,
+        "value": 0.5599999999999999
+      },
+      {
+        "cost": 0.15,
+        "event_id": "noisy-tv-signal-3",
+        "informative": true,
+        "source": "quiet-predictive-signal",
+        "surprise": 0.25,
+        "value": 0.6
+      }
+    ],
+    "oracle_minus_surprise_net_delta_v": 0.26999999999999996,
+    "oracle_value": {
+      "budget": 8,
+      "cost_penalty": 1.0,
+      "gross_delta_v": 0.27,
+      "indices": [
+        15,
+        14,
+        13,
+        12,
+        0,
+        1,
+        2,
+        3
+      ],
+      "mean_cost": 0.15,
+      "net_delta_v": 0.11999999999999998
+    },
+    "surprise": {
+      "budget": 8,
+      "cost_penalty": 1.0,
+      "gross_delta_v": 0.0,
+      "indices": [
+        7,
+        10,
+        0,
+        2,
+        3,
+        8,
+        5,
+        11
+      ],
+      "mean_cost": 0.15,
+      "net_delta_v": -0.15
+    }
+  }
+}

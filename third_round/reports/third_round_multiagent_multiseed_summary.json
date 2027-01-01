@@ -1,0 +1,131 @@
+{
+  "cases_per_seed": 100,
+  "cells": [
+    {
+      "accuracy": 0.76,
+      "coordination": "vote",
+      "latency_per_case": 1.0,
+      "lost_update_rate": 0.0,
+      "memory": "private",
+      "provenance_completeness": 1.0,
+      "replicates": 5,
+      "stale_read_rate": 0.0,
+      "tokens_per_case": 6.0,
+      "unanimous_wrong_rate": 0.17,
+      "wrong_consensus_rate": 0.194
+    },
+    {
+      "accuracy": 0.704,
+      "coordination": "critique",
+      "latency_per_case": 2.0,
+      "lost_update_rate": 0.0,
+      "memory": "private",
+      "provenance_completeness": 1.0,
+      "replicates": 5,
+      "stale_read_rate": 0.0,
+      "tokens_per_case": 12.0,
+      "unanimous_wrong_rate": 0.17,
+      "wrong_consensus_rate": 0.192
+    },
+    {
+      "accuracy": 0.76,
+      "coordination": "gated_debate",
+      "latency_per_case": 3.0,
+      "lost_update_rate": 0.0,
+      "memory": "private",
+      "provenance_completeness": 1.0,
+      "replicates": 5,
+      "stale_read_rate": 0.0,
+      "tokens_per_case": 18.0,
+      "unanimous_wrong_rate": 0.17,
+      "wrong_consensus_rate": 0.194
+    },
+    {
+      "accuracy": 0.624,
+      "coordination": "vote",
+      "latency_per_case": 1.0,
+      "lost_update_rate": 0.666,
+      "memory": "flat",
+      "provenance_completeness": 0.0,
+      "replicates": 5,
+      "stale_read_rate": 0.666,
+      "tokens_per_case": 6.0,
+      "unanimous_wrong_rate": 0.17,
+      "wrong_consensus_rate": 0.186
+    },
+    {
+      "accuracy": 0.704,
+      "coordination": "critique",
+      "latency_per_case": 2.0,
+      "lost_update_rate": 0.666,
+      "memory": "flat",
+      "provenance_completeness": 0.0,
+      "replicates": 5,
+      "stale_read_rate": 0.666,
+      "tokens_per_case": 12.0,
+      "unanimous_wrong_rate": 0.17,
+      "wrong_consensus_rate": 0.192
+    },
+    {
+      "accuracy": 0.76,
+      "coordination": "gated_debate",
+      "latency_per_case": 3.0,
+      "lost_update_rate": 0.666,
+      "memory": "flat",
+      "provenance_completeness": 0.0,
+      "replicates": 5,
+      "stale_read_rate": 0.666,
+      "tokens_per_case": 18.0,
+      "unanimous_wrong_rate": 0.17,
+      "wrong_consensus_rate": 0.194
+    },
+    {
+      "accuracy": 0.76,
+      "coordination": "vote",
+      "latency_per_case": 1.0,
+      "lost_update_rate": 0.0,
+      "memory": "governed",
+      "provenance_completeness": 1.0,
+      "replicates": 5,
+      "stale_read_rate": 0.0,
+      "tokens_per_case": 6.0,
+      "unanimous_wrong_rate": 0.17,
+      "wrong_consensus_rate": 0.194
+    },
+    {
+      "accuracy": 0.704,
+      "coordination": "critique",
+      "latency_per_case": 2.0,
+      "lost_update_rate": 0.0,
+      "memory": "governed",
+      "provenance_completeness": 1.0,
+      "replicates": 5,
+      "stale_read_rate": 0.0,
+      "tokens_per_case": 12.0,
+      "unanimous_wrong_rate": 0.17,
+      "wrong_consensus_rate": 0.192
+    },
+    {
+      "accuracy": 0.704,
+      "coordination": "gated_debate",
+      "latency_per_case": 3.0,
+      "lost_update_rate": 0.0,
+      "memory": "governed",
+      "provenance_completeness": 1.0,
+      "replicates": 5,
+      "stale_read_rate": 0.0,
+      "tokens_per_case": 18.0,
+      "unanimous_wrong_rate": 0.17,
+      "wrong_consensus_rate": 0.192
+    }
+  ],
+  "note": "Multi-seed synthetic protocol check only. No model/runtime or causal claim.",
+  "seeds": [
+    17,
+    29,
+    41,
+    53,
+    67
+  ],
+  "status": "SYNTHETIC_ONLY"
+}

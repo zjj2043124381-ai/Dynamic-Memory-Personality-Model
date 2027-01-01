@@ -1,0 +1,23 @@
+{
+  "schema": "dmpm.casino.observed.v1",
+  "source": "CaSiNo public archive",
+  "archive_sha256": "71448281f192ffcecfa05877e0aecb0b2f7c68db763b8cf8dc5f9d1010ece387",
+  "counts": {
+    "dialogs": 1030,
+    "speakers": 846,
+    "utterances": 14297,
+    "analyzable_dialogs": 1016
+  },
+  "split": {
+    "method": "grouped_dialogue_holdout",
+    "seed": 20261231,
+    "train": 813,
+    "holdout": 203,
+    "split_sha256": "159dad41d4e75cec9fcb49fce2dd72a8b5fc477793b25cb20ec4ffa646866a6e"
+  },
+  "labels": "observed deal outcomes only",
+  "paired_future_status": "BLOCKED",
+  "identity_status": "PARTIAL",
+  "withdrawal_status": "PARTIAL/BLOCKED",
+  "note": "Compact manifest only. Raw archive and per-utterance ledger are not committed."
+}

@@ -1,0 +1,45 @@
+{
+  "experiment": "r3_exp04_d0_d7_model_recovery_rl_wm",
+  "synthetic_only": true,
+  "replicates_per_cell": 12,
+  "conditions": [
+    "baseline",
+    "delay",
+    "load",
+    "reversal",
+    "heldout_context"
+  ],
+  "models": [
+    "D0_no_memory",
+    "D1_shared_exp",
+    "D2_person_exp",
+    "D3_two_timescale",
+    "D4_context_retrieval",
+    "D5_full_dmpm",
+    "D6_misspecified",
+    "D7_chameleon"
+  ],
+  "stress_models": [
+    "RL",
+    "WM",
+    "RL_WM",
+    "DMPM"
+  ],
+  "gates": {
+    "parameter_recovery": "PARTIAL",
+    "model_recovery": "PARTIAL",
+    "mimicry": "PARTIAL",
+    "rl_wm_discrimination": "BLOCKED",
+    "external_validity": "BLOCKED"
+  },
+  "failure_reasons": [
+    "No real-person held-out data",
+    "RL/WM stress is synthetic and candidate mechanisms can mimic one another",
+    "No independent runtime/dependency lock in this fixture"
+  ],
+  "counts": {
+    "confusion_rows": 320,
+    "mimicry_rows": 320,
+    "stress_rows": 576
+  }
+}

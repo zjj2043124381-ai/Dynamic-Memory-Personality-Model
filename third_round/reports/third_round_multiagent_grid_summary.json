@@ -1,0 +1,122 @@
+{
+  "status": "PARTIAL",
+  "evidence": "synthetic",
+  "cases_per_cell": 30,
+  "seed": 20261231,
+  "notes": [
+    "Synthetic six-agent fixture only",
+    "No model/runtime claims",
+    "Costs are proxy tokens and latency",
+    "Shared-memory conflict metrics are operational definitions"
+  ],
+  "cells": [
+    {
+      "memory": "private",
+      "coordination": "vote",
+      "accuracy": 0.9333,
+      "wrong_consensus_rate": 0.0333,
+      "unanimous_wrong_rate": 0.0,
+      "stale_read_rate": 0.0,
+      "lost_update_rate": 0.0,
+      "provenance_completeness": 1.0,
+      "tokens_per_case": 6.0,
+      "latency_per_case": 1.0
+    },
+    {
+      "memory": "private",
+      "coordination": "critique",
+      "accuracy": 0.7667,
+      "wrong_consensus_rate": 0.0333,
+      "unanimous_wrong_rate": 0.0,
+      "stale_read_rate": 0.0,
+      "lost_update_rate": 0.0,
+      "provenance_completeness": 1.0,
+      "tokens_per_case": 12.0,
+      "latency_per_case": 2.0
+    },
+    {
+      "memory": "private",
+      "coordination": "gated_debate",
+      "accuracy": 0.9333,
+      "wrong_consensus_rate": 0.0333,
+      "unanimous_wrong_rate": 0.0,
+      "stale_read_rate": 0.0,
+      "lost_update_rate": 0.0,
+      "provenance_completeness": 1.0,
+      "tokens_per_case": 18.0,
+      "latency_per_case": 3.0
+    },
+    {
+      "memory": "flat",
+      "coordination": "vote",
+      "accuracy": 0.9333,
+      "wrong_consensus_rate": 0.0333,
+      "unanimous_wrong_rate": 0.0,
+      "stale_read_rate": 0.9,
+      "lost_update_rate": 0.9,
+      "provenance_completeness": 0.0,
+      "tokens_per_case": 6.0,
+      "latency_per_case": 1.0
+    },
+    {
+      "memory": "flat",
+      "coordination": "critique",
+      "accuracy": 0.7667,
+      "wrong_consensus_rate": 0.0333,
+      "unanimous_wrong_rate": 0.0,
+      "stale_read_rate": 0.9,
+      "lost_update_rate": 0.9,
+      "provenance_completeness": 0.0,
+      "tokens_per_case": 12.0,
+      "latency_per_case": 2.0
+    },
+    {
+      "memory": "flat",
+      "coordination": "gated_debate",
+      "accuracy": 0.9333,
+      "wrong_consensus_rate": 0.0333,
+      "unanimous_wrong_rate": 0.0,
+      "stale_read_rate": 0.9,
+      "lost_update_rate": 0.9,
+      "provenance_completeness": 0.0,
+      "tokens_per_case": 18.0,
+      "latency_per_case": 3.0
+    },
+    {
+      "memory": "governed",
+      "coordination": "vote",
+      "accuracy": 0.9333,
+      "wrong_consensus_rate": 0.0333,
+      "unanimous_wrong_rate": 0.0,
+      "stale_read_rate": 0.0,
+      "lost_update_rate": 0.0,
+      "provenance_completeness": 1.0,
+      "tokens_per_case": 6.0,
+      "latency_per_case": 1.0
+    },
+    {
+      "memory": "governed",
+      "coordination": "critique",
+      "accuracy": 0.7667,
+      "wrong_consensus_rate": 0.0333,
+      "unanimous_wrong_rate": 0.0,
+      "stale_read_rate": 0.0,
+      "lost_update_rate": 0.0,
+      "provenance_completeness": 1.0,
+      "tokens_per_case": 12.0,
+      "latency_per_case": 2.0
+    },
+    {
+      "memory": "governed",
+      "coordination": "gated_debate",
+      "accuracy": 0.7667,
+      "wrong_consensus_rate": 0.0333,
+      "unanimous_wrong_rate": 0.0,
+      "stale_read_rate": 0.0,
+      "lost_update_rate": 0.0,
+      "provenance_completeness": 1.0,
+      "tokens_per_case": 18.0,
+      "latency_per_case": 3.0
+    }
+  ]
+}
