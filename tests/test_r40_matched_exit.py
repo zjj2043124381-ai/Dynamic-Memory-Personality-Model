@@ -177,3 +177,40 @@ class Integrity(unittest.TestCase):
         self.assertFalse(summarize(runs)["strict_cost"])
         runs["exit"][1]["read_bytes"] = None
         self.assertFalse(summarize(runs)["complete_under_caps"])
+
+
+class Diagnostics(unittest.TestCase):
+    def test_exact_null_paths(self):
+        from research.round40.diagnostics import null_paths
+        result = null_paths()
+        self.assertEqual([result[k]["harmed"] for k in ("exit", "short", "long", "inverse")],
+                         [22, 20, 17, 15])
+        for entry in result.values():
+            self.assertEqual(entry["mean"], .00008)
+            self.assertEqual(entry["variance"], .00008)
+
+    def test_reassignment_and_spared(self):
+        from research.round40.diagnostics import allocation
+        a, b, base = np.array([.1, .8, .6]), np.array([.4, .2, .7]), np.array([.3, .3, .3])
+        x = np.array([.1, .2, .7])
+        d = allocation(x, a, b, base, 1)
+        self.assertEqual((d["both_bad"], d["discordant"], d["spared_on_discordant"]), (1, 2, 2))
+        self.assertEqual(d["expected_harmed"], 2.)
+        options = [np.where(np.arange(3) == i, a, b).mean() for i in range(3)]
+        self.assertAlmostEqual(d["randomization_sd"], np.std(options))
+        self.assertAlmostEqual(d["loss_minus_random"], x.mean()-np.mean(options))
+        with self.assertRaises(ValueError):
+            allocation(base, a, b, base, 1)
+
+    def test_recompose_and_ceiling(self):
+        from research.round40.diagnostics import diagnose
+        data = [timeline(60), timeline(48), timeline(46), timeline(20)]
+        log = ledger(data)
+        r = diagnose(log, "test", data)
+        self.assertAlmostEqual(r["ceiling"]["max_mean_gain"], .016*(1/50+1/38))
+        self.assertAlmostEqual(sum(r["before_decomposition"].values()),
+                               r["adaptive_minus_calibration"]["before"])
+        self.assertEqual(r["exit"]["n"], 2)
+        log["adaptive"]["test"][0][0] += .001
+        with self.assertRaisesRegex(ValueError, "decomposition"):
+            diagnose(log, "test", data)
