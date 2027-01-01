@@ -1,0 +1,341 @@
+{
+  "status": "OBSERVED_PARTIAL",
+  "manifest": {
+    "path": "D:\\codex\\casino_observed_manifest.json",
+    "sha256": "3a8df5d7bb0a131243757a9bab04cbb0205c301bb34d1f8dd074bd855ab16a83"
+  },
+  "archive": {
+    "path": "D:\\codex\\casino-corpus.zip",
+    "sha256": "71448281f192ffcecfa05877e0aecb0b2f7c68db763b8cf8dc5f9d1010ece387"
+  },
+  "dialogues": {
+    "train": 813,
+    "holdout": 203
+  },
+  "utterances": {
+    "analyzable_rows": 14112
+  },
+  "speaker_overlap": {
+    "train_speakers": 733,
+    "holdout_speakers": 286,
+    "cross_split_speakers": 179,
+    "examples_hashed": [
+      "9c50ee58834a9909f609b6d604c66ff19121f68dcc383e0435b72bd48221a969",
+      "1abd66694f4322ba2db0eee4264ed717909996f30e6c13f8a3488023a3a64180",
+      "217d82191152169ddf375d0000d313cd7d5f1d6237ae57b6518fcb46ff5c5c97",
+      "d437ea9cd2f4a1e0691f20dadd11d2919124b2ab8dc4dd8ecf0facc2721bbff1",
+      "30e2bddc5bc853e45952a8709a6ff2331b9afa26ae570ea48785ca4fc879c60b",
+      "679ec9a6a3bd6eaf48f0b543612a8e740b741291a99ee1614983230f9c5d0e5c",
+      "d8b415da0c5470caa10b6f10e1ef1353c779c9d33d39cd2e6a3cb019c6454759",
+      "73c856d3373e29cd187ae1e6c585c9d1f59dd4ef99b4df1d8b8d0ad446117e6a",
+      "4ea899d78e9f7d321b2f627a5279e3537f594cbf68b183496a39d2e31f62ab1a",
+      "4bd36db258872fbc24885191d6879c150063f4c273ce94390cd0d852764ab704",
+      "daacdb3d268e77ab59e161300923e413a9ec3d5b18161ff104e63b26bb1ff4d1",
+      "1e4f9211b14dd07b904cd3bc0b9a6b7fe54923c8e520376d1aa8ed8d9c7a4e15",
+      "ca85c1e406192aee2b104a196796e2b748443c6ba2ea2473dfb17114f07c7a7a",
+      "acb0f70a218e2b812ad1e278e50a6f44276dface27dba6486384a5e3bf8af092",
+      "328bafbbca5bdf7f2876d55a9bb0af6d526baa9b19068dd2fbd7ee6f5a514c38",
+      "7b2c87daa872f60f82cc548847a3be6c22b5cbe2b23ecb0c79ebd3dcd20b79e8",
+      "3147f5f7b7435286e6fe187a9b945cd35eb4fb4e5642b54c3047ac9223a7d9b7",
+      "99cff241804599c40c0d1b65cff09f7acff5a6f737d4b660d36dd70649d89d9c",
+      "86789e77ada27b67767f6705a708230431d0caffc8f4d63664f283ba0eec0ea6",
+      "fbbf71a2e15890fcef7b7e1dc8957bbc1625360657661ba0300dd1a998f3fd9a"
+    ]
+  },
+  "text_overlap": {
+    "exact_raw_keys_cross_split": 55,
+    "normalized_keys_cross_split": 63,
+    "fivegram_keys_cross_split": 5291,
+    "raw_examples_hashed": [
+      {
+        "text_sha256": "a062799b09a21479e1fb6e8503a82ed67c8ce9c385a628603c206015991d45b1",
+        "counts": {
+          "train": 951,
+          "holdout": 230
+        }
+      },
+      {
+        "text_sha256": "e2ce32109d2d90f28996520c2f39b21ed0de434864954a211f94b1ea3218cde2",
+        "counts": {
+          "train": 804,
+          "holdout": 201
+        }
+      },
+      {
+        "text_sha256": "334d016f755cd6dc58c53a86e183882f8ec14f52fb05345887c8a5edd42c87b7",
+        "counts": {
+          "train": 14,
+          "holdout": 3
+        }
+      },
+      {
+        "text_sha256": "852db4a61fcc7ac25b229c7e4de87fef70ff55201790e1f2e704636856bfaff1",
+        "counts": {
+          "train": 6,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "a3b88ebc92226aead98d17d9d16e1cdc10be3bb3c476570beb9d72ea3af17ba9",
+        "counts": {
+          "train": 140,
+          "holdout": 27
+        }
+      },
+      {
+        "text_sha256": "05dfa017051676ec5a886edc68deae00a1c24470d27c7284aadf473e2b29ff54",
+        "counts": {
+          "train": 1,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "ce06092fb948d9ffac7d1a376e404b26b7575bcc11ee05a4615fef4fec3a308b",
+        "counts": {
+          "train": 2,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "2d8bd7d9bb5f85ba643f0110d50cb506a1fe439e769a22503193ea6046bb87f7",
+        "counts": {
+          "train": 3,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "9a479098431cf0e679768af14d91bd2fb2f7db38e833c66430dd9ddbc8d58557",
+        "counts": {
+          "train": 2,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "6e766a49e512e0ba0bc935e2aacd3e5a4a34add17f83afc4c9e669c70241cd48",
+        "counts": {
+          "train": 7,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "04cdee65fb33653432b0e56abd32c878f2a13286bfc6ddab85472fd3855d7f2e",
+        "counts": {
+          "train": 11,
+          "holdout": 2
+        }
+      },
+      {
+        "text_sha256": "3639efcd08abb273b1619e82e78c29a7df02c1051b1820e99fc395dcaa3326b8",
+        "counts": {
+          "train": 8,
+          "holdout": 3
+        }
+      },
+      {
+        "text_sha256": "23ea498e82f4435b1c135324eedef4ba64061600897077bf76082a50b41a9c13",
+        "counts": {
+          "train": 2,
+          "holdout": 2
+        }
+      },
+      {
+        "text_sha256": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+        "counts": {
+          "train": 13,
+          "holdout": 2
+        }
+      },
+      {
+        "text_sha256": "0e047a6cc1f308b69ce916873e2ccaa7c881882746880409af78c69dde3d4958",
+        "counts": {
+          "train": 1,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "c54cbee211a25e1433eb71998057181fa2c44273dc20445a35263c86a0ca041d",
+        "counts": {
+          "train": 4,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "counts": {
+          "train": 24,
+          "holdout": 6
+        }
+      },
+      {
+        "text_sha256": "0714d580ba0d92b8511e1db33edd9b59ed59afb252a049df052710e307edbf24",
+        "counts": {
+          "train": 1,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "04f92dc92decc8ce05e2e61546ad919f4c1778703b4fd45dd70bd8a411cce99d",
+        "counts": {
+          "train": 1,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "2689367b205c16ce32ed4200942b8b8b1e262dfc70d9bc9fbc77c49699a4f1df",
+        "counts": {
+          "train": 9,
+          "holdout": 4
+        }
+      }
+    ],
+    "normalized_examples_hashed": [
+      {
+        "text_sha256": "6ae7db4d4429c98ff8c2a7aa9e98b63a714bb595eca714662c5ddeeeb8809a2b",
+        "counts": {
+          "train": 951,
+          "holdout": 230
+        }
+      },
+      {
+        "text_sha256": "573c7ba5bf088d8257d35de1b0b9bed3b6bb2e3081d69ecc3e8f587e7700af16",
+        "counts": {
+          "train": 804,
+          "holdout": 201
+        }
+      },
+      {
+        "text_sha256": "831f85c13466a63cefa6718a3c29b64e266a5b0a7f660626fd37b455f67c3b0e",
+        "counts": {
+          "train": 2,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "ce06092fb948d9ffac7d1a376e404b26b7575bcc11ee05a4615fef4fec3a308b",
+        "counts": {
+          "train": 18,
+          "holdout": 4
+        }
+      },
+      {
+        "text_sha256": "bcf6a638b19ac68c197bd0b449b35e6c53be28105c2731d0f82891a93ab086dc",
+        "counts": {
+          "train": 6,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "928db241c7ff48534d83537148c4d2b00f7b2d2a24eb8caf36d4201ed7ff5d40",
+        "counts": {
+          "train": 140,
+          "holdout": 27
+        }
+      },
+      {
+        "text_sha256": "05dfa017051676ec5a886edc68deae00a1c24470d27c7284aadf473e2b29ff54",
+        "counts": {
+          "train": 1,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "1589999b0ca6ef8814283026a9f166d51c70a910671c3d44049755f07f2eb910",
+        "counts": {
+          "train": 4,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "705db0603fd5431451dab1171b964b4bd575e2230f40f4c300d70df6e65f5f1c",
+        "counts": {
+          "train": 1,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "b7f0b77c089d32f5c5db9b7748793a49a9e0c579a9ce13d68b8d22c206b4d45e",
+        "counts": {
+          "train": 2,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "9d2c7971d64d590363abc0ef32e02ca27a67ee57847a13b8d2aef9e02342065f",
+        "counts": {
+          "train": 8,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "ff3b1e0bfbc010d54f4806f1ce234ac2bcedc017fab318b887fb3b7e865e29ad",
+        "counts": {
+          "train": 4,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "5c1940d2a11cd8b1e256ea4183ba22cddfa7cc0d00610a159bd7f5886d01067a",
+        "counts": {
+          "train": 12,
+          "holdout": 2
+        }
+      },
+      {
+        "text_sha256": "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
+        "counts": {
+          "train": 22,
+          "holdout": 6
+        }
+      },
+      {
+        "text_sha256": "92ea4f7debacecc2bb655776bd3406477c3c75d2575d40e3d9d67e763b5d5cec",
+        "counts": {
+          "train": 2,
+          "holdout": 2
+        }
+      },
+      {
+        "text_sha256": "7b52ec2f26d5fc3dbe266715dcc7e58c91f376d5795fdc6b7e320a2d538317d9",
+        "counts": {
+          "train": 1,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "c0cafcf0e2d6a236aca78b03f4c33b25ca970788fd6adde4ccc7db6acecb3ee1",
+        "counts": {
+          "train": 7,
+          "holdout": 2
+        }
+      },
+      {
+        "text_sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        "counts": {
+          "train": 53,
+          "holdout": 13
+        }
+      },
+      {
+        "text_sha256": "e7eb2791171561c13d448562ed78b37aa99fef6125849ee4a88f3ed8bab68302",
+        "counts": {
+          "train": 1,
+          "holdout": 1
+        }
+      },
+      {
+        "text_sha256": "1fd53b821143806d9482969617108c907962bafea67c976964fe5f251d1128f8",
+        "counts": {
+          "train": 2,
+          "holdout": 1
+        }
+      }
+    ]
+  },
+  "interpretation": [
+    "dialogue_hash_split_is_not_person_disjoint",
+    "exact_and_normalized_templates_cross_splits",
+    "near_duplicate_paraphrase_audit_not_run",
+    "speaker_ids_are_archive_local_pseudonyms",
+    "raw_text_is_not_stored_in_this_audit"
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "status": "PARTIAL",
+  "release_gate": "BLOCKED",
+  "files": [
+    {
+      "path": "exp04_persistent_common.py",
+      "sha256": "bb2900fecdfefbbe11c47db86cd5d021f276267fb85e4fdcf06e9304c4e9448b",
+      "bytes": 4731
+    },
+    {
+      "path": "exp04_persistent_report_r31_r36.md",
+      "sha256": "e8ef3f87e693a63473d241f41d6e80c03d3b9f950dbe38d4fdecb78ca32ff568",
+      "bytes": 2020
+    },
+    {
+      "path": "r31\\experiments\\exp04\\exp04_persistent_erasure_r31.py",
+      "sha256": "5d13942e862e4997b3c27f6b99114ca71c772626bf51cb290e2001d27c12fa1f",
+      "bytes": 262
+    },
+    {
+      "path": "r31\\experiments\\exp04\\exp04_persistent_erasure_r31_results.json",
+      "sha256": "33e111374840d3061a271a8fca2717c6777d8b33a3bf0eccb9e4a2a379c44c62",
+      "bytes": 557
+    },
+    {
+      "path": "r31\\experiments\\exp04\\test_exp04_persistent_erasure_r31.py",
+      "sha256": "70f032c337055542231d834af994926434e529eb69c405a90456ac73f4fbddce",
+      "bytes": 669
+    },
+    {
+      "path": "r32\\experiments\\exp04\\exp04_persistent_erasure_r32.py",
+      "sha256": "4a4c0e7b92ba8e90556a1009b3d14cbc82d9625dba60f22c26aab952a0013a3a",
+      "bytes": 262
+    },
+    {
+      "path": "r32\\experiments\\exp04\\exp04_persistent_erasure_r32_results.json",
+      "sha256": "9aac07f6893fc4f4ce3cf44e60346cd4d820d81a6669c2a40dfca9da8a0b97ea",
+      "bytes": 566
+    },
+    {
+      "path": "r32\\experiments\\exp04\\test_exp04_persistent_erasure_r32.py",
+      "sha256": "2ccd2e0ba6e19f3d9812884df2ffed8119cf2fc77e3d488a31863488eb86f488",
+      "bytes": 669
+    },
+    {
+      "path": "r33\\experiments\\exp04\\exp04_persistent_erasure_r33.py",
+      "sha256": "9f0d891c0c6971ea6463d11baae0b08ea8707f1174c6f8c99f9ba2213fb1d1f3",
+      "bytes": 262
+    },
+    {
+      "path": "r33\\experiments\\exp04\\exp04_persistent_erasure_r33_results.json",
+      "sha256": "dd1eeb22e37a7dbb2627c81c0a12d5f751c1b274418a4d18187d47f51fa36290",
+      "bytes": 561
+    },
+    {
+      "path": "r33\\experiments\\exp04\\test_exp04_persistent_erasure_r33.py",
+      "sha256": "b905e803f38180d5ec0dd0706756c4d2d42bf4bb9f4ccdbf4ee69406b8ba2907",
+      "bytes": 669
+    },
+    {
+      "path": "r34\\experiments\\exp04\\exp04_persistent_erasure_r34.py",
+      "sha256": "efc7a8f6e975a584c21b9c0727190876437f1728e252599b502fde5e901b1592",
+      "bytes": 262
+    },
+    {
+      "path": "r34\\experiments\\exp04\\exp04_persistent_erasure_r34_results.json",
+      "sha256": "ccfccf81a6f945728c898f77587ed25b07c8dba67eb679a7b7f0455b7cb4b1fb",
+      "bytes": 554
+    },
+    {
+      "path": "r34\\experiments\\exp04\\test_exp04_persistent_erasure_r34.py",
+      "sha256": "92cde94de41f54e1794c54e475eb5591d6750c1fa1bc737fa535dd7b206e0a5f",
+      "bytes": 669
+    },
+    {
+      "path": "r35\\experiments\\exp04\\exp04_persistent_erasure_r35.py",
+      "sha256": "9108b43a5823497cf8e6edba083988c99a30d8fd578ff1effac2d6e506ff6ca3",
+      "bytes": 262
+    },
+    {
+      "path": "r35\\experiments\\exp04\\exp04_persistent_erasure_r35_results.json",
+      "sha256": "0623fe506ee24db6e68362d2972ce8690da36da7835f45dbdacc7f343be20172",
+      "bytes": 564
+    },
+    {
+      "path": "r35\\experiments\\exp04\\test_exp04_persistent_erasure_r35.py",
+      "sha256": "637df5a8541c50b811d71e44b7d2c2f0ea9ec130629e5b0f775e23bd81630abd",
+      "bytes": 669
+    },
+    {
+      "path": "r36\\experiments\\exp04\\exp04_persistent_erasure_r36.py",
+      "sha256": "d6fa189ffa3d6a72172dae6bc3e57724c8a92a8f2039dcd7bdac7d2bc9309966",
+      "bytes": 262
+    },
+    {
+      "path": "r36\\experiments\\exp04\\exp04_persistent_erasure_r36_results.json",
+      "sha256": "41d3afa83a7d91704d52711c08d9a69f346cde3926d410c07930c91f9b888166",
+      "bytes": 559
+    },
+    {
+      "path": "r36\\experiments\\exp04\\test_exp04_persistent_erasure_r36.py",
+      "sha256": "1c6108d83cbf176bf212b4d4e17d02f8cb856430b357210747ab5b511bbcfb4f",
+      "bytes": 669
+    }
+  ]
+}
