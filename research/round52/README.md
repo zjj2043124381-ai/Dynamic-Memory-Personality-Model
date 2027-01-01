@@ -4,7 +4,7 @@
 
 **结论**　巴西数据上开发的策略在四所大学八门新课中未能稳定迁移。554 个合格账号中，增强旧证据 18 人、削弱 32 人、维持 504 人。相对维持原预测，23 人改善、27 人受损，计入行动费后平均净收益为负。13 项比较无一同时满足费用、收益和风险要求。
 
-**原因**　模型对“削弱旧记忆”的两种后果估错了。削弱后概率上调的 9 人平均获益，削弱后概率下调的 23 人平均受损。即使完全知道答案，受限于原始预测和允许的移动幅度，最小均损仍为 0.290364，追不上七天半衰期的指数衰减模型 0.188050。
+**原因**　模型高估了削弱旧证据并下调回访概率的收益。这 23 人中有 17 人预测变差。另有 9 人在削弱旧证据后回访概率上调，平均获益。决策前应先区分旧证据与近期证据的相对方向。即使完全知道答案，受限于原始预测和允许的移动幅度，最小均损仍为 0.290364，追不上七天半衰期的指数衰减模型 0.188050。
 
 **新线索**　在同一批数据上追加实验，个人历史与同伴转移率各占一半，均损降至 0.165378，但最差 5% 的均损上升。以指数衰减为起点，先筛选再估值，把逐人详细预测从 554 次降到 135 次，均损降至 0.187626，未通过严格费用检验。追加分析均需换课复验。
 
@@ -98,9 +98,9 @@ The last two columns are exploratory. Courses are named as recorded by the data 
 | guard | 0.165428 | 0.143315 | 0.836836 |
 | match_guard | 0.165444 | 0.143281 | 0.836836 |
 
-A course-wide rate ignores state. The shrink variant adds ten observations at Brazilian transition rates. Pure local state conditioning beats seven-day decay in the pooled mean but loses after excluding SU. For squared loss, the equal mixture's error equals the mean component error .18159224 minus one quarter of their mean squared disagreement .01621453. The benefit is consistent with diversification. Support weighting made the average worse by .008239 relative to half. Guard spent 120 seats, improved 73 and harmed 47 relative to half, **increasing** mean loss by 49.90 micro-Brier before fees. With no peers, support falls back to ridge, whereas half still assigns half its weight to .5.
+A course-wide rate ignores state. The shrink variant adds ten observations at Brazilian transition rates. Pure local state conditioning beats seven-day decay in the pooled mean but loses after excluding SU. For squared loss, the equal mixture's error equals the mean component error minus a quarter of their mean squared disagreement. Here .18159224 − .25 × .06485813 = .16537771 up to rounding. The benefit is consistent with diversification. Support weighting made the average worse by .008239 relative to half. Guard spent 120 seats, improved 73 and harmed 47 relative to half, **increasing** mean loss by 49.90 micro-Brier before fees. With no peers, support falls back to ridge, whereas half still assigns half its weight to .5.
 
-**Protection around a stronger forecast.** [Code](protected.py) and [results](protected.json). Use decay7 as the starting probability. Screen selects up to one quarter in each course by absolute peer disagreement and computes the detailed ridge prediction only for those accounts. Top computes it for everyone. Move .004 toward half if the gap exceeds .025125, the break-even margin including .02 sensitivity and a .000025 charge. Random reassigns top's sign counts among eligible accounts in hash order. Screen and top have the same ceiling but different usage. Projection moves everyone toward half, limited by the positive root of d²+2zd=.008 with z=b for up and z=1−b for down, leaving numerical slack. It **exceeds the seat budget**.
+**Protection around a stronger forecast.** [Code](protected.py) and [results](protected.json). Use decay7 as the starting probability. Screen selects up to one quarter in each course by absolute peer disagreement and computes the detailed ridge prediction only for those accounts. Top computes it for everyone. Move .004 toward half if the gap exceeds .025125, the break-even margin including .02 sensitivity and a .000025 charge. Random reassigns top's sign counts among eligible accounts in hash order. Screen and top have the same ceiling but different usage. Projection moves everyone toward half, limited by the positive root of d²+2zd=.008 with z=b for up and z=1−b for down, leaving numerical slack. It **exceeds the seat budget**. The random arm in this panel is a single frozen roster. Only the primary and fusion panels compute exact conditional random expectations.
 
 | Method | Detailed predictions | Moves | Mean | Charged | Tail | Improved / worse vs decay7 | Max increase |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -113,7 +113,7 @@ A course-wide rate ignores state. The shrink variant adds ten observations at Br
 
 Screen and top each made eight batch calls to the ridge model. Screening reduced the number of account evaluations inside those calls by 75.6%. Both still evaluated decay and peer features for everyone. They selected 90 of the same accounts. Screen had 84 improvements and 49 deteriorations. Its mean loss rose at BMU and fell at the other three universities.
 
-Screen improved the mean vs decay7 by 423.16 micro-Brier before fees and 417.16 after fees. In all four single-institution omissions the direction persisted. The simultaneous upper bound is still +190.76 micro-Brier. Its marginal tail rose .000234. Top lost to its matched random roster. Projection retained all 390 improvements and 164 deteriorations of half, reducing the size of the losses. The largest absolute loss increased from .725166 to .733166 even as the tail mean fell. The projection limit rounds to .008, with an exact value just below it. The label-wise guarantee excludes the fee. These comparisons use raw loss unless explicitly labeled charged.
+Screen improved the mean vs decay7 by 423.16 micro-Brier before fees and 417.16 after fees. In all four single-institution omissions the direction persisted. The simultaneous upper bound is still +190.76 micro-Brier. Its marginal tail rose .000234. Top lost to its matched random roster. Projection retained all 390 improvements and 164 deteriorations of half, reducing the size of the losses. The largest absolute loss increased from .725166 to .733166 even as the tail mean fell. The projection limit rounds to .008, with an exact value just below it. The label-wise bound excludes the fee. On including the fee, the largest projection increase is about .008025, which would fail a .008 fee-inclusive cap. For a future fee-inclusive test subtract the fee before computing the root, then validate both possible labels. These comparisons use raw loss unless explicitly labeled charged.
 
 ## What the costs cover
 
@@ -145,4 +145,4 @@ python -B -m research.round52.fusion ../test ../local-fusion.json
 python -B -m research.round52.protected ../test ../local-protected.json
 ```
 
-For a new study, freeze half, a screened alternative and decay7 before viewing another cohort. Match both the proposal list and number of expensive calls. Separate changes in log semantics from changes in learner behavior, hold out institutions, test a calendar reversal, and require gains in both average and paired individual loss. Retain a no-change option. Do not transfer the primary registration to these exploratory findings.
+For a new study, freeze half, a screened alternative and decay7 before viewing another cohort. Fix a matching screen with the same number of detailed evaluations and the same signs and doses. Compare the number harmed at equal coverage to isolate selection from simple abstention. Separate changes in log semantics from changes in learner behavior, hold out institutions, test a calendar reversal, and require gains in both average and paired individual loss. Retain a no-change option. Do not transfer the primary registration to these exploratory findings.
