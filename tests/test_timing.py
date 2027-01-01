@@ -2,6 +2,12 @@ import itertools
 import math
 import unittest
 
+import sys
+from importlib.util import find_spec
+
+if sys.flags.no_site and find_spec("numpy") is None:
+    raise unittest.SkipTest("standard-library run without NumPy")
+
 import numpy as np
 
 from dmpm import timing as t

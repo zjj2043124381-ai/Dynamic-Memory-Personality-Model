@@ -1,0 +1,62 @@
+{
+  "physical_erasure": "BLOCKED",
+  "release_gate": "BLOCKED",
+  "sqlite": "3.54.1",
+  "stages": {
+    "after_checkpoint": {
+      "after_close_hits": [],
+      "after_retry_and_checkpoint_hits": [],
+      "backup_still_contains_marker": true,
+      "before_reopen_hits": [],
+      "recovered_ids": [
+        4
+      ]
+    },
+    "after_commit": {
+      "after_close_hits": [],
+      "after_retry_and_checkpoint_hits": [],
+      "backup_still_contains_marker": true,
+      "before_reopen_hits": [
+        "store.db"
+      ],
+      "recovered_ids": [
+        4
+      ]
+    },
+    "before_commit": {
+      "after_close_hits": [],
+      "after_retry_and_checkpoint_hits": [],
+      "backup_still_contains_marker": true,
+      "before_reopen_hits": [
+        "store.db"
+      ],
+      "recovered_ids": [
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  },
+  "stale_reader": {
+    "checkpoint_busy": true,
+    "drained_hits": [],
+    "old_reader_ids": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "pinned_hits": [
+      "store.db"
+    ],
+    "refreshed_ids": [
+      4
+    ],
+    "retry_checkpoint": true,
+    "writer_ids": [
+      4
+    ]
+  },
+  "status": "PARTIAL"
+}

@@ -1,0 +1,37 @@
+name: R37 variable-input parity
+on:
+  push:
+    branches: ['research/r37-person-risk', 'main']
+    paths: ['dmpm/recovery_forecast.py', 'dmpm/replay_check.py', 'dmpm/account_holdout.py', 'dmpm/withdrawal_probe.py', 'tests/test_withdrawal_probe.py', 'research/round37/replay.rs', '.github/workflows/r37-parity.yml']
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Compare variable batches and withdrawn histories
+        run: python3 -B -m dmpm.replay_check
+
+      - name: Test SQLite reader and process termination boundaries
+        run: python3 -B -m unittest tests.test_withdrawal_probe
+      - name: Compare on the official research archive without uploading it
+        if: github.ref == 'refs/heads/research/r37-person-risk'
+        run: |
+          archive="$RUNNER_TEMP/ml-100k.zip"
+          trap 'rm -f -- "$archive"' EXIT
+          url=https://files.grouplens.org/datasets/movielens/ml-100k.zip
+          if curl -fsS --max-time 60 -o "$archive" "$url"; then
+            echo "Official archive received"
+          else
+            code=$?
+            if [ "$code" != 60 ]; then exit "$code"; fi
+            # A current Mozilla CA bundle is used for this transfer only.
+            ca="$RUNNER_TEMP/mozilla-ca.pem"
+            curl -fsS --max-time 30 -o "$ca" https://curl.se/ca/cacert.pem
+            curl -fsS --cacert "$ca" --max-time 60 -o "$archive" "$url"
+          fi
+          python3 -B -m dmpm.replay_check "$archive"

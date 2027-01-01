@@ -1,0 +1,12 @@
+# Preserve archived bytes and source digests across Windows and Linux.
+research/round30_36/** -text
+# The original byte-pinned fixture ends in a CRLF.
+research/round30_36/exp04_persistent_common.py whitespace=cr-at-eol
+research/round37/** text eol=lf
+dmpm/recovery_forecast.py text eol=lf
+dmpm/replay_check.py text eol=lf
+dmpm/account_holdout.py text eol=lf
+dmpm/person_risk.py text eol=lf
+dmpm/reversal_stress.py text eol=lf
+dmpm/withdrawal_probe.py text eol=lf
+dmpm/archived_risk.py text eol=lf

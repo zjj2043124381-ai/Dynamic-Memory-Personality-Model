@@ -1,0 +1,29 @@
+{
+  "status": "PARTIAL",
+  "release_gate": "BLOCKED",
+  "commit": "8c82f2751af5cd402711ae89809b4d3f37a0fcef",
+  "job": "https://github.com/zjj2043124381-ai/Dynamic-Memory-Personality-Model/actions/runs/53110155395/job/164462081436",
+  "synthetic": {
+    "batches": 3288,
+    "byte_equal": true,
+    "input_sha256": "21c8dc76169f7d98442bc17351fbbfa2e8827ab64a8ab5b406e72768e558e367",
+    "python_sha256": "d1d1e54af60bd520520b03037d94000c15acc22ff0faaceeb134bbb686d7039a",
+    "release_gate": "BLOCKED",
+    "rust_sha256": "d1d1e54af60bd520520b03037d94000c15acc22ff0faaceeb134bbb686d7039a",
+    "rust_source_sha256": "872a39e7b7d2a6b27620c5ba153d3f72705893cb7a3c2385261394408b52dcc4",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "status": "PARTIAL"
+  },
+  "external": {
+    "batches": 35996,
+    "byte_equal": true,
+    "input_sha256": "183b5c1ae8d1313dc340498519808c6d803324104d1e48f6fc6fafccf1c31a79",
+    "people": 692,
+    "python_sha256": "9d46abec6958d86ed7bea47c188ebe91e0450cac6596214a4c415d101796c44e",
+    "release_gate": "BLOCKED",
+    "rust_sha256": "9d46abec6958d86ed7bea47c188ebe91e0450cac6596214a4c415d101796c44e",
+    "rust_source_sha256": "872a39e7b7d2a6b27620c5ba153d3f72705893cb7a3c2385261394408b52dcc4",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "status": "PARTIAL"
+  }
+}

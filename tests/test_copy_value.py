@@ -4,6 +4,12 @@ from itertools import product
 from math import fsum, log
 import unittest
 
+import sys
+from importlib.util import find_spec
+
+if sys.flags.no_site and find_spec("numpy") is None:
+    raise unittest.SkipTest("standard-library run without NumPy")
+
 import numpy as np
 
 from dmpm import copy_value as cv
