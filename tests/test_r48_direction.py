@@ -1,5 +1,8 @@
 """Synthetic checks for post-hoc direction and quota diagnostics."""
+from hashlib import sha256
 from itertools import combinations, product
+import json
+from pathlib import Path
 from math import sqrt
 from statistics import fmean, median, stdev
 from importlib.util import find_spec
@@ -12,7 +15,8 @@ if find_spec("psutil") is None:
 
 import numpy as np
 
-from research.round48.direction import audit, describe_draws, effects, rerank
+from research.round48.direction import (audit, changed_forecast, describe_draws, effects,
+                                        fixed_summary, rerank)
 
 
 def row(i, gain, truth=True, score=0., day=1):
@@ -118,6 +122,46 @@ class DirectionTests(unittest.TestCase):
         flipped["losses"] = r["losses"]
         with self.assertRaises(ArithmeticError):
             rerank([r], [flipped], [])
+
+    def test_fixed_roster_boundary_ties_and_verifier_price(self):
+        # Top mass = 1.5. Both directions share the half seat at the boundary.
+        gains = [-.25, -.125, -.125, .375]+[0.]*26
+        rows = [row(i, [g], truth=i != 2) for i, g in enumerate(gains)]
+        changed = {i: g != 0 for i, g in enumerate(gains)}
+        out = fixed_summary(rows, changed)
+        self.assertEqual(out, fixed_summary(rows[::-1], changed))
+        self.assertEqual((out["changed"], out["fee_only"]), (4, 3))
+        self.assertAlmostEqual(out["panel_tail"]["genuine"], (.26+.25*.135)/1.5)
+        self.assertAlmostEqual(out["panel_tail"]["corrupt"], .25*.135/1.5)
+        self.assertAlmostEqual(out["veto"]["vs_decline"], -.06/7)
+        self.assertAlmostEqual(out["veto"]["vs_original"], .135/7)
+        self.assertFalse(out["fixed_means"]["feasible_root"])
+        self.assertGreater(out["fixed_means"]["algebraic_root"], 1)
+        self.assertIsNone(fixed_summary(rows[:3], {})["veto"]["vs_decline"])
+
+    def test_activity_does_not_use_answer_or_fifth_day(self):
+        prior = [.5]
+        active = [[], [(0, 0, 1), (1, 0, 1), (2, 0, 1)]]
+        for y in (0, 1):
+            self.assertTrue(changed_forecast([active, [[(0, y)], []]], prior))
+        quiet = [[], [(i, 0, i % 2) for i in range(24)]]
+        fifth = [[(0, 1)], [(i+24, 0, 1) for i in range(10)]]
+        h = [quiet]+[[[(0, 1)], []]]*3+[fifth, [[(0, 0)], []]]
+        self.assertFalse(changed_forecast(h, prior))
+        self.assertTrue(changed_forecast([quiet, fifth, [[(0, 0)], []]], prior))
+
+    def test_original_receipt_and_fixed_summary(self):
+        path = Path(__file__).resolve().parents[1]/"research"/"round48"/"direction.json"
+        report = json.loads(path.read_bytes())
+        extra = report.pop("fixed_roster")
+        original = json.dumps(report, sort_keys=True, separators=(",", ":"))+"\n"
+        self.assertEqual(sha256(original.encode()).hexdigest(),
+                         "fef362d38e97ac4b0e7303564ce95fb243927c9937b93f7cea70377215196601")
+        for bank, x in extra["panels"].items():
+            r = report["panels"][bank]
+            self.assertEqual(x["changed"]+x["fee_only"], r["slots"])
+            self.assertAlmostEqual(x["veto"]["vs_decline"]*r["slots"]/r["n"], r["fixed_true"]["gain"])
+            self.assertEqual(x["fixed_means"]["feasible_root"], bank != "B")
 
     def test_quota_mix_reconstructs_ranked_and_accounts_for_empty_cells(self):
         rows = [row(i, [(-1)**i*.1], i < 2, -i) for i in range(4)]

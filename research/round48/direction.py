@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from dmpm.activation_cost import encode
+from dmpm.safe_strength import State
 from . import correction, cost, repair, severity
 from .source import checksum
 
@@ -191,6 +192,68 @@ def paired(rows, sealed):
                 panels=panels)
 
 
+def changed_forecast(history, model):
+    """Compare forecasts, not day-mean losses, in the same two histories."""
+    left, right = State(), State()
+    first, days = True, 0
+    for ts, cs in history:
+        if ts:
+            if any(abs(left.forecast(k, model)-right.forecast(k, model)) > 1e-14
+                   for k, _ in ts):
+                return True
+            days += 1
+            if days == 4:
+                break
+        left.update(cs, model)
+        if cs and first:
+            src, k, y = cs[0]
+            cs = [(src, k, 1-y), *cs[1:]]
+            first = False
+        right.update(cs, model)
+    return False
+
+
+def fixed_summary(rows, changed):
+    """Truth-conditioned diagnostic. No replacement after a perfect veto."""
+    n = len(rows)
+    take = repair._allocate(rows)[0]["ranked"]
+    chosen = [r for r in rows if r["ticket"] in take]
+    active = sum(changed[r["ticket"]] for r in chosen)
+    gains = [[effects(r)["gain"] for r in chosen if r["genuine"] == v] for v in (True, False)]
+    yes, no = gains
+    t, f = [fsum(g)/len(g) if g else None for g in gains]
+    root = -f/(t-f) if yes and no and t != f else None
+    # One top 5% of all accounts. Rejected rows contribute zero. Give every
+    # tie at the threshold the same inclusion weight, even for n % 20 != 0.
+    harm = [max(0., -v) for g in gains for v in g]+[0.]*(n-len(chosen))
+    cutoff = sorted(harm, reverse=True)[(n-1)//20]
+    share = (n-20*sum(v > cutoff for v in harm))/(20*harm.count(cutoff))
+    def contribution(group):
+        return fsum(-v*(1 if -v > cutoff else share) for v in group if -v >= cutoff)*20/n
+    a, b = contribution(yes), contribution(no)
+    return dict(changed=active, fee_only=len(chosen)-active,
+                panel_tail=dict(mass=n/20, genuine=a, corrupt=b, total=a+b),
+                veto=dict(checked=len(chosen), remaining=len(yes),
+                          vs_decline=fsum(yes)/len(chosen) if chosen else None,
+                          vs_original=-fsum(no)/len(chosen) if chosen else None),
+                fixed_means=dict(genuine=t, corrupt=f, algebraic_root=root,
+                                 feasible_root=root is not None and 0 <= root <= 1,
+                                 higher_share_helps=t > f if yes and no else None))
+
+
+def fixed_roster(rows, sealed):
+    take = repair._allocate(rows)[0]["ranked"]
+    model = cost.fit(sealed)
+    changed = {r["ticket"]: changed_forecast(h, model)
+               for r, h in zip(rows, cost.histories(sealed), strict=True) if r["ticket"] in take}
+    panels = {k: fixed_summary([r for r in rows if k == "all" or r["bank"] == k], changed)
+              for k in ("all", "A", "B")}
+    return dict(panels=panels, epsilon=1e-14,
+                scope="Fixed 48002/48003 roster. Fee only means no forecast moved above epsilon.",
+                veto="Perfect veto, no refill. Signed net headroom per check. Negative fails at zero price.",
+                root="Hold both chosen subgroup means fixed. No extrapolation to new directions or rosters.")
+
+
 def run(sealed):
     rows = list(severity._rows(sealed, False))
     output = {"all": audit(rows), **{k: audit([r for r in rows if r["bank"] == k]) for k in "AB"}}
@@ -208,7 +271,7 @@ def run(sealed):
                 timing="Full-day offline roster. Prefix = day 1 / observed days minus fee.",
                 decomposition="Volume is flat random acceptance at the realized overall rate.",
                 scope="Truth masks and outcome floors are infeasible online. Uniform coins change the simulation only.",
-                panels=output, paired=paired(rows, sealed))
+                panels=output, paired=paired(rows, sealed), fixed_roster=fixed_roster(rows, sealed))
 
 
 if __name__ == "__main__":
