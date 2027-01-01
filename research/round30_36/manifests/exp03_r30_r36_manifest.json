@@ -1,0 +1,162 @@
+{
+  "schema_version": "r30-r36-exp03-manifest-v1",
+  "generated_utc": "2027-01-01T05:58:16.136255+00:00",
+  "status": "PARTIAL",
+  "release_gate": "BLOCKED",
+  "rust_toolchain": "BLOCKED",
+  "durable_external_erasure": "BLOCKED",
+  "tests": {
+    "rounds": [
+      31,
+      32,
+      33,
+      34,
+      35,
+      36
+    ],
+    "each_round_tests": 3,
+    "all_passed": true
+  },
+  "files": [
+    {
+      "path": "r30/experiments/exp03/exp03_dual_impl_r30_results.json",
+      "bytes": 499,
+      "sha256": "f969a2c0967c5229329ec5d89d2b39a7f63a3ac8f6c940330cccd726ddb91c13"
+    },
+    {
+      "path": "r30/experiments/exp03/ledger_python.py",
+      "bytes": 1822,
+      "sha256": "1fe6a2afacea15eab10e4040b21ad980f4dfd2ace5474c19d97f4ae6e7812450"
+    },
+    {
+      "path": "r30/experiments/exp03/ledger_rust.rs",
+      "bytes": 769,
+      "sha256": "4f8062c47f1d178a4c25e9e89e32ae2fbdebab503e2eefa8b64cefb912df0e0a"
+    },
+    {
+      "path": "r30/experiments/exp03/test_exp03_dual_impl_r30.py",
+      "bytes": 1272,
+      "sha256": "33bba07b4ef9ed03663d73ec44eef759462848c20f92a8f6ef9a22b901cecd25"
+    },
+    {
+      "path": "r31/experiments/exp03/exp03_persistence_r31.py",
+      "bytes": 480,
+      "sha256": "73c7d0c1aef3aeba57690919dc1a7d54b223a63d2402b3bc4b00c786ce649102"
+    },
+    {
+      "path": "r31/experiments/exp03/exp03_persistence_r31_results.json",
+      "bytes": 371,
+      "sha256": "e38c7287525da3b2b0919e88c012dbfe731cd1ae12d7a939f701919c2b8690d4"
+    },
+    {
+      "path": "r31/experiments/exp03/ledger_python.py",
+      "bytes": 1822,
+      "sha256": "1fe6a2afacea15eab10e4040b21ad980f4dfd2ace5474c19d97f4ae6e7812450"
+    },
+    {
+      "path": "r31/experiments/exp03/test_exp03_persistence_r31.py",
+      "bytes": 612,
+      "sha256": "0d1d62038fd23b108ff90327683e51eca84fe0b3b84af1d28e88614fa0341abb"
+    },
+    {
+      "path": "r32/experiments/exp03/exp03_persistence_r32.py",
+      "bytes": 213,
+      "sha256": "f29489ff8fdbffbba1c05b25ae75fe46c79b0fb08eaf666c19fde85c275e900f"
+    },
+    {
+      "path": "r32/experiments/exp03/exp03_persistence_r32_results.json",
+      "bytes": 371,
+      "sha256": "8b9bc0698e3bdba8f0cf3a821a66d6a430eea098fe48b368c2fbaf0fb6f88c25"
+    },
+    {
+      "path": "r32/experiments/exp03/ledger_python.py",
+      "bytes": 1822,
+      "sha256": "1fe6a2afacea15eab10e4040b21ad980f4dfd2ace5474c19d97f4ae6e7812450"
+    },
+    {
+      "path": "r32/experiments/exp03/test_exp03_persistence_r32.py",
+      "bytes": 701,
+      "sha256": "64020fef501c9dc9c430e0a06087ad6de21de04fcd2ec711aa071294080e7c2c"
+    },
+    {
+      "path": "r33/experiments/exp03/exp03_persistence_r33.py",
+      "bytes": 273,
+      "sha256": "ea756518f7e786659f83372fd9d891dde341e47e6d4f50af7652fdcea458568a"
+    },
+    {
+      "path": "r33/experiments/exp03/exp03_persistence_r33_results.json",
+      "bytes": 371,
+      "sha256": "e2ac3c43adeac1737a9b816c104e3212cd827a331a7f2f8303606da4736df8cf"
+    },
+    {
+      "path": "r33/experiments/exp03/ledger_python.py",
+      "bytes": 1822,
+      "sha256": "1fe6a2afacea15eab10e4040b21ad980f4dfd2ace5474c19d97f4ae6e7812450"
+    },
+    {
+      "path": "r33/experiments/exp03/test_exp03_persistence_r33.py",
+      "bytes": 614,
+      "sha256": "e9d3111971cfc41d44e5ea45d34a0d34c49badc42ebf2f355b5130caf4a8b192"
+    },
+    {
+      "path": "r34/experiments/exp03/exp03_persistence_r34.py",
+      "bytes": 341,
+      "sha256": "5cf519ad04f68076b5b68d994d52703403670c95b502ec5f71d17cd627b6d66b"
+    },
+    {
+      "path": "r34/experiments/exp03/exp03_persistence_r34_results.json",
+      "bytes": 371,
+      "sha256": "2e4c734081cb840acf7f6b2c274f7b2e2e8470096f23af45bbcdae1501b5f84c"
+    },
+    {
+      "path": "r34/experiments/exp03/ledger_python.py",
+      "bytes": 1822,
+      "sha256": "1fe6a2afacea15eab10e4040b21ad980f4dfd2ace5474c19d97f4ae6e7812450"
+    },
+    {
+      "path": "r34/experiments/exp03/test_exp03_persistence_r34.py",
+      "bytes": 538,
+      "sha256": "dbc5c8b7e3985022f725a8bdec920da924c848aee957414fbee3bfce913b3580"
+    },
+    {
+      "path": "r35/experiments/exp03/exp03_persistence_r35.py",
+      "bytes": 154,
+      "sha256": "2269056c5a4ac892e3dc3b48329f4559bfc5c82f1166b30d4e8d1411e8d7c927"
+    },
+    {
+      "path": "r35/experiments/exp03/exp03_persistence_r35_results.json",
+      "bytes": 445,
+      "sha256": "83c914deff32fd6967eea27fbd41498b2096a480f340445283e2037a114e148e"
+    },
+    {
+      "path": "r35/experiments/exp03/ledger_python.py",
+      "bytes": 1822,
+      "sha256": "1fe6a2afacea15eab10e4040b21ad980f4dfd2ace5474c19d97f4ae6e7812450"
+    },
+    {
+      "path": "r35/experiments/exp03/test_exp03_persistence_r35.py",
+      "bytes": 520,
+      "sha256": "2960309604da3f7b1968612a358becec698b77c6adff7ca2e502e2a4afda75ce"
+    },
+    {
+      "path": "r36/experiments/exp03/exp03_persistence_r36.py",
+      "bytes": 665,
+      "sha256": "6ac122613070625ee05614fcbcdd166074cf9f33b4400a25098f6fb67229968d"
+    },
+    {
+      "path": "r36/experiments/exp03/exp03_persistence_r36_results.json",
+      "bytes": 371,
+      "sha256": "4ae85af076a56d4ec6e9263fdcf3db965e7ac099e990d03a047b3134ed6aa3e8"
+    },
+    {
+      "path": "r36/experiments/exp03/ledger_python.py",
+      "bytes": 1822,
+      "sha256": "1fe6a2afacea15eab10e4040b21ad980f4dfd2ace5474c19d97f4ae6e7812450"
+    },
+    {
+      "path": "r36/experiments/exp03/test_exp03_persistence_r36.py",
+      "bytes": 589,
+      "sha256": "dd7defeb79304aee83aba332cba27b3f32d84e90ff13472ee375313670239840"
+    }
+  ]
+}

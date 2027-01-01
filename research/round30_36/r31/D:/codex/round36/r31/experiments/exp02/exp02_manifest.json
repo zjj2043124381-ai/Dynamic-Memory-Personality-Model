@@ -1,0 +1,47 @@
+{
+  "files": {
+    "README.md": {
+      "bytes": 263,
+      "sha256": "53eb56317e0b8aaeadd332440a50c342f44ac39482430ca0dcb8cf2f7e390d77"
+    },
+    "exp02_leakage_audit_r31_results.json": {
+      "bytes": 956,
+      "sha256": "c9b532b17763faa86a28c739098ab103027ec19e9652cf12fb508791f63310f9"
+    },
+    "leakage_audit.py": {
+      "bytes": 3308,
+      "sha256": "b9072a3fb3a739dc2dda7727a61f13c31c01329d6b0a55702ea2a46e6e47825e"
+    },
+    "test_leakage_audit.py": {
+      "bytes": 1231,
+      "sha256": "42881ee9d133ecc0dff34bee7031345fcb192c8c8bdc54f7f368bef94f473a83"
+    }
+  },
+  "release_gate": "BLOCKED",
+  "result_summary": {
+    "checks": {
+      "duplicate_event_digests": false,
+      "duplicate_record_ids": false,
+      "outcome_leak": false,
+      "person_disjoint": true,
+      "person_ledger_covers_observations": true,
+      "raw_identity_marker": false,
+      "raw_text_field": false,
+      "shared_count_declared_zero": true
+    },
+    "counts": {
+      "holdout_persons": 168,
+      "observations": 1030,
+      "persons": 846,
+      "train_persons": 678
+    },
+    "failures": []
+  },
+  "schema": "dmpm.r31.exp02.manifest.v1",
+  "status": "PARTIAL",
+  "tests": {
+    "failed": 0,
+    "passed": 2
+  }
+}
+

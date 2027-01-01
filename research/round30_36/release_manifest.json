@@ -1,0 +1,85 @@
+{
+  "status": "PARTIAL",
+  "release_gate": "BLOCKED",
+  "rounds": [
+    "R30",
+    "R31",
+    "R32",
+    "R33",
+    "R34",
+    "R35",
+    "R36"
+  ],
+  "first_round_primary_agents": 20,
+  "later_round_mode": "rolling continuation",
+  "review_literature_layout": "5/5 in each round after rolling completion",
+  "test_files": 46,
+  "test_failures": 0,
+  "entries": [
+    {
+      "path": "artifacts/round30.zip",
+      "sha256": "5ee4d64c0b18e726be6dd31dfebdcdf094fef5a3b822b1176f61710a024477fc",
+      "bytes": 417083
+    },
+    {
+      "path": "artifacts/round31.zip",
+      "sha256": "10f1a42bba78a72f3b887e1f148ab5b42adc12d8c59caff589de7de3f0b7b60b",
+      "bytes": 112941
+    },
+    {
+      "path": "artifacts/round32.zip",
+      "sha256": "02b6aed976a27086cfd93549e43334736c26fa0b282c37ddef053663d99f1daa",
+      "bytes": 113604
+    },
+    {
+      "path": "artifacts/round33.zip",
+      "sha256": "9efd5915c9b3e3141f816b8b4b55d313dad4d6a049caa03fc61211abd0c99438",
+      "bytes": 109972
+    },
+    {
+      "path": "artifacts/round34.zip",
+      "sha256": "2a9de8d260c18852ab9c60684e43dd37f6a6fa57ecd437c9789c46c7151c6128",
+      "bytes": 133882
+    },
+    {
+      "path": "artifacts/round35.zip",
+      "sha256": "102065726174903ec9c8c67a88681a486f403bd0abffc0652de8092932a45d47",
+      "bytes": 110594
+    },
+    {
+      "path": "artifacts/round36.zip",
+      "sha256": "4abc5189e047af3aa4289bed64ce3b26b89f9a56ca169965ae04acc9a225d1bf",
+      "bytes": 123924
+    },
+    {
+      "path": "manifests/casino_split_leakage_audit.json",
+      "sha256": "cc29e16dfe9a22d9e9e1075e248fd8a942b30b24ca89f05ed1e07b72b242211b",
+      "bytes": 10249
+    },
+    {
+      "path": "manifests/exp03_r30_r36_manifest.json",
+      "sha256": "31a60ac85387109acc46ec47102f4bb354e482e501205b3f9662fa9b1eeb44a3",
+      "bytes": 5643
+    },
+    {
+      "path": "manifests/exp04_manifest_r31_r36.json",
+      "sha256": "745f4e7c3692eda9f5c86877cab06201f645f98f7c63f6bbf0961a79627a5617",
+      "bytes": 4016
+    },
+    {
+      "path": "manifests/exp04_persistent_report_r31_r36.md",
+      "sha256": "e8ef3f87e693a63473d241f41d6e80c03d3b9f950dbe38d4fdecb78ca32ff568",
+      "bytes": 2020
+    },
+    {
+      "path": "manifests/exp06_recovery_r30_r36_report.md",
+      "sha256": "182f02600eac55395f0cccae5b11dc00804daffa47fb2d41e32dd1596e192106",
+      "bytes": 1783
+    },
+    {
+      "path": "ROUND30_36_REPORT.md",
+      "sha256": "8a82c4a201512de006d578d8dbd8ec3272b29adb9167e172f5e3713c590b61f1",
+      "bytes": 3351
+    }
+  ]
+}
