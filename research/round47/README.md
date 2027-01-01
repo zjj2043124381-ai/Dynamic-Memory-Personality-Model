@@ -10,7 +10,7 @@
 
 **日本語**　個人ごとの損失上限を設けた結果、等重みの予測と比べて事前予測より悪化する人は新たに生じなかった。初回解除で平均誤差は下がったが、裾のリスクと費用の基準は満たせなかった。
 
-**Español**　La protección evitó nuevos cruces del umbral de pérdida frente a la mezcla uniforme. La primera salida mejoró el promedio frente a mantener la protección, pero fallaron los criterios de riesgo de cola y coste.
+**Español**　La protección evitó nuevos cruces del umbral de pérdida frente a la mezcla equiponderada global y local. La primera salida mejoró el promedio frente a mantener la protección, pero fallaron los criterios de riesgo de cola y coste.
 
 ## 1　新学年、新账号与新模板
 
@@ -91,7 +91,7 @@
 |raw|0.206230|3,500|0.210256|0.447125|0.443796|
 |step90 固定九成|0.205889|3,411|0.209784|0.409410|0.423150|
 
-step_guard 对原 guard 服务和含拟合价格中位降低约 28.3% 和 30.8%。两阶段费用均通过 10/16 个指定对照。它全程均损和费用低于 equal，但首次退出均损较高，相对 equal 新增 845 个越线、避免 654 个。相对 raw 避免 287 个、新增 0 个。更换保护锚会改变受到保护的人群。step90 比它更便宜且均损更低，仍须解决稳定环境中的个体风险。
+step_guard 对原 guard 服务和含拟合价格中位降低约 28.3% 和 30.8%。服务阶段通过 10/16 个费用对照，含拟合阶段通过 11/16 个，两阶段共同通过 10/16 个。它全程均损和费用低于 equal，但首次退出均损较高，相对 equal 新增 845 个越线、避免 654 个。相对 raw 避免 287 个、新增 0 个。更换保护锚会改变受到保护的人群。step90 比它更便宜且均损更低，仍须解决稳定环境中的个体风险。
 
 ## 5　勘误、复现与下一步
 
