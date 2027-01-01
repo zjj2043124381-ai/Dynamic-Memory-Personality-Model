@@ -72,13 +72,13 @@ def external(path, dest):
         if r['rownames'] in keys:
             raise ValueError('repeated row')
         keys.add(r['rownames'])
-        if 'NA' in (r['mathk'], r['schoolidk']):
+        if any(r[k] in ('', 'NA') for k in ('mathk', 'schoolidk')):
             continue
-        if r['systemk'] == 'NA':
+        if r['systemk'] in ('', 'NA'):
             raise ValueError('missing system')
         schools.add(r['schoolidk'])
         blocks.append(systems.setdefault(r['systemk'], len(systems)))
-        rows.append([None if r['math'+t] == 'NA' else float(r['math'+t]) for t in 'k123'])
+        rows.append([None if r['math'+t] in ('', 'NA') else float(r['math'+t]) for t in 'k123'])
     if (len(keys), len(rows), len(schools), len(systems)) != (11598, 5871, 79, 42):
         raise ValueError('external support')
     counts = dict(schools=len(schools), systems=len(systems), roster=len(rows),
