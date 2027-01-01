@@ -8,6 +8,8 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R43 · 有效来源与跨平台复验 · 有效來源與跨平台複驗 · EdNet replication and repeated evidence · 反復記録と外部検証 · Evidencia repetida y validación en EdNet**](research/round43/README.md) · **PARTIAL / BLOCKED**
+
 [**R42 · 未来纠错与低成本蒸馏 · 未來糾錯與低成本蒸餾 · Future correction and low-cost distillation · 将来の誤差修正と低コスト蒸留 · Corrección futura y destilación de bajo coste**](research/round42/README.md) · **PARTIAL / BLOCKED**
 
 [**R41 · 提前预警与增量价值 · 提前預警與增量價值 · Early warning and incremental value · 早期警告と増分価値 · Alerta temprana y valor incremental**](research/round41/README.md) · **PARTIAL / BLOCKED**

@@ -11,3 +11,4 @@ dmpm/reversal_stress.py text eol=lf
 dmpm/withdrawal_probe.py text eol=lf
 dmpm/archived_risk.py text eol=lf
 research/round42/*.json text eol=lf
+research/round43/*.json text eol=lf
