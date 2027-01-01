@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R52 · 记忆增强、削弱与维持 · 記憶增強、削弱與維持 · Three memory actions · 記憶の強弱と維持 · Tres decisiones de memoria**](research/round52/README.md) · **PARTIAL / BLOCKED**
+
+用巴西 1,267 个账号开发，另用 [ILEDA](https://zenodo.org/records/10114515) 四校八门新课的 554 个账号验证。预先登记的策略调整了 50 人，23 人改善、27 人受损，计入行动费后没有净收益。13 项对照均未同时通过风险和费用门槛。追加分析中，个人历史与同伴规律等权融合降低了平均损失，但加重了最差 5% 的损失。先筛选再计算将详细预测从 554 人减至 135 人，尚未证明节省总费用。[协议](research/round52/PROTOCOL.md) · [参数](research/round52/MODEL_LOCK.md) · [独立验证](research/round52/results.json) · [事后保护实验](research/round52/protected.json)
+
 [**R51 · 有限名额下的个性化 · 有限名額下的個人化 · Who benefits from scarce corrections? · 限られた枠での個別化 · Personalización con cupos limitados**](research/round51/README.md) · **PARTIAL / BLOCKED**
 
 在 [Stanford SNAP 课程活动数据](https://snap.stanford.edu/data/act-mooc.html)上，用早期 3,329 个账号开发，留出后来进入的 2,754 个账号。固定 673 个名额和相同调整幅度，联合估值的平均预测损失低于随机分配和全局固定组合，390 人改善、283 人恶化。即使提前知道结果再选人和方向，原预算下仍追不上指数衰减基线。全部 17 项部署对照均未通过成本与风险联合检验。[协议](research/round51/PROTOCOL.md) · [模型](research/round51/MODEL_LOCK.md) · [主结果](research/round51/results.json) · [计费](research/round51/budget.json) · [追加实验](research/round51/extension.json)
