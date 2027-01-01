@@ -22,40 +22,40 @@ CLONES = ("source", "raw", "ess")
 RISK = ("mean_harm", "delta_cvar95", "cvar95_harm")
 
 
-def budget_check(budget):
+def budget_check(budget, arms=ARMS, gate=GATE):
     for phase in ("serve", "full"):
         rows = budget[phase]["arms"]
         original = {p: [{k: v for k, v in r.items() if k not in ("units", "complete", "violations")}
                         for r in row["runs"]] for p, row in rows.items()}
-        if summarize(original, ARMS, GATE) != budget[phase]:
+        if summarize(original, arms, gate) != budget[phase]:
             raise ValueError("bad charge or summary")
 
 
-def compare(rows):
-    if set(rows) != set(ARMS):
+def compare(rows, arms=ARMS, gate=GATE, impact=IMPACT, seed=43001):
+    if set(rows) != set(arms):
         raise ValueError("missing arm")
-    matrix = np.column_stack([rows[p] for p in ARMS])
-    out = paired_risk(matrix, ARMS, seed=43001, draws=2000, alpha=.025)
-    base = matrix[:, ARMS.index("item")]
-    for p, values in zip(ARMS, matrix.T):
+    matrix = np.column_stack([rows[p] for p in arms])
+    out = paired_risk(matrix, arms, seed=seed, draws=2000, alpha=.025)
+    base = matrix[:, arms.index("item")]
+    for p, values in zip(arms, matrix.T):
         out["policies"][p]["affected"] = int((values-base > EPS).sum())
-    out["incidence"] = {p: incidence(matrix[:, 0], matrix[:, ARMS.index(p)], base,
-                                      alpha=.025) for p in IMPACT}
+    out["incidence"] = {p: incidence(matrix[:, 0], matrix[:, arms.index(p)], base,
+                                      alpha=.025) for p in impact}
     out["harm_pass"] = all(r["joint"][1] < 0 for r in out["incidence"].values())
     out["joint_pass"] = {}
-    for p in GATE:
+    for p in gate:
         a, b, c = [out["contrasts"][p][j]["bootstrap_simultaneous"] for j in RISK]
         out["joint_pass"][p] = bool(a and b and c and a[1] < 0 and b[1] <= .001 and c[1] <= .01)
     return out
 
 
-def measure_rows(rows):
+def measure_rows(rows, arms=ARMS):
     if not rows:
         return {"n": 0}
     x = np.array(rows)
-    item = x[:, ARMS.index("item")]
-    return dict(n=len(rows), mean=dict(zip(ARMS, x.mean(axis=0).tolist())),
-                affected=dict(zip(ARMS, (x-item[:, None] > EPS).sum(axis=0).tolist())))
+    item = x[:, arms.index("item")]
+    return dict(n=len(rows), mean=dict(zip(arms, x.mean(axis=0).tolist())),
+                affected=dict(zip(arms, (x-item[:, None] > EPS).sum(axis=0).tolist())))
 
 
 def histories(h, fit):

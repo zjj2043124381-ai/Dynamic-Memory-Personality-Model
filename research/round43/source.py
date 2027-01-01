@@ -123,6 +123,37 @@ def prepare(kt, content, folder):
     return manifest
 
 
+def second(kt, content, folder):
+    """Keep rank intervals disjoint, even for people rejected in the first scan."""
+    root = Path(folder)
+    verify(kt, KT)
+    verify(content, CONTENT)
+    meta = catalog(content)
+    test, counts = [], Counter()
+    with ZipFile(kt) as z:
+        names = (k for k in z.namelist() if re.fullmatch(r"KT1/u[0-9]+\.csv", k))
+        keys = nsmallest(61515, names, key=rank)[21515:]
+        for name in keys:
+            with z.open(name) as raw:
+                era, h = account(csv.reader(TextIOWrapper(raw, encoding="utf-8-sig")), meta)
+            counts[era] += 1
+            if era == "test":
+                test.append(h)
+            if len(test) == QUOTA["test"]:
+                break
+    if len(test) != QUOTA["test"]:
+        raise ValueError("replication quota")
+    body = encode(test)
+    support = dict(first_rank=21516, inspected=sum(counts.values()), flow=counts,
+                   sha256=sha256(body).hexdigest(), scored_batches=sum(len(h)-10 for h in test),
+                   scored_responses=sum(len(x[2]) for h in test for x in h[10:]))
+    with (root/"second").open("xb") as f:
+        f.write(body)
+    with (root/"flow").open("xb") as f:
+        f.write(encode(support))
+    return support
+
+
 if __name__ == "__main__":
     import sys
     print(prepare(*sys.argv[1:]))

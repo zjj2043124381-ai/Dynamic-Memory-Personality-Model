@@ -58,17 +58,39 @@ def models(root):
             if p in VALUE else common for p in ARMS}
 
 
+SECOND_HASH = "0c458e2b7f49dc66e39375c5cc86cdb6089fe8fef261ca4cec90ddd314c5c762"
+
+
+def manifest_for(folder, replication):
+    m = validate(folder)
+    if replication:
+        if m["inspected"]+m["excluded_probe"] != 21515:
+            raise ValueError("rank overlap risk")
+        flow = json.loads((Path(folder)/"flow").read_bytes())
+        if flow["sha256"] != SECOND_HASH or digest((Path(folder)/"second").read_bytes()) != SECOND_HASH:
+            raise ValueError("replication support")
+        m["second"] = flow
+    return m
+
+
 def worker(folder, phase, arm, target):
     proc = psutil.Process()
     root = Path(folder)
-    raw = (root/"test").read_bytes()
+    predictor = score
+    key = "test"
+    if phase.startswith("rep-"):
+        from dmpm.repeat_guard import run
+        phase = phase[4:]
+        predictor = run
+        key = "second"
+    raw = (root/key).read_bytes()
     before = time.process_time_ns()
     if phase == "serve":
         saved = Path(target).with_name(arm).read_bytes()
         model = json.loads(saved)
         extra = len(saved)
     elif phase == "full":
-        model = fitted(folder, arm)
+        model = priors(load(folder, "fit")) if key == "second" else fitted(folder, arm)
         extra = (root/"fit").stat().st_size
         if arm in VALUE:
             extra += (root/"router").stat().st_size
@@ -78,7 +100,7 @@ def worker(folder, phase, arm, target):
     test = json.loads(raw)
     if len(test) != QUOTA["test"]:
         raise ValueError("missing account")
-    body = encode([score(h, arm, model) for h in test])
+    body = encode([predictor(h, arm, model) for h in test])
     with open(target, "xb") as f:
         f.write(body)
         f.flush()
@@ -98,38 +120,47 @@ def worker(folder, phase, arm, target):
                           write_bytes=getattr(io, "write_bytes", None))))
 
 
-def measure(folder, out):
+def measure(folder, out, replication=False):
+    arms, gate = ARMS, GATE
+    if replication:
+        from dmpm.repeat_guard import ARMS as arms, GATE as gate
     out = Path(out)
     if out.exists():
         raise FileExistsError(out)
-    manifest = validate(folder)
-    params = models(folder)
+    manifest = manifest_for(folder, replication)
+    if replication:
+        shared = priors(load(folder, "fit"))
+        params = {p: shared for p in arms}
+    else:
+        params = models(folder)
     hashes = {p: digest(encode(m)) for p, m in params.items()}
     scores = {}
     report = dict(status="PARTIAL", release="BLOCKED", manifest=manifest, models=hashes)
     with tempfile.TemporaryDirectory() as td:
-        for p in ARMS:
+        for p in arms:
             (Path(td)/p).write_bytes(encode(params[p]))
         for phase in ("serve", "full"):
-            times = {p: [] for p in ARMS}
+            times = {p: [] for p in arms}
             for trial in range(3):
                 i = trial*4
-                for pos, p in enumerate(ARMS[i:]+ARMS[:i]):
+                for pos, p in enumerate(arms[i:]+arms[:i]):
                     target = Path(td)/f"{phase}-{trial}-{pos}"
                     cmd = [sys.executable, "-B", "-m", "research.round43.cost",
-                           str(folder), phase, p, str(target)]
+                           str(folder), ("rep-" if replication else "")+phase, p, str(target)]
                     start = time.perf_counter_ns()
-                    r = subprocess.run(cmd, capture_output=True, timeout=240, check=True)
+                    r = subprocess.run(cmd, capture_output=True, timeout=240)
+                    if r.returncode:
+                        raise RuntimeError(r.stderr.decode(errors="replace")[-800:])
                     ns = time.perf_counter_ns()-start
                     row = json.loads(r.stdout)
                     data = target.read_bytes()
-                    if (row.pop("source") != PINNED["test"] or row.pop("model") != hashes[p]
+                    if (row.pop("source") != (SECOND_HASH if replication else PINNED["test"]) or row.pop("model") != hashes[p]
                             or row.pop("outcome") != digest(data) or scores.setdefault(p, data) != data):
                         raise ValueError("input, fit or prediction mismatch")
                     times[p].append(dict(row, trial=trial, position=pos, elapsed_ns=ns))
                 print(phase, trial, "complete", flush=True)
-            report[phase] = summarize(times, ARMS, GATE)
-    if validate(folder) != manifest:
+            report[phase] = summarize(times, arms, gate)
+    if manifest_for(folder, replication) != manifest:
         raise ValueError("source changed")
     report["scores"] = {p: digest(b) for p, b in scores.items()}
     with out.open("xb") as f:
@@ -137,7 +168,9 @@ def measure(folder, out):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3:
+    if sys.argv[1] == "--replication":
+        measure(*sys.argv[2:], replication=True)
+    elif len(sys.argv) == 3:
         measure(*sys.argv[1:])
     else:
         worker(*sys.argv[1:])
