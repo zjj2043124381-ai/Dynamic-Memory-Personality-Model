@@ -70,7 +70,7 @@
 
 ## 五、复现和修正
 
-在仓库根目录使用 Python 3.12.15、NumPy 2.5.4、psutil 7.2.2。计时使用 Windows AMD64，三项线程环境变量 OMP_NUM_THREADS、MKL_NUM_THREADS、OPENBLAS_NUM_THREADS 均为 1。自备并保留官方 ZIP 在仓库外，勿提交个人记录。Rust 命令需要 rustc。最后一条命令在临时目录运行归档测试，建议使用较短的仓库路径。
+在仓库根目录使用 Python 3.12.15、NumPy 2.5.4、psutil 7.2.2。主测试集环境还包含 SciPy 1.18.1 和 openpyxl 3.1.5。计时使用 Windows AMD64，三项线程环境变量 OMP_NUM_THREADS、MKL_NUM_THREADS、OPENBLAS_NUM_THREADS 均为 1。自备并保留官方 ZIP 在仓库外，勿提交个人记录。Rust 命令需要 rustc。最后一条命令在临时目录运行归档测试，建议使用较短的仓库路径。
 
 ```sh
 python -B -m unittest discover -s tests -q
@@ -84,3 +84,10 @@ python -B -m research.round37.verify --archives --movielens /path/to/ml-100k.zip
 ```
 
 R30 组件切分的 678/168 名说话人无交集。泄漏 179 个说话人标识的是另一个 813/203 对话切分，见[已修正的旧报告](../round30_36/ROUND30_36_REPORT.md)。缺失的 exp04 公共模块已按原清单逐字节恢复。旧 ZIP 保持不变。Windows 无效路径下的文件逐一核对后，四份独有修订保留在正常路径，其余只重复归档内容或行尾。历史测试验证兼容性，不撤销原来的研究限制。
+
+### 验收记录
+
+* Windows 完整环境的主测试集通过 1,208 项。另用 `python -B -S -m unittest discover -s tests -q` 复核标准库路径，1,173 项中 512 项通过、661 项跳过。缺少 NumPy 时五个旧模块按模块跳过，不能把两个计数相加。
+* 独立检出研究分支后，重新从官方原包计算 692 个账号的逐人损失和整套联合区间，与发布值一致。历史 ZIP 的 46 个测试模块共通过 163 项，R31 至 R36 的六个 exp04 状态哈希和原清单吻合。复现脚本只从校验过的历史 ZIP 运行归档测试。
+* R34 的旧 exp03 子进程摘要固定使用示例事件。旧断言通过不能证明输入变化会改变输出。R37 用可变长度和撤回后重建的序列另做独立对照。当前 Rust 结果只适用于这一新接口。
+* 历史硬件成本和全生命周期的实际价格仍缺，公开评分没有配对干预结果，独立备份仍含合成标记。程序通过不自动开放这些门槛。
