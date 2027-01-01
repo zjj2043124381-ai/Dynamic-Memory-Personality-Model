@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R55 · 先模拟再调权 · 先模擬再調權 · Testing a correction before use · 補正を事前に試す · Simular antes de ajustar**](research/round55/README.md) · **PARTIAL / BLOCKED**
+
+[SLP](https://aic-fe.bnu.edu.cn/en/data/index.html) 留出 16 校、1,584 人、15,083 次预测。虚拟干预的含费均损低于固定融合、逻辑回归和动态 Q 学习，十项联合检验均未通过。相对不调权的中心，平均改善 20.27 微 Brier，但 920 人受损。次日才读取反馈时，平均多损失 8.50 微。精简实现保持外验每次预测不变，在同表复测中服务计费中位数下降 27.43%。[登记方案](research/round55/PROTOCOL.md) · [实现](dmpm/virtual_memory.py) · [跨校与新题检查](research/round55/audit.json) · [风险预留](research/round55/reserve.py) · [复算](research/round55/verify.py)
+
 [**R54 · 何时复位 · 何時復位 · When to reset · いつ補正を止めるか · Cuándo dejar de corregir**](research/round54/README.md) · **PARTIAL / BLOCKED**
 
 [Project STAR](https://vincentarelbundock.github.io/Rdatasets/doc/AER/STAR.html) 入组 79 校、5,871 人，4,310 人有后续成绩。动态延续比立即复位的原始误差低 4.42 微 Brier，加入动作费后多损失 1.04 微。10 项联合比较均未通过。事后试验中，首轮只模拟、在反馈支持时才调整，相对基础模型有 509 人改善、163 人变差。仍未证明严格同预算优胜。[预登记](research/round54/PROTOCOL.md) · [模型](dmpm/reset_memory.py) · [独立复算](research/round54/independent.py) · [跨校结果](research/round54/results.json) · [缺测与反例](research/round54/attrition.py)
