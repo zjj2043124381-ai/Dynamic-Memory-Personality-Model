@@ -4,9 +4,12 @@
 
 在这批留出的评分记录里，组合四种预测比单独用其中一种更准。根据近期误差重新分配权重，并没有进一步胜过等权平均。若部署目标包含个体损害和资源消耗，当前证据支持保留等权组合作为对照。这里预测的是用户已经选择评分时是否会给高分，无法识别人格、意识或真实记忆干预的因果效应。
 
-**English.** On 692 held-out accounts, adaptive weighting improved mean Brier loss over the four individual rules but did not beat their uniform average. The latter had lower observed cost. Neither a causal memory intervention nor identity linkage across studies is established.  
-**繁體中文。** 逐人留出驗證中，動態加權未勝過等權平均，且部分使用者的預測損失增加。  
-**日本語。** 未使用の692アカウントでは、動的な重み付けが等重み平均を上回る証拠は得られなかった。  
+**English.** On 692 held-out accounts, adaptive weighting improved mean Brier loss over the four individual rules but did not beat their uniform average. The latter had lower observed cost. Neither a causal memory intervention nor identity linkage across studies is established.
+
+**繁體中文。** 逐人留出驗證中，動態加權未勝過等權平均，且部分使用者的預測損失增加。
+
+**日本語。** 未使用の692アカウントでは、動的な重み付けが等重み平均を上回る証拠は得られなかった。
+
 **Español.** En 692 cuentas reservadas, la ponderación dinámica no superó de forma concluyente al promedio uniforme.
 
 ## 一、真实逐人留出
