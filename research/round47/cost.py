@@ -60,7 +60,11 @@ def worker(folder, phase, arm, target):
     else:
         raise ValueError("unknown phase")
     fit_cpu = time.process_time_ns()-before
-    values = [score(json.loads(line), arm, model) for line in raw.splitlines()]
+    if arm in ARMS:
+        issue = score
+    else:
+        from dmpm.step_exit import predict as issue
+    values = [issue(json.loads(line), arm, model) for line in raw.splitlines()]
     if len(values) != 8296:
         raise ValueError("missing account")
     body = encode(values)
@@ -83,8 +87,12 @@ def worker(folder, phase, arm, target):
                           write_bytes=getattr(io, "write_bytes", None))))
 
 
-def measure(folder, out):
+def measure(folder, out, *, challenge=False):
     arms, gate = ARMS, GATE
+    if challenge:
+        from dmpm.step_exit import CHALLENGE
+        arms = CHALLENGE
+        gate = (*GATE, "guard", "step90", "step_person")
     expected = PINNED["test"]
     out = Path(out)
     if out.exists():
@@ -95,6 +103,8 @@ def measure(folder, out):
     hashes = {p: digest(encode(m)) for p, m in params.items()}
     scores = {}
     report = dict(status="PARTIAL", release="BLOCKED", manifest=manifest, models=hashes)
+    if challenge:
+        report["exploratory"] = True
     with tempfile.TemporaryDirectory() as td:
         for p in arms:
             (Path(td)/p).write_bytes(encode(params[p]))
@@ -127,7 +137,9 @@ def measure(folder, out):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3:
+    if len(sys.argv) == 4 and sys.argv[3] == "--challenge":
+        measure(*sys.argv[1:3], challenge=True)
+    elif len(sys.argv) == 3:
         measure(*sys.argv[1:])
     else:
         worker(*sys.argv[1:])
