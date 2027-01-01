@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R51 · 有限名额下的个性化 · 有限名額下的個人化 · Who benefits from scarce corrections? · 限られた枠での個別化 · Personalización con cupos limitados**](research/round51/README.md) · **PARTIAL / BLOCKED**
+
+在 [Stanford SNAP 课程活动数据](https://snap.stanford.edu/data/act-mooc.html)上，用早期 3,329 个账号开发，留出后来进入的 2,754 个账号。固定 673 个名额和相同调整幅度，联合估值的平均预测损失低于随机分配和全局固定组合，390 人改善、283 人恶化。即使提前知道结果再选人和方向，原预算下仍追不上指数衰减基线。全部 17 项部署对照均未通过成本与风险联合检验。[协议](research/round51/PROTOCOL.md) · [模型](research/round51/MODEL_LOCK.md) · [主结果](research/round51/results.json) · [计费](research/round51/budget.json) · [追加实验](research/round51/extension.json)
+
 [**R50 · 个性化方向与误判损失 · 個人化方向與誤判損失 · Direction and rare losses · 個別化の方向とまれな損失 · Dirección y pérdidas infrecuentes**](research/round50/README.md) · **PARTIAL / BLOCKED**
 
 使用 [OULAD 公开教学记录](https://doi.org/10.24432/C5KK69)，以 2013J 的 7,009 名学生开发模型，在 2014J 的 6,083 名新学生上预测下一份作业是否在截止日加七天之前（含当天）提交。相同对象和幅度下，按模型选方向优于反向操作，但增加幅度没有稳定收益。相对最优固定权重，选择性干预让 1,984 人预测改善、1,726 人恶化。最差 5% 的平均损失升高，11 项对照均未通过全部风险和计费门槛。一次预测机会无法证明个体长期变化。[预先登记](research/round50/PROTOCOL.md) · [模型冻结](research/round50/MODEL_LOCK.md) · [主结果](research/round50/results.json) · [计费](research/round50/budget.json) · [追加分析](research/round50/extension.json)。数据由 Kuzilek、Hlosta、Zdrahal 提供，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。
