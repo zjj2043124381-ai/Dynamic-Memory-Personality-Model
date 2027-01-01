@@ -31,7 +31,9 @@ def _tail(sorted_loss, p):
     if not 0 < mass <= sorted_loss.shape[-1]:
         raise ValueError("empty sample or invalid tail fraction")
     k = int(mass)
-    s = sorted_loss[..., -k:].sum(axis=-1) if k else 0.0
+    if k == 0:
+        return sorted_loss[..., -1]
+    s = sorted_loss[..., -k:].sum(axis=-1)
     if mass != k:
         s = s + sorted_loss[..., -k-1] * float(mass - k)
     return s / float(mass)

@@ -8,6 +8,8 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R37 · 逐人外部验证 · 逐人外部驗證 · External holdout · 外部検証 · Validación externa**](research/round37/README.md) · **PARTIAL / BLOCKED**
+
 <a id="quick-zh-hans"></a>
 
 **[暂停之后，何时值得恢复？](RENEWAL.md#results)**　固定读取次数后，三个样本中学到的暂停时机都没有胜过均匀随机选择。比较同一批机会，才能看出少出错是否只是少尝试。
