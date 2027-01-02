@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R70 · 重复证据与核验的增量价值**](research/round70/README.md) · **PARTIAL / BLOCKED**
+
+120 个合成底本重放八种情境。核验纠正 756 次、改错 713 次，均值优势区间跨零。[预登记](research/round70/PROTOCOL.md) · [代码](research/round70/evidence.py) · [结果](research/round70/results.json) · [复算](research/round70/verify.py)
+
 [**R69 · 找回旧证据与正确使用**](research/round69/README.md) · **PARTIAL / BLOCKED**
 
 三级索引在交错情境中全数取回，合成请求实际采用仍有 20% 错误。相对全扫描更省，未全面胜出。[预登记](research/round69/PROTOCOL.md) · [代码](research/round69/recall.py) · [结果](research/round69/results.json) · [复算](research/round69/verify.py)
