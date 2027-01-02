@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R62 · 旧记忆该不该用 · 舊記憶的取捨 · When to use old evidence · 古い記憶の使い方 · Cuándo usar recuerdos**](research/round62/README.md) · **PARTIAL / BLOCKED**
+
+236 名留出学生、6,549 次预测。773 次旧答案与最近答案冲突时，按人和按事件的结论相反。59 人固定首动，6 次主动修复没有减少受损人数，最差 5% 配对损失增加。完整版本索引能挡住旧消息并找回有效记录。严格联合比较 0/7 通过。[预登记](research/round62/PROTOCOL.md) · [代码](dmpm/keyed_repair.py) · [结果](research/round62/results.json) · [复算](research/round62/verify.py)
+
 [**R61 · 记得多，用得准 · 精準調用 · Selective recall · 選択的な想起 · Recuperación selectiva**](research/round61/README.md) · **PARTIAL / BLOCKED**
 
 两套教育数据共留出 43 所学校、709 名学生。PISA 固定 101 名干预者，恢复后相对基础模型的受损人数从 50 增至 54，最差 5% 配对损失也增加。合成压力测试表明，高相似度的无关记录会占满候选席位，应先核对情境、来源与版本再排序。真人题组与近期记录重合，尚未证明远期检索优势。严格联合比较 0/14 通过。[预登记](research/round61/PROTOCOL.md) · [模型](dmpm/permission_memory.py) · [结果](research/round61/results.json) · [复算](research/round61/verify.py)

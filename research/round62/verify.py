@@ -10,7 +10,7 @@ from dmpm.activation_cost import encode
 from research.round50.source import read
 from research.round54 import ledger
 from research.round61 import verify as previous
-from . import backing, cost, evaluate, fence, probe, repair, replay, source, storage
+from . import backing, cost, evaluate, fence, probe, reach, repair, replay, source, storage
 
 HERE = Path(__file__).parent
 FIT = "99181b77f4ba6512a75bf456e5baf2ba66e1afb8b80fa24ee0558c9d9e1a887b"
@@ -76,6 +76,7 @@ def run(folder, fresh=False):
         print(replay.check(rows,result))
         compare("results",result)
         compare("probe",probe.report(rows,model))
+        compare("reach",reach.report(rows,model))
         previous.source.build(folder,root/"old","dev")
         old = previous.cost.train(root/"old")
         if sha256(encode(old)+b"\n").hexdigest()!=previous.FIT:
