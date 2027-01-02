@@ -8,6 +8,22 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R74 · 核验预算上限与采用权限**](research/round74/README.md) · **PARTIAL / BLOCKED**
+
+混合环境中，允许少买使平均损失略降，仍有 730 个合成档案受损，其中 587 个只因费用。隐藏复制时覆盖归零。[预登记](research/round74/PROTOCOL.md) · [代码](research/round74/option.py) · [结果](research/round74/results.json) · [复算](research/round74/verify.py)
+
+[**R73 · 撤回与持久化**](research/round73/README.md) · **PARTIAL / BLOCKED**
+
+十次真实 SQLite 试验使用合成数据。重试未重复扣费，撤回后原快照全部留有合成标记。物理擦除仍未验证。[预登记](research/round73/PROTOCOL.md) · [代码](research/round73/store.py) · [结果](research/round73/results.json) · [复算](research/round73/verify.py)
+
+[**R72 · 核验时机和实际剂量**](research/round72/README.md) · **PARTIAL / BLOCKED**
+
+固定每人六次核验。控制真实翻转次数后，历史时机未稳定胜过当前线索。混合环境有 744/2,880 个合成档案没有可改善机会。[预登记](research/round72/PROTOCOL.md) · [代码](research/round72/timing.py) · [结果](research/round72/results.json) · [复算](research/round72/verify.py)
+
+[**R71 · 相同预测下的成本**](research/round71/README.md) · **PARTIAL / BLOCKED**
+
+重放 2,136,312 个概率，八臂输出逐位一致。服务计价中位相对旧版下降 13.7%–21.2%，仍未胜过逻辑回归。[预登记](research/round71/PROTOCOL.md) · [代码](research/round71/fused.py) · [结果](research/round71/results.json) · [复算](research/round71/verify.py)
+
 [**R70 · 重复证据与核验的增量价值**](research/round70/README.md) · **PARTIAL / BLOCKED**
 
 120 个合成底本重放八种情境。核验纠正 756 次、改错 713 次，均值优势区间跨零。[预登记](research/round70/PROTOCOL.md) · [代码](research/round70/evidence.py) · [结果](research/round70/results.json) · [复算](research/round70/verify.py)
