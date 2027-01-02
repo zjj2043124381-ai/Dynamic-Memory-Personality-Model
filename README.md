@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R58 · 记忆怎样安全退出 · 記憶怎樣安全退出 · When to stop correcting · 記憶の介入をいつ止めるか · Cuándo dejar de corregir**](research/round58/README.md) · **PARTIAL / BLOCKED**
+
+按大学校队和赛季留出 1,974 人，以三分球表现检验记忆预测的迁移。动态策略全程比慢基础每步少损失 12.46 微 Brier，但在全季仅有 2–9 场记录的 364 人中多损失 4.33 微。即使固定同一首动作，按决策块与按人统计也会得到相反结论。十二项联合比较均未通过。[预登记](research/round58/PROTOCOL.md) · [代码](dmpm/recoverable.py) · [主结果](research/round58/results.json) · [复算](research/round58/verify.py)
+
 [**R57 · 给记忆多少纠错权 · 給記憶多少糾錯權 · How much should memory change a forecast? · 記憶でどこまで予測を変えるか · ¿Cuánto debe cambiar una predicción la memoria?**](research/round57/README.md) · **PARTIAL / BLOCKED**
 
 在 XES3G5M 留出的 3,613 名学生、140,890 次预测中，前瞻记忆比原滑动窗口每步少损失 916.70 微 Brier，但 96,264 次调整全部向上。只校准窗口先验就能取得更低损失。个人预算降低了累计损失峰值，也让部分人失去恢复机会。十二项联合比较均未通过。[预登记](research/round57/PROTOCOL.md) · [模型](dmpm/forward_memory.py) · [冻结结果](research/round57/results.json) · [事后分析](research/round57/analysis.json) · [复算](research/round57/verify.py)
