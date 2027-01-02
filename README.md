@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R59 · 停止与再进入 · 停止與再啟用 · Stop and re-enter · 停止と再開 · Pausa y reactivación**](research/round59/README.md) · **PARTIAL / BLOCKED**
+
+在 413 所留出学校的 7,783 名学生上，预测下次同校数学 T 分是否达到 50。动态模型平均损失低于逻辑回归和校准窗口，主要收益来自新基础模型。动态纠错相对基础平均改善 4.63 微 Brier，短记录组反而多损失 7.34 微。重新进入后 110 人改善、51 人变差，少数人的损失抵消了收益。严格联合比较 0/12 通过。[方案](research/round59/PROTOCOL.md) · [代码](dmpm/school_memory.py) · [主结果](research/round59/results.json) · [复算](research/round59/verify.py)
+
 [**R58 · 记忆怎样安全退出 · 記憶怎樣安全退出 · When to stop correcting · 記憶の介入をいつ止めるか · Cuándo dejar de corregir**](research/round58/README.md) · **PARTIAL / BLOCKED**
 
 按大学校队和赛季留出 1,974 人，以三分球表现检验记忆预测的迁移。动态策略全程比慢基础每步少损失 12.46 微 Brier，但在全季仅有 2–9 场记录的 364 人中多损失 4.33 微。即使固定同一首动作，按决策块与按人统计也会得到相反结论。十二项联合比较均未通过。[预登记](research/round58/PROTOCOL.md) · [代码](dmpm/recoverable.py) · [主结果](research/round58/results.json) · [复算](research/round58/verify.py)
