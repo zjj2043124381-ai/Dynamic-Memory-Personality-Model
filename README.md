@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R68 · 预算预扣与跨题库风险**](research/round68/README.md) · **PARTIAL / BLOCKED**
+
+三个高年级样本共 14,576 人。相对原记忆无累计超额越界，同时对照三种预测仍失败，三国各 0/7。[预登记](research/round68/PROTOCOL.md) · [代码](research/round68/reserve.py) · [结果](research/round68/results.json) · [复算](research/round68/verify.py)
+
 [**R67 · 判断何时关闭精细匹配**](research/round67/README.md) · **PARTIAL / BLOCKED**
 
 科索沃 4,308 人。选择性调权改善原记忆，但落后于完全关闭精细通道和固定下调。相对原记忆仍有 273 人累计越界，联合通过 0/8。[预登记](research/round67/PROTOCOL.md) · [代码](research/round67/selective.py) · [结果](research/round67/results.json) · [复算](research/round67/verify.py)
