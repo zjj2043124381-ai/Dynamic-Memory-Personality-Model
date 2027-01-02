@@ -8,6 +8,22 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R94 · 固定覆盖下的个人损失界**](research/round94/README.md) · **PARTIAL / BLOCKED**
+
+五个已知反例分离个人最坏损失、平均风险、键别名和来源相关性。[事后规范](research/round94/PROTOCOL.md) · [代码](research/round94/examples.py) · [结果](research/round94/results.json) · [复算](research/round94/verify.py)
+
+[**R93 · 删除学校记忆之后，哪些预测必须重算**](research/round93/README.md) · **PARTIAL / BLOCKED**
+
+复用 R81 的 622 校，撤掉一校对同校模型的幸存预测无影响，全系统池却会改动其他学校。[事后规范](research/round93/PROTOCOL.md) · [代码](research/round93/study.py) · [结果](research/round93/results.json) · [复算](research/round93/verify.py)
+
+[**R92 · 个人记忆要同时通过哪两道检验**](research/round92/README.md) · **PARTIAL / BLOCKED**
+
+复用 7,670 名学生的数据。双重筛选优于不改和等剂量错配，但弱于单项筛选和直接融合。[事后规范](research/round92/PROTOCOL.md) · [代码](research/round92/permission.py) · [结果](research/round92/results.json) · [复算](research/round92/verify.py)
+
+[**R91 · 找对对象后，版本核查有没有用**](research/round91/README.md) · **PARTIAL / BLOCKED**
+
+模拟连续 12 期核查。动态策略在双漂移下优于静态择优，但比不付费核查更差。稳定时仍有 49/120 人受损。[预登记](research/round91/PROTOCOL.md) · [代码](research/round91/study.py) · [结果](research/round91/results.json) · [复算](research/round91/verify.py)
+
 [**R90 · 预测改善后的归因反例**](research/round90/README.md) · **PARTIAL / BLOCKED**
 
 已知合成构造的精确枚举，核对名册选择、少学校尾部、相反方向与版本链。[事后规范](research/round90/PROTOCOL.md) · [代码](research/round90/examples.py) · [结果](research/round90/results.json) · [复算](research/round90/verify.py)
