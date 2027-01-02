@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R69 · 找回旧证据与正确使用**](research/round69/README.md) · **PARTIAL / BLOCKED**
+
+三级索引在交错情境中全数取回，合成请求实际采用仍有 20% 错误。相对全扫描更省，未全面胜出。[预登记](research/round69/PROTOCOL.md) · [代码](research/round69/recall.py) · [结果](research/round69/results.json) · [复算](research/round69/verify.py)
+
 [**R68 · 预算预扣与跨题库风险**](research/round68/README.md) · **PARTIAL / BLOCKED**
 
 三个高年级样本共 14,576 人。相对原记忆无累计超额越界，同时对照三种预测仍失败，三国各 0/7。[预登记](research/round68/PROTOCOL.md) · [代码](research/round68/reserve.py) · [结果](research/round68/results.json) · [复算](research/round68/verify.py)
