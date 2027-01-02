@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R66 · 隐藏题号后的精准检索**](research/round66/README.md) · **PARTIAL / BLOCKED**
+
+北马其顿、黑山 8,629 人。保留本人历史有益，关闭最精细匹配通道又改善平均预测。最终损失会漏掉 985 名中途越界者。两国严格成本和联合检验均未通过。[预登记](research/round66/PROTOCOL.md) · [代码](research/round66/anonymous.py) · [结果](research/round66/results.json) · [复算](research/round66/verify.py)
+
 [**R65 · 三级记忆的成本与个人保护**](research/round65/README.md) · **PARTIAL / BLOCKED**
 
 格鲁吉亚与韩国 300 所学校、7,568 人、141,174 次预测。快速读出相对逻辑回归的两阶段成本均通过，平均损失仅在格鲁吉亚下降。两国均未通过联合门槛。[预登记](research/round65/PROTOCOL.md) · [代码](research/round65/fast.py) · [结果](research/round65/results.json) · [复算](research/round65/verify.py)
