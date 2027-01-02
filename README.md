@@ -8,6 +8,26 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R90 · 预测改善后的归因反例**](research/round90/README.md) · **PARTIAL / BLOCKED**
+
+已知合成构造的精确枚举，核对名册选择、少学校尾部、相反方向与版本链。[事后规范](research/round90/PROTOCOL.md) · [代码](research/round90/examples.py) · [结果](research/round90/results.json) · [复算](research/round90/verify.py)
+
+[**R89 · 学校与题族交叉隔离**](research/round89/README.md) · **PARTIAL / BLOCKED**
+
+5,577 个缺少原题型支持的预测中，个人信息虽胜过错配信息，却不如只保留题量。[事后规范](research/round89/PROTOCOL.md) · [代码](research/round89/model.py) · [结果](research/round89/results.json) · [复算](research/round89/verify.py)
+
+[**R88 · 核查意图，还是核查记忆内容**](research/round88/README.md) · **PARTIAL / BLOCKED**
+
+相同三次核查名额下，独立意图核验提高平均收益，但 720 份模拟档案中有 376 份相对不核查受损。[预登记](research/round88/PROTOCOL.md) · [代码](research/round88/study.py) · [结果](research/round88/results.json) · [复算](research/round88/verify.py)
+
+[**R87 · 分开学习方向、增益与误伤**](research/round87/README.md) · **PARTIAL / BLOCKED**
+
+已计分样本按学校交叉复算。联合估值优于直接校准 42.29 微 Brier，但 3,836 人受损，去掉题型截距后结果反转。[事后规范](research/round87/PROTOCOL.md) · [代码](research/round87/model.py) · [结果](research/round87/results.json) · [复算](research/round87/verify.py)
+
+[**R86 · 三级记忆怎样找到并用对旧信息**](research/round86/README.md) · **PARTIAL / BLOCKED**
+
+在 4,440 个合成查询中，确定错误一半来自找错对象，一半来自找到后仍然误用。只加缓存未通过与无缓存索引的实际费用对照。[预登记](research/round86/PROTOCOL.md) · [代码](research/round86/network.py) · [结果](research/round86/results.json) · [复算](research/round86/verify.py)
+
 [**R85 · 检索、干预与安全边界的十个反例**](research/round85/README.md) · **PARTIAL / BLOCKED**
 
 已知合成构造的有理数回归。分别检查核查费用、方向、来源依赖、版本和个人风险。[事后规范](research/round85/PROTOCOL.md) · [代码](research/round85/examples.py) · [结果](research/round85/results.json) · [复算](research/round85/verify.py)
