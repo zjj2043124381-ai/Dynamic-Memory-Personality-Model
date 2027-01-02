@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R63 · 精准检索与修复代价 · 精準檢索與修復代價 · The cost of repair · 再修正の代償 · El coste de corregir**](research/round63/README.md) · **PARTIAL / BLOCKED**
+
+瑞典 158 所学校、4,646 人、91,165 次预测。修复使受损人数从 421 降到 387，最差 5% 的配对超额损失却从 37.05 增到 43.48 微 Brier。组合键能抵抗随机干扰，仍会误用同名来源。11 项联合门均未通过。[预登记](research/round63/PROTOCOL.md) · [代码](dmpm/transfer_memory.py) · [结果](research/round63/results.json) · [复算](research/round63/verify.py)
+
 [**R62 · 旧记忆该不该用 · 舊記憶的取捨 · When to use old evidence · 古い記憶の使い方 · Cuándo usar recuerdos**](research/round62/README.md) · **PARTIAL / BLOCKED**
 
 236 名留出学生、6,549 次预测。773 次旧答案与最近答案冲突时，按人和按事件的结论相反。59 人固定首动，6 次主动修复没有减少受损人数，最差 5% 配对损失增加。完整版本索引能挡住旧消息并找回有效记录。严格联合比较 0/7 通过。[预登记](research/round62/PROTOCOL.md) · [代码](dmpm/keyed_repair.py) · [结果](research/round62/results.json) · [复算](research/round62/verify.py)
