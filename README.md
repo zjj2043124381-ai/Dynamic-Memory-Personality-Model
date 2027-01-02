@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R65 · 三级记忆的成本与个人保护**](research/round65/README.md) · **PARTIAL / BLOCKED**
+
+格鲁吉亚与韩国 300 所学校、7,568 人、141,174 次预测。快速读出相对逻辑回归的两阶段成本均通过，平均损失仅在格鲁吉亚下降。两国均未通过联合门槛。[预登记](research/round65/PROTOCOL.md) · [代码](research/round65/fast.py) · [结果](research/round65/results.json) · [复算](research/round65/verify.py)
+
 [**R64 · 一次能修复，就值得再试吗？**](research/round64/README.md) · **PARTIAL / BLOCKED**
 
 约旦与斯洛文尼亚共有 9,619 人、197,806 次预测。205 人获得二次调整，128 人回本、77 人损失增加。两国最差 5% 额外损失都上升，严格门槛各通过 0/7。[预登记](research/round64/PROTOCOL.md) · [代码](research/round64/engine.py) · [结果](research/round64/results.json) · [复算](research/round64/verify.py)
