@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R56 · 记忆何时可以否决 · 記憶何時可以否決 · When memory can veto · 記憶の拒否権 · Cuándo dar veto a la memoria**](research/round56/README.md) · **PARTIAL / BLOCKED**
+
+在学校、学生、题目和模板编号均未与两份旧表重合的 21 校 170 人中，先用校准策略、两次写入后允许否决，比立即否决少损失 353.45 微 Brier，比从不否决多损失 0.19 微。个人累计风险相对原中心未越限，但 1,072 次预测无法同时满足两个原始参照。滑动窗口均损更低，十项联合检验均未通过。[预登记](research/round56/PROTOCOL.md) · [代码](dmpm/authority.py) · [完整结果](research/round56/results.json) · [复算](research/round56/verify.py)
+
 [**R55 · 先模拟再调权 · 先模擬再調權 · Testing a correction before use · 補正を事前に試す · Simular antes de ajustar**](research/round55/README.md) · **PARTIAL / BLOCKED**
 
 [SLP](https://aic-fe.bnu.edu.cn/en/data/index.html) 留出 16 校、1,584 人、15,083 次预测。虚拟干预的含费均损低于固定融合、逻辑回归和动态 Q 学习，十项联合检验均未通过。相对不调权的中心，平均改善 20.27 微 Brier，但 920 人受损。次日才读取反馈时，平均多损失 8.50 微。精简实现保持外验每次预测不变，在同表复测中服务计费中位数下降 27.43%。[登记方案](research/round55/PROTOCOL.md) · [实现](dmpm/virtual_memory.py) · [跨校与新题检查](research/round55/audit.json) · [风险预留](research/round55/reserve.py) · [复算](research/round55/verify.py)
