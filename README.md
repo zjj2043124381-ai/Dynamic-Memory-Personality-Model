@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R64 · 一次能修复，就值得再试吗？**](research/round64/README.md) · **PARTIAL / BLOCKED**
+
+约旦与斯洛文尼亚共有 9,619 人、197,806 次预测。205 人获得二次调整，128 人回本、77 人损失增加。两国最差 5% 额外损失都上升，严格门槛各通过 0/7。[预登记](research/round64/PROTOCOL.md) · [代码](research/round64/engine.py) · [结果](research/round64/results.json) · [复算](research/round64/verify.py)
+
 [**R63 · 精准检索与修复代价 · 精準檢索與修復代價 · The cost of repair · 再修正の代償 · El coste de corregir**](research/round63/README.md) · **PARTIAL / BLOCKED**
 
 瑞典 158 所学校、4,646 人、91,165 次预测。修复使受损人数从 421 降到 387，最差 5% 的配对超额损失却从 37.05 增到 43.48 微 Brier。组合键能抵抗随机干扰，仍会误用同名来源。11 项联合门均未通过。[预登记](research/round63/PROTOCOL.md) · [代码](dmpm/transfer_memory.py) · [结果](research/round63/results.json) · [复算](research/round63/verify.py)
