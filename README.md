@@ -8,6 +8,34 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R101 · 先隔离、后恢复，有多大收益**](research/round101/README.md) · **PARTIAL / BLOCKED**
+
+预登记合成实验，允许恢复相对永久隔离使 52 人改善、1 人受损。其余七项对照的配对尾损未达标。[预登记](research/round101/PROTOCOL.md) · [代码](research/round101/engine.py) · [结果](research/round101/results.json) · [复算](research/round101/verify.py)
+
+[**R100 · 第二次读取究竟能纠正什么**](research/round100/README.md) · **PARTIAL / BLOCKED**
+
+旧数据开发。固定 16,756 次读取，在剔除近邻时优于同额随机，仍输给首槽即停。[事后规范](research/round100/PROTOCOL.md) · [代码](research/round100/engine.py) · [结果](research/round100/results.json) · [复算](research/round100/verify.py)
+
+[**R99 · 一次误读何时变成长期错误**](research/round99/README.md) · **PARTIAL / BLOCKED**
+
+在严格配对的合成情境中，误读回写使稀疏标记键损失增加 0.425338。只读错时无后效。[预登记](research/round99/PROTOCOL.md) · [代码](research/round99/engine.py) · [结果](research/round99/results.json) · [复算](research/round99/verify.py)
+
+[**R98 · 多用户撤回、摘要重放与同额修复**](research/round98/README.md) · **PARTIAL / BLOCKED**
+
+穷举 4,032 条合成轨迹。逐边误许率都为四分之一时，错误相关性改变撤回残留。[事后规范](research/round98/PROTOCOL.md) · [代码](research/round98/study.py) · [结果](research/round98/results.json) · [复算](research/round98/verify.py)
+
+[**R97 · 记忆压缩该保留什么**](research/round97/README.md) · **PARTIAL / BLOCKED**
+
+重用开发数据，四字节计数可以保留逻辑预测，却不能恢复任意来源撤回后的状态。[事后规范](research/round97/PROTOCOL.md) · [代码](research/round97/model.py) · [结果](research/round97/results.json) · [复算](research/round97/verify.py)
+
+[**R96 · 同一人能同时受到两个参照的保护吗**](research/round96/README.md) · **PARTIAL / BLOCKED**
+
+伦敦样本中，硬保个人参照时仍有 436 人实际超过另一参照的安全边界，原双锚法已达到此下界。[事后规范](research/round96/PROTOCOL.md) · [代码](research/round96/boundary.py) · [结果](research/round96/results.json) · [复算](research/round96/verify.py)
+
+[**R95 · 小步个人纠错能否胜过直接使用完整历史**](research/round95/README.md) · **PARTIAL / BLOCKED**
+
+新加坡、摩洛哥共 404 校，7,571 名计分学生。双重筛选优于遮蔽逻辑回归，输给完整模型。严格联合通过 0/16。[预登记](research/round95/PROTOCOL.md) · [代码](research/round95/engine.py) · [结果](research/round95/results.json) · [复算](research/round95/verify.py)
+
 [**R94 · 固定覆盖下的个人损失界**](research/round94/README.md) · **PARTIAL / BLOCKED**
 
 五个已知反例分离个人最坏损失、平均风险、键别名和来源相关性。[事后规范](research/round94/PROTOCOL.md) · [代码](research/round94/examples.py) · [结果](research/round94/results.json) · [复算](research/round94/verify.py)
