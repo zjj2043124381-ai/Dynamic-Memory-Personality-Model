@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R67 · 判断何时关闭精细匹配**](research/round67/README.md) · **PARTIAL / BLOCKED**
+
+科索沃 4,308 人。选择性调权改善原记忆，但落后于完全关闭精细通道和固定下调。相对原记忆仍有 273 人累计越界，联合通过 0/8。[预登记](research/round67/PROTOCOL.md) · [代码](research/round67/selective.py) · [结果](research/round67/results.json) · [复算](research/round67/verify.py)
+
 [**R66 · 隐藏题号后的精准检索**](research/round66/README.md) · **PARTIAL / BLOCKED**
 
 北马其顿、黑山 8,629 人。保留本人历史有益，关闭最精细匹配通道又改善平均预测。最终损失会漏掉 985 名中途越界者。两国严格成本和联合检验均未通过。[预登记](research/round66/PROTOCOL.md) · [代码](research/round66/anonymous.py) · [结果](research/round66/results.json) · [复算](research/round66/verify.py)
