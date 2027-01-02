@@ -8,6 +8,18 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R77 · 检索正确与使用正确**](research/round77/README.md) · **PARTIAL / BLOCKED**
+
+160 份合成档案，主题索引与扫描的判断相同。分阶段检索取齐相关记录后仍有 364 次误用。[预登记](research/round77/PROTOCOL.md) · [代码](research/round77/retrieval.py) · [结果](research/round77/results.json) · [复算](research/round77/verify.py)
+
+[**R76 · 撤回后的风险余额与重新授权**](research/round76/README.md) · **PARTIAL / BLOCKED**
+
+320 条合成暴露路径中，共同冻结消除了匹配后的预测差异。恢复覆盖增加，受损和最差损失也增加。[预登记](research/round76/PROTOCOL.md) · [代码](research/round76/policy.py) · [结果](research/round76/results.json) · [复算](research/round76/verify.py)
+
+[**R75 · 未知键上的私人证据与默认值**](research/round75/README.md) · **PARTIAL / BLOCKED**
+
+芬兰、智利和日本共 7,670 人、458 校。对原逻辑回归两地变差、一地改善，三地均未通过尾损和安全条件。[预登记](research/round75/PROTOCOL.md) · [代码](research/round75/student.py) · [结果](research/round75/results.json) · [复算](research/round75/verify.py)
+
 [**R74 · 核验预算上限与采用权限**](research/round74/README.md) · **PARTIAL / BLOCKED**
 
 混合环境中，允许少买使平均损失略降，仍有 730 个合成档案受损，其中 587 个只因费用。隐藏复制时覆盖归零。[预登记](research/round74/PROTOCOL.md) · [代码](research/round74/option.py) · [结果](research/round74/results.json) · [复算](research/round74/verify.py)
