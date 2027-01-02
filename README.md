@@ -8,6 +8,18 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R80 · 成功标记与选择性反馈**](research/round80/README.md) · **PARTIAL / BLOCKED**
+
+相同证据预算下，双时间尺度在可靠标记时有利。反馈有偏时，180 份合成档案中 138 份受损。[预登记](research/round80/PROTOCOL.md) · [代码](research/round80/model.py) · [结果](research/round80/results.json) · [复算](research/round80/verify.py)
+
+[**R79 · 恢复价值、旧损害与重新启动费用**](research/round79/README.md) · **PARTIAL / BLOCKED**
+
+2,160 条合成轨迹。平均优于首次即停，未通过同价置换、窗口和动态 Q 及尾损条件。[预登记](research/round79/PROTOCOL.md) · [代码](research/round79/options.py) · [结果](research/round79/results.json) · [复算](research/round79/verify.py)
+
+[**R78 · 知道多少、读到谁和怎样调权**](research/round78/README.md) · **PARTIAL / BLOCKED**
+
+6,899 人、458 校。本人记录平均胜同条件错配，动态剂量在三地均落后直接融合和原逻辑回归。[预登记](research/round78/PROTOCOL.md) · [代码](research/round78/gate.py) · [结果](research/round78/results.json) · [复算](research/round78/verify.py)
+
 [**R77 · 检索正确与使用正确**](research/round77/README.md) · **PARTIAL / BLOCKED**
 
 160 份合成档案，主题索引与扫描的判断相同。分阶段检索取齐相关记录后仍有 364 次误用。[预登记](research/round77/PROTOCOL.md) · [代码](research/round77/retrieval.py) · [结果](research/round77/results.json) · [复算](research/round77/verify.py)
