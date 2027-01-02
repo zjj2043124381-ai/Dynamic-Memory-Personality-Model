@@ -8,6 +8,26 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R85 · 检索、干预与安全边界的十个反例**](research/round85/README.md) · **PARTIAL / BLOCKED**
+
+已知合成构造的有理数回归。分别检查核查费用、方向、来源依赖、版本和个人风险。[事后规范](research/round85/PROTOCOL.md) · [代码](research/round85/examples.py) · [结果](research/round85/results.json) · [复算](research/round85/verify.py)
+
+[**R84 · 什么时候核查还来得及**](research/round84/README.md) · **PARTIAL / BLOCKED**
+
+固定 240 个名额，反转与稳定条件都只有 21 个回执过期，首次策略的净收益却一正一负。[预登记](research/round84/PROTOCOL.md) · [代码](research/round84/engine.py) · [结果](research/round84/results.json) · [复算](research/round84/verify.py)
+
+[**R83 · 用一条早期记录保护个人预测**](research/round83/README.md) · **PARTIAL / BLOCKED**
+
+两套跨校历史考试样本共 2,683 人。伦敦 855 人无法同时满足两个预测锚点的 .008 上限。化学样本均可行，仍未胜过联合逻辑回归。[预登记](research/round83/PROTOCOL.md) · [代码](research/round83/model.py) · [结果](research/round83/results.json) · [复算](research/round83/verify.py)
+
+[**R82 · 独立核查能否校正偏向成功的日志**](research/round82/README.md) · **PARTIAL / BLOCKED**
+
+480 份合成档案中，偏向成功的日志高估策略收益，独立核查接近均值真值，仍无法识别多数个人的损失。[预登记](research/round82/PROTOCOL.md) · [代码](research/round82/audit.py) · [结果](research/round82/results.json) · [复算](research/round82/verify.py)
+
+[**R81 · 同校记忆能否替代跨校先验**](research/round81/README.md) · **PARTIAL / BLOCKED**
+
+10,054 名学生中，学校修正的三地均值优于原逻辑回归，但挪威跨校汇总更准，三地个人尾损均未过关。[预登记](research/round81/PROTOCOL.md) · [代码](research/round81/context.py) · [结果](research/round81/results.json) · [复算](research/round81/verify.py)
+
 [**R80 · 成功标记与选择性反馈**](research/round80/README.md) · **PARTIAL / BLOCKED**
 
 相同证据预算下，双时间尺度在可靠标记时有利。反馈有偏时，180 份合成档案中 138 份受损。[预登记](research/round80/PROTOCOL.md) · [代码](research/round80/model.py) · [结果](research/round80/results.json) · [复算](research/round80/verify.py)
