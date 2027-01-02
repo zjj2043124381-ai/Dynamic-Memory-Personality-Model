@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R61 · 记得多，用得准 · 精準調用 · Selective recall · 選択的な想起 · Recuperación selectiva**](research/round61/README.md) · **PARTIAL / BLOCKED**
+
+两套教育数据共留出 43 所学校、709 名学生。PISA 固定 101 名干预者，恢复后相对基础模型的受损人数从 50 增至 54，最差 5% 配对损失也增加。合成压力测试表明，高相似度的无关记录会占满候选席位，应先核对情境、来源与版本再排序。真人题组与近期记录重合，尚未证明远期检索优势。严格联合比较 0/14 通过。[预登记](research/round61/PROTOCOL.md) · [模型](dmpm/permission_memory.py) · [结果](research/round61/results.json) · [复算](research/round61/verify.py)
+
 [**R60 · 首次与恢复 · 首次與恢復 · Entry and recovery · 初回と再開 · Inicio y reanudación**](research/round60/README.md) · **PARTIAL / BLOCKED**
 
 在新一届 ECLS-K:2011 留出的 359 所学校、6,442 名学生上，首次干预和恢复分别校准。动态模型相对基础模型平均少损失 2.85 微 Brier，严格联合比较 0/12 通过。短历史组实际干预 448 人，100 人预测改善，348 人变差。降低受损人数可能加重少数人的损失。[方案](research/round60/PROTOCOL.md) · [代码](dmpm/roster_memory.py) · [结果](research/round60/results.json) · [复算](research/round60/verify.py)
