@@ -8,6 +8,10 @@
 
 [六轮研究复核 · 六輪研究複核 · Six-round study · 6ラウンドの検証 · Estudio de seis rondas](six_rounds/README.md) · **PARTIAL / BLOCKED**
 
+[**R57 · 给记忆多少纠错权 · 給記憶多少糾錯權 · How much should memory change a forecast? · 記憶でどこまで予測を変えるか · ¿Cuánto debe cambiar una predicción la memoria?**](research/round57/README.md) · **PARTIAL / BLOCKED**
+
+在 XES3G5M 留出的 3,613 名学生、140,890 次预测中，前瞻记忆比原滑动窗口每步少损失 916.70 微 Brier，但 96,264 次调整全部向上。只校准窗口先验就能取得更低损失。个人预算降低了累计损失峰值，也让部分人失去恢复机会。十二项联合比较均未通过。[预登记](research/round57/PROTOCOL.md) · [模型](dmpm/forward_memory.py) · [冻结结果](research/round57/results.json) · [事后分析](research/round57/analysis.json) · [复算](research/round57/verify.py)
+
 [**R56 · 记忆何时可以否决 · 記憶何時可以否決 · When memory can veto · 記憶の拒否権 · Cuándo dar veto a la memoria**](research/round56/README.md) · **PARTIAL / BLOCKED**
 
 在学校、学生、题目和模板编号均未与两份旧表重合的 21 校 170 人中，先用校准策略、两次写入后允许否决，比立即否决少损失 353.45 微 Brier，比从不否决多损失 0.19 微。个人累计风险相对原中心未越限，但 1,072 次预测无法同时满足两个原始参照。滑动窗口均损更低，十项联合检验均未通过。[预登记](research/round56/PROTOCOL.md) · [代码](dmpm/authority.py) · [完整结果](research/round56/results.json) · [复算](research/round56/verify.py)
